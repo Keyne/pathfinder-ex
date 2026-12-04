@@ -38,6 +38,14 @@ defmodule Pathfinder.PathTest do
     assert path.total_hours == 10 + 16 + 30
   end
 
+  test "a valid custom order replaces the default tie break", %{graph: graph} do
+    path = Path.build(target!(9), graph, order: [21, 7, 22, 9])
+    assert Enum.map(path.steps, & &1.skill_id) == [21, 7, 22, 9]
+
+    illegal = Path.build(target!(9), graph, order: [9, 21, 22, 7])
+    assert Enum.map(illegal.steps, & &1.skill_id) == [21, 22, 7, 9]
+  end
+
   test "an empty target list is an empty path", %{graph: graph} do
     path = Path.build(%Profile{}, graph)
     assert path.steps == []

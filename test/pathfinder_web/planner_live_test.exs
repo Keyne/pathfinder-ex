@@ -55,7 +55,34 @@ defmodule PathfinderWeb.PlannerLiveTest do
     assert explained =~ "depends on it"
 
     view |> element("#suggest-path") |> render_click()
-    assert render(view) =~ "does not reorder"
+    suggested = render(view)
+    assert suggested =~ "requires"
+    assert has_element?(view, "#order-reason")
+
+    view |> element("#accept-order") |> render_click()
+    assert has_element?(view, "#suggestion-result")
+    assert render(view) =~ "Rejected:"
+  end
+
+  test "an outage toggle skips the model and a valid skip is applied", %{conn: conn} do
+    {:ok, view, _html} = live(conn, ~p"/")
+
+    refute has_element?(view, "#outage-banner")
+    view |> element("#toggle-outage") |> render_click()
+    assert has_element?(view, "#outage-banner")
+    assert render(view) =~ "LLM outage simulated"
+
+    view
+    |> form("#add-target", target: %{skill_id: "9"})
+    |> render_submit()
+
+    view |> element("#suggest-path") |> render_click()
+    assert has_element?(view, "#accept-skip-21")
+    assert render(view) =~ "React.js requires"
+
+    view |> element("#accept-skip-21") |> render_click()
+    refute has_element?(view, "#step-21")
+    assert render(view) =~ "HTML · working"
   end
 
   test "a target skill can be added without the agent", %{conn: conn} do

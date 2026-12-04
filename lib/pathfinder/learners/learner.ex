@@ -11,6 +11,7 @@ defmodule Pathfinder.Learners.Learner do
     field :goal_note, :string
     field :explanation_provider, :string
     field :path_snapshot, Pathfinder.Ecto.JSON, default: []
+    field :accepted_order, Pathfinder.Ecto.JSON
     field :last_diff, Pathfinder.Ecto.JSON
 
     has_many :skills, Pathfinder.Learners.LearnerSkill
@@ -29,6 +30,7 @@ defmodule Pathfinder.Learners.Learner do
     :goal_note,
     :explanation_provider,
     :path_snapshot,
+    :accepted_order,
     :last_diff
   ]
 

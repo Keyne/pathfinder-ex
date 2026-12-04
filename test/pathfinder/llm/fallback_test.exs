@@ -55,7 +55,7 @@ defmodule Pathfinder.LLM.FallbackTest do
     html = Enum.find(steps, &(&1["skill_id"] == 21))
     assert html["why"] =~ "React.js"
 
-    assert {:ok, %{"skip" => [], "order" => []}} =
+    assert {:ok, %{"skip" => [21], "order" => [9, 21]}} =
              Fallback.complete(%{purpose: :suggest, skill_ids: [21, 9], prompt: "suggest"}, [])
   end
 end

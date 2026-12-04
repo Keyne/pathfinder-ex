@@ -14,6 +14,7 @@ defmodule Pathfinder.Path do
   alias Pathfinder.Gap
   alias Pathfinder.Graph
   alias Pathfinder.Profile
+  alias Pathfinder.Suggestions
 
   defmodule Step do
     @moduledoc "One skill on the path, with the hours left for this learner."
@@ -40,15 +41,25 @@ defmodule Pathfinder.Path do
 
   @hours_per_week 10
 
-  @spec build(Profile.t(), Graph.t()) :: t()
-  def build(%Profile{} = profile, %Graph{} = graph) do
+  @spec build(Profile.t(), Graph.t(), keyword()) :: t()
+  def build(%Profile{} = profile, %Graph{} = graph, opts \\ []) do
     gap = Gap.analyze(profile, graph)
-    {:ok, ids} = Graph.topo_sort(graph, gap.missing)
+    {:ok, topo} = Graph.topo_sort(graph, gap.missing)
+    ids = chosen_order(graph, topo, Keyword.get(opts, :order))
     steps = Enum.map(ids, &step(profile, graph, &1))
     total = steps |> Enum.map(& &1.hours) |> Enum.sum()
 
     %__MODULE__{steps: steps, total_hours: total, weeks_at_ten_hours: weeks(total)}
   end
+
+  defp chosen_order(graph, topo, order) when is_list(order) and order != [] do
+    case Suggestions.review_order(graph, topo, order) do
+      {:ok, custom} when is_list(custom) -> custom
+      _other -> topo
+    end
+  end
+
+  defp chosen_order(_graph, topo, _order), do: topo
 
   defp step(profile, graph, id) do
     base = Graph.hours(graph, id)

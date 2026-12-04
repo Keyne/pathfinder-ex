@@ -17,7 +17,7 @@ defmodule PathfinderWeb.PlannerComponents do
     ~H"""
     <section id="skill-profile" class="card bg-base-200">
       <div class="card-body gap-4">
-        <h2 class="card-title">Skill profile</h2>
+        <h2 class="card-title">1. Skill profile</h2>
         <.form for={@goal_form} id="goal-form" phx-submit="save_goal" class="space-y-3">
           <.input field={@goal_form[:name]} label="Name" />
           <.input
@@ -95,7 +95,7 @@ defmodule PathfinderWeb.PlannerComponents do
     ~H"""
     <section id="gap-analysis" class="card bg-base-200">
       <div class="card-body gap-4">
-        <h2 class="card-title">Gap analysis</h2>
+        <h2 class="card-title">2. Gap analysis</h2>
         <p :if={@note} id="goal-note" class="text-sm opacity-80">{@note}</p>
         <p :if={@gap_skills == []} class="text-sm opacity-70">
           Nothing missing yet. Resolve a goal or add a target skill.
@@ -132,25 +132,14 @@ defmodule PathfinderWeb.PlannerComponents do
   attr :path, :map, required: true
   attr :progress, :map, required: true
   attr :explanations, :map, required: true
-  attr :goal_provider, :string, default: nil
-  attr :explanation_provider, :string, default: nil
-  attr :suggestion, :map, default: nil
-  attr :suggestion_provider, :atom, default: nil
-  attr :diff, :map, default: nil
 
   def path(assigns) do
     ~H"""
     <section id="learning-path" class="card bg-base-200">
       <div class="card-body gap-4">
-        <div class="flex flex-wrap items-center gap-3">
-          <h2 class="card-title">Learning path</h2>
-          <.provider_badge id="goal-provider" provider={@goal_provider} />
-        </div>
+        <h2 class="card-title">3. Learning path</h2>
         <p id="path-total" class="text-sm">
           {@path.total_hours} hours total · {remaining_hours(@path, @progress)} hours left · about {@path.weeks_at_ten_hours} weeks at 10 hours a week
-        </p>
-        <p id="up-next" class="font-medium">
-          Up next: {next_label(@progress)}
         </p>
         <ol class="space-y-3">
           <li :for={{step, index} <- Enum.with_index(@path.steps, 1)} id={"step-#{step.skill_id}"}>
@@ -189,27 +178,135 @@ defmodule PathfinderWeb.PlannerComponents do
             </p>
           </li>
         </ol>
+      </div>
+    </section>
+    """
+  end
+
+  attr :progress, :map, required: true
+  attr :path, :map, required: true
+  attr :diff, :map, default: nil
+
+  def progress(assigns) do
+    ~H"""
+    <section id="progress" class="card bg-base-200">
+      <div class="card-body gap-3">
+        <h2 class="card-title">4. Progress</h2>
+        <p id="up-next" class="font-medium">Up next: {next_label(@progress)}</p>
+        <p class="text-sm opacity-80">
+          {remaining_hours(@path, @progress)} hours left · about {weeks_left(@path, @progress)} weeks at 10 hours a week
+        </p>
+        <.plan_diff diff={@diff} />
+      </div>
+    </section>
+    """
+  end
+
+  attr :force_fail, :boolean, required: true
+  attr :goal_provider, :string, default: nil
+  attr :explanation_provider, :string, default: nil
+  attr :suggestion, :map, default: nil
+  attr :suggestion_provider, :any, default: nil
+  attr :review, :map, default: nil
+  attr :order_result, :string, default: nil
+  attr :skip_results, :map, default: %{}
+
+  def agent(assigns) do
+    ~H"""
+    <section id="agent" class="card bg-base-200">
+      <div class="card-body gap-4">
+        <div class="flex flex-wrap items-center gap-3">
+          <h2 class="card-title">5. Agent</h2>
+          <.provider_badge id="goal-provider" provider={@goal_provider} />
+        </div>
+        <p class="text-sm opacity-80">
+          The agent maps a goal to skills, explains steps, and proposes skips or a new order. The planner accepts a change only when the prerequisite graph allows it.
+        </p>
+        <div class="flex flex-wrap items-center gap-3">
+          <button
+            id="toggle-outage"
+            type="button"
+            class="btn btn-outline btn-sm"
+            phx-click="toggle_outage"
+            aria-pressed={to_string(@force_fail)}
+          >
+            {if @force_fail, do: "LLM outage on", else: "Simulate LLM outage"}
+          </button>
+          <p :if={@force_fail} id="outage-banner" role="status" class="text-sm">
+            LLM outage simulated. Grok and Ollama are skipped. The deterministic planner answers.
+          </p>
+        </div>
         <div class="flex flex-wrap gap-2">
-          <.button id="explain-path" phx-click="explain_path">
-            Explain why each step matters
-          </.button>
-          <.button id="suggest-path" phx-click="suggest_path">
-            Ask about skips
+          <.button id="explain-path" phx-click="explain_path">Explain why each step matters</.button>
+          <.button id="suggest-path" phx-click="suggest_path" variant="primary">
+            Ask for skips and order
           </.button>
         </div>
         <div :if={@explanation_provider} class="flex flex-wrap items-center gap-2 text-sm">
           <span>Explanations</span>
           <.provider_badge id="explanation-provider" provider={@explanation_provider} />
         </div>
-        <div :if={@suggestion} id="suggestion" class="space-y-2 text-sm">
+        <div :if={@suggestion} id="suggestion" class="space-y-3 text-sm">
           <div class="flex flex-wrap items-center gap-2">
-            <span>Suggestion</span>
+            <span>Suggestions</span>
             <.provider_badge id="suggestion-provider" provider={@suggestion_provider} />
           </div>
           <p>{@suggestion.note}</p>
-          <p :if={@suggestion.skip != []}>Could skip: {names(@suggestion.skip)}</p>
+          <div
+            :for={skip <- @review.skips}
+            id={"skip-#{skip.skill_id}"}
+            class="rounded-box bg-base-100 p-3"
+          >
+            <p class="font-medium">Skip {skip.name}</p>
+            <p>{skip.reason}</p>
+            <p
+              :for={reason <- skip_result(@skip_results, skip.skill_id)}
+              id={"skip-result-#{skip.skill_id}"}
+              role="status"
+            >
+              Rejected: {reason}
+            </p>
+            <div class="mt-2 flex gap-2">
+              <button
+                id={"accept-skip-#{skip.skill_id}"}
+                type="button"
+                class="btn btn-primary btn-xs"
+                phx-click="accept_skip"
+                phx-value-id={skip.skill_id}
+              >
+                Accept
+              </button>
+              <button
+                id={"dismiss-skip-#{skip.skill_id}"}
+                type="button"
+                class="btn btn-ghost btn-xs"
+                phx-click="dismiss_skip"
+                phx-value-id={skip.skill_id}
+              >
+                Dismiss
+              </button>
+            </div>
+          </div>
+          <div
+            :if={@review.order.status != :none}
+            id="order-suggestion"
+            class="rounded-box bg-base-100 p-3"
+          >
+            <p class="font-medium">Proposed order: {names(@review.order.order)}</p>
+            <p id="order-reason">{@review.order.reason}</p>
+            <p :if={@order_result} id="suggestion-result" role="status">Rejected: {@order_result}</p>
+            <div class="mt-2">
+              <button
+                id="accept-order"
+                type="button"
+                class="btn btn-primary btn-xs"
+                phx-click="accept_order"
+              >
+                Accept order
+              </button>
+            </div>
+          </div>
         </div>
-        <.plan_diff diff={@diff} />
       </div>
     </section>
     """
@@ -239,6 +336,18 @@ defmodule PathfinderWeb.PlannerComponents do
       <p :if={order_changed?(@diff)}>Shared steps changed order.</p>
     </div>
     """
+  end
+
+  defp weeks_left(path, progress) do
+    hours = remaining_hours(path, progress)
+    if hours == 0, do: 0, else: div(hours + 9, 10)
+  end
+
+  defp skip_result(results, skill_id) do
+    case Map.get(results, skill_id) do
+      nil -> []
+      reason -> [reason]
+    end
   end
 
   defp remaining_hours(path, progress) do

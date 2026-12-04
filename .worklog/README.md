@@ -160,9 +160,21 @@ The first command should list the commits for that decision. The second should s
 - **Choice:** `Pathfinder.Suggestions`. A skip sets the skill to working level and the gap is recomputed. A reorder that breaks an edge is rejected with a sentence that names both skills and the edge. The same check runs on Grok output in the smoke task.
 - **Why:** the graph, not the model, decides what is learnable next. Trade-off: a creative order that is still a valid learning sequence is kept, but only if it respects direct edges.
 - **Agent's role:** The brief required accept or reject with a cited edge. The agent put that rule in a pure module so tests do not need a key.
-- **Commits:** this commit
+- **Commits:** `c1ea200`
 - **Looking back:** Review the wording of the rejection. It has to be readable in the demo video.
+
+### D11. Show accept or reject, and a switch for an LLM outage
+
+- **When:** day 2
+- **Area:** interface
+- **Context:** The demo has to show a suggestion being applied or refused, and the fallback when the model is down, without a real outage.
+- **Options considered:** hide suggestions until Grok answers; apply every suggestion; show Accept and Dismiss, refuse an illegal order with the edge sentence, and a toggle plus `LLM_FORCE_FAIL` that skips Grok and Ollama.
+- **Choice:** the page has five sections. Accepting a skip stores working level and recomputes the path. Accepting an illegal order leaves the path and prints the rejection. The outage switch is `aria-pressed` and starts on when `LLM_FORCE_FAIL` is `1`, `true`, `yes`, or `on`.
+- **Why:** the video can show the failure path with one click. Trade-off: the deterministic fallback proposes a deliberately illegal order so the refusal is visible without a key.
+- **Agent's role:** The brief asked for a visible outage and for the agent to argue about order. The argument is the graph sentence, so it still appears when the model is skipped.
+- **Commits:** this commit
+- **Looking back:** The illegal fallback order is for the demo. A real model should usually propose a legal one.
 
 ## Anything else
 
-Hour estimates and prerequisite edges are still judgment calls. One shared learner. Suggestions are not applied yet. The demo video is still ahead.
+Hour estimates and prerequisite edges are still judgment calls. One shared learner. The demo video is still ahead. Run `mix pathfinder.smoke` with `XAI_API_KEY` set to exercise Grok.
