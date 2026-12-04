@@ -13,6 +13,7 @@ defmodule Pathfinder.Smoke do
   alias Pathfinder.LLM.Validator
   alias Pathfinder.Path
   alias Pathfinder.Profile
+  alias Pathfinder.Suggestions
 
   @goal "Become a React developer"
 
@@ -81,8 +82,19 @@ defmodule Pathfinder.Smoke do
     request = %{purpose: :suggest, prompt: Prompt.suggest(steps), skill_ids: ids}
 
     case Grok.complete(request, opts) do
-      {:ok, payload} -> Validator.validate(request, payload)
+      {:ok, payload} -> review_suggestion(ids, request, payload)
       error -> error
+    end
+  end
+
+  defp review_suggestion(ids, request, payload) do
+    case Validator.validate(request, payload) do
+      {:ok, data} ->
+        review = Suggestions.order_review(Graph.default(), ids, data.order)
+        {:ok, %{data: data, review: review}}
+
+      error ->
+        error
     end
   end
 
@@ -99,8 +111,9 @@ defmodule Pathfinder.Smoke do
     Grok skills: #{names(resolved.ids)}
     Note: #{resolved.note || "(none)"}
     Path after prerequisites: #{names(Enum.map(resolved.steps, & &1.skill_id))}
-    Suggested skips: #{names(suggested.skip)}
-    Suggested order: #{names(suggested.order)}
+    Suggested skips: #{names(suggested.data.skip)}
+    Suggested order: #{names(suggested.data.order)}
+    Order check: #{suggested.review.status} — #{suggested.review.reason}
     Catalog check: passed.
     """
   end

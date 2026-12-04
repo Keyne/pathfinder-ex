@@ -148,8 +148,20 @@ The first command should list the commits for that decision. The second should s
 - **Choice:** the task reads the key from the environment only. No key prints instructions and exits non-zero. Parsing accepts numeric strings and a JSON object wrapped in prose, then the catalog check still rejects unknown ids.
 - **Why:** a fake transcript would not be a live call. Trade-off: CI cannot prove Grok itself. Run `export XAI_API_KEY=...` then `mix pathfinder.smoke` locally.
 - **Agent's role:** The brief said not to fake a live result. The agent stopped at instructions when no key was present.
-- **Commits:** this commit
+- **Commits:** `a8ebccd`
 - **Looking back:** Same choice. The key must stay out of the repo.
+
+### D10. Suggestions are checked against prerequisite edges before they apply
+
+- **When:** day 2
+- **Area:** architecture
+- **Context:** An agent can propose skips and a new order. Applying either blindly can put a skill ahead of something it requires.
+- **Options considered:** trust the model; accept any permutation of the path; accept a reorder only when every prerequisite still on the path stays earlier, and treat a skip as marking the skill known.
+- **Choice:** `Pathfinder.Suggestions`. A skip sets the skill to working level and the gap is recomputed. A reorder that breaks an edge is rejected with a sentence that names both skills and the edge. The same check runs on Grok output in the smoke task.
+- **Why:** the graph, not the model, decides what is learnable next. Trade-off: a creative order that is still a valid learning sequence is kept, but only if it respects direct edges.
+- **Agent's role:** The brief required accept or reject with a cited edge. The agent put that rule in a pure module so tests do not need a key.
+- **Commits:** this commit
+- **Looking back:** Review the wording of the rejection. It has to be readable in the demo video.
 
 ## Anything else
 
