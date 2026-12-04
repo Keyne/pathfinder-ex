@@ -67,6 +67,18 @@ The first command should list the commits for that decision. The second should s
 - **Commits:** filled in once the hash exists
 - **Looking back:** Same choice for a local demo. Postgres would be the swap if this ever had more than one user writing at once.
 
+### D3. Prerequisite DAG in a validated JSON file
+
+- **When:** day 1
+- **Area:** data
+- **Context:** `skills.json` `parent_id` is a taxonomy category. Treating it as "learn the parent first" is wrong for several skills.
+- **Options considered:** use `parent_id` as the prerequisite; store edges in SQLite; a JSON file checked in code.
+- **Choice:** `priv/prereqs.json`, one entry per catalog id (direct prerequisites and a base hour estimate). `Pathfinder.Graph` rejects unknown ids, missing skills, bad hours, and cycles, and the default graph is built at compile time.
+- **Why:** the catalog is fixed for the hackathon, and a file is easy to diff and test. Trade-off: the edges are judgment calls, not Proxify data. RabbitMQ's parent is DevOps, but its learning prerequisite is Linux, which is the check that the two graphs stayed apart.
+- **Agent's role:** The brief required a separate DAG. The agent authored the edges and the validator.
+- **Commits:** filled in once the hash exists
+- **Looking back:** Review the edges before the demo. A few (Jira after project management, LangChain after the OpenAI API skill) are opinions.
+
 ## Anything else
 
 Day 1 is the foundation: graph, gap, path, progress, a minimal LiveView, and the LLM boundary. Hour estimates and the prerequisite edges are hand-authored and should be reviewed. One shared learner is enough for the demo.
