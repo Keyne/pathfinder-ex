@@ -35,46 +35,38 @@ The first command should list the commits for that decision. The second should s
 
 | | |
 |---|---|
-| Stack you built in | |
-| Interface (API, CLI, UI, other) | |
-| Coding agent(s) and model(s) | |
-| LLM used in the agent feature | |
-| Extensions built, if any | |
+| Stack you built in | Elixir + Phoenix LiveView |
+| Interface (API, CLI, UI, other) | UI (Phoenix LiveView) |
+| Coding agent(s) and model(s) | Cursor cloud agent, Grok 4.7 |
+| LLM used in the agent feature | xAI Grok, then Ollama, then a deterministic fallback |
+| Extensions built, if any | None yet |
 
 ## Decisions
 
-Copy the block below once per decision.
-
-### D1. Title of the decision
-
-- **When:** day 1, 2, 3, 4 or 5
-- **Area:** for example architecture, data, testing, tooling, interface, agent setup
-- **Context:** what problem or question you faced
-- **Options considered:** the alternatives you weighed, at least two
-- **Choice:** what you went with
-- **Why:** the reasons, including trade-offs you accepted
-- **Agent's role:** what you asked your coding agent to do here, and where you steered, corrected or overruled it
-- **Commits:** short hashes of the commits tagged `Decision: D1`, filled in as you go
-- **Looking back:** would you decide the same way? What would you change with more time?
-
----
-
-### Example
-
-*Delete this example before you submit.*
-
-### D1. Use one shared formatter config instead of editor defaults
+### D1. Phoenix LiveView as the interface
 
 - **When:** day 1
-- **Area:** tooling
-- **Context:** files written by the agent and by me were formatted differently, which made diffs noisy.
-- **Options considered:** rely on editor defaults; add a formatter with a config file in the repo.
-- **Choice:** a formatter with a config file, run before every commit.
-- **Why:** clean diffs make the agent's changes easier to review. Trade-off: one extra setup step.
-- **Agent's role:** I asked the agent to add the config and reformat the repo, then checked that only whitespace changed.
-- **Commits:** `a1b2c3d`, `e4f5a6b`
-- **Looking back:** same choice. I'd set it up before the first commit next time.
+- **Area:** interface
+- **Context:** The five capabilities have to be visible on one screen, and the assigned stack is Elixir.
+- **Options considered:** a JSON API with no UI; a CLI; Phoenix LiveView.
+- **Choice:** Phoenix LiveView, from `mix phx.new` (Bandit, SQLite, no mailer, no gettext).
+- **Why:** LiveView is the idiomatic UI for this stack and keeps the plan on the server. Trade-off: a larger scaffold than a library project.
+- **Agent's role:** The brief fixed the stack. The agent ran the generator and kept the stock home page until the planner page replaced it.
+- **Commits:** filled in once the hash exists
+- **Looking back:** Same choice. A thinner layout would have been enough, and the stock page is only a placeholder.
+
+### D2. SQLite through Ecto for learner state
+
+- **When:** day 1
+- **Area:** data
+- **Context:** The profile, gap edits, and progress have to survive a restart, and the demo is a single local process.
+- **Options considered:** ETS or DETS; Postgres; SQLite via Ecto (`ecto_sqlite3`).
+- **Choice:** Ecto with SQLite, wired by the Phoenix generator.
+- **Why:** Changesets and migrations are the usual Phoenix way to store a profile. SQLite needs no extra service. Trade-off: tests stay synchronous, because SQLite does not like a shared sandbox running in parallel.
+- **Agent's role:** The brief allowed ETS/DETS or SQLite. The agent picked SQLite at generation time so later commits only add schemas.
+- **Commits:** filled in once the hash exists
+- **Looking back:** Same choice for a local demo. Postgres would be the swap if this ever had more than one user writing at once.
 
 ## Anything else
 
-Optional: known limitations, shortcuts you took because of the five-day window, or what you'd build next.
+Day 1 is the foundation: graph, gap, path, progress, a minimal LiveView, and the LLM boundary. Hour estimates and the prerequisite edges are hand-authored and should be reviewed. One shared learner is enough for the demo.
