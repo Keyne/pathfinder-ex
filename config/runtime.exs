@@ -23,6 +23,37 @@ end
 config :pathfinder, PathfinderWeb.Endpoint,
   http: [port: String.to_integer(System.get_env("PORT", "4000"))]
 
+to_int = fn value, default ->
+  case value do
+    nil -> default
+    "" -> default
+    text -> String.to_integer(text)
+  end
+end
+
+blank = fn
+  nil -> nil
+  "" -> nil
+  text -> text
+end
+
+config :pathfinder, Pathfinder.LLM.Grok,
+  api_key: blank.(System.get_env("XAI_API_KEY")),
+  model: System.get_env("XAI_MODEL") || "grok-4",
+  url: System.get_env("XAI_URL") || "https://api.x.ai/v1/chat/completions",
+  timeout_ms: to_int.(System.get_env("XAI_TIMEOUT_MS"), 8_000),
+  max_tokens: to_int.(System.get_env("XAI_MAX_TOKENS"), 1_024)
+
+config :pathfinder, Pathfinder.LLM.Ollama,
+  url: blank.(System.get_env("OLLAMA_URL")),
+  model: System.get_env("OLLAMA_MODEL") || "llama3.2",
+  timeout_ms: to_int.(System.get_env("OLLAMA_TIMEOUT_MS"), 8_000),
+  max_tokens: to_int.(System.get_env("OLLAMA_MAX_TOKENS"), 1_024)
+
+config :pathfinder, Pathfinder.LLM.CircuitBreaker,
+  failure_threshold: to_int.(System.get_env("LLM_FAILURE_THRESHOLD"), 3),
+  reset_ms: to_int.(System.get_env("LLM_RESET_MS"), 30_000)
+
 if config_env() == :dev do
   # Reload browser tabs when matching files change.
   config :pathfinder, PathfinderWeb.Endpoint,

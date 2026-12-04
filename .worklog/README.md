@@ -115,6 +115,18 @@ The first command should list the commits for that decision. The second should s
 - **Commits:** filled in once the hash exists
 - **Looking back:** Same shape. The UI still has to render the diff, which is a later commit on this decision.
 
+### D7. LLM behind a behaviour, with a breaker and a fallback
+
+- **When:** day 1
+- **Area:** agent setup
+- **Context:** The agent has to map a goal and explain steps, and the demo still has to work when the model call fails. CI cannot need a key.
+- **Options considered:** call Grok from the LiveView; one client with a try/rescue; a behaviour with Grok, then Ollama, then a deterministic fallback, plus a circuit breaker process.
+- **Choice:** `Pathfinder.LLM`. Order is Grok (`XAI_API_KEY`, OpenAI-compatible API), then Ollama (only if `OLLAMA_URL` is set), then a keyword fallback. Each call has a timeout and a max token count. JSON is checked against the catalog. The breaker is a supervised GenServer. Timeouts and HTTP failures open it. Malformed JSON and unknown skill ids do not.
+- **Why:** tests inject failures without a key. An open circuit skips a dead provider instead of hanging the page. Trade-off: the fallback is a keyword map, so an odd goal starts from Git until a model is configured.
+- **Agent's role:** The brief required this chain. The agent chose not to open the circuit on a schema failure, because a bad answer is not a dead network.
+- **Commits:** filled in once the hash exists
+- **Looking back:** Review that split before day 2. It keeps one invented skill id from disabling Grok for the rest of a demo.
+
 ## Anything else
 
 Day 1 is the foundation: graph, gap, path, progress, a minimal LiveView, and the LLM boundary. Hour estimates and the prerequisite edges are hand-authored and should be reviewed. One shared learner is enough for the demo.
