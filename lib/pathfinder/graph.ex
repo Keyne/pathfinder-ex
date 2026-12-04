@@ -9,6 +9,7 @@ defmodule Pathfinder.Graph do
   """
 
   alias Pathfinder.Catalog
+  alias Pathfinder.Graph.Default
 
   @type id :: Catalog.id()
   @type t :: %__MODULE__{requires: %{id() => [id()]}, hours: %{id() => pos_integer()}}
@@ -89,7 +90,7 @@ defmodule Pathfinder.Graph do
 
   @doc "The validated graph compiled from `priv/prereqs.json`."
   @spec default() :: t()
-  def default, do: Pathfinder.Graph.Default.get()
+  def default, do: Default.get()
 
   defp normalize(%{"skills" => skills}) when is_list(skills) do
     entries = Enum.map(skills, &normalize_entry/1)
@@ -143,18 +144,18 @@ defmodule Pathfinder.Graph do
 
   defp known_requirements(entries) do
     present = MapSet.new(entries, & &1.id)
-
-    missing =
-      Enum.flat_map(entries, fn entry ->
-        Enum.flat_map(entry.requires, fn req ->
-          if MapSet.member?(present, req), do: [], else: [{entry.id, req}]
-        end)
-      end)
+    missing = Enum.flat_map(entries, &missing_requirements(&1, present))
 
     case missing do
       [] -> :ok
       pairs -> {:error, {:unknown_requirements, pairs}}
     end
+  end
+
+  defp missing_requirements(entry, present) do
+    Enum.flat_map(entry.requires, fn req ->
+      if MapSet.member?(present, req), do: [], else: [{entry.id, req}]
+    end)
   end
 
   defp total_coverage(_entries, _known, false), do: :ok
@@ -196,27 +197,25 @@ defmodule Pathfinder.Graph do
 
   defp dfs(id, requires, colors) do
     case Map.get(colors, id, :white) do
-      :black ->
-        {:ok, colors}
+      :black -> {:ok, colors}
+      :gray -> {:cycle, id}
+      :white -> visit(id, requires, Map.put(colors, id, :gray))
+    end
+  end
 
-      :gray ->
-        {:cycle, id}
+  defp visit(id, requires, colors) do
+    deps = Map.get(requires, id, [])
 
-      :white ->
-        colors = Map.put(colors, id, :gray)
+    case Enum.reduce_while(deps, {:ok, colors}, &visit_dep(&1, requires, &2)) do
+      {:ok, colors} -> {:ok, Map.put(colors, id, :black)}
+      error -> error
+    end
+  end
 
-        result =
-          Enum.reduce_while(Map.get(requires, id, []), {:ok, colors}, fn dep, {:ok, colors} ->
-            case dfs(dep, requires, colors) do
-              {:ok, colors} -> {:cont, {:ok, colors}}
-              error -> {:halt, error}
-            end
-          end)
-
-        case result do
-          {:ok, colors} -> {:ok, Map.put(colors, id, :black)}
-          error -> error
-        end
+  defp visit_dep(dep, requires, {:ok, colors}) do
+    case dfs(dep, requires, colors) do
+      {:ok, colors} -> {:cont, {:ok, colors}}
+      error -> {:halt, error}
     end
   end
 

@@ -12,7 +12,10 @@ defmodule Pathfinder.LLM.OllamaTest do
       send(parent, {:req, req})
 
       {:ok,
-       %{status: 200, body: %{"message" => %{"content" => ~s({"steps":[{"skill_id":9,"why":"UI"}]})}}}}
+       %{
+         status: 200,
+         body: %{"message" => %{"content" => ~s({"steps":[{"skill_id":9,"why":"UI"}]})}}
+       }}
     end
 
     assert {:ok, %{"steps" => [%{"skill_id" => 9, "why" => "UI"}]}} =

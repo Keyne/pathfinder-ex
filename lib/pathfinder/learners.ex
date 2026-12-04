@@ -125,23 +125,27 @@ defmodule Pathfinder.Learners do
           {:ok, Learner.t()} | {:error, term()}
   def replace_targets(%Learner{} = learner, skill_ids) when is_list(skill_ids) do
     with {:ok, _profile} <- Profile.replace_targets(to_profile(learner), skill_ids) do
-      Repo.transaction(fn ->
-        learner_id = learner.id
-        Repo.delete_all(from(target in Target, where: target.learner_id == ^learner_id))
-        Repo.delete_all(from(edit in GapEdit, where: edit.learner_id == ^learner_id))
-        Repo.delete_all(from(row in Explanation, where: row.learner_id == ^learner_id))
+      Repo.transaction(fn -> rewrite_targets(learner.id, skill_ids) end)
+    end
+  end
 
-        Enum.each(Enum.uniq(skill_ids), fn skill_id ->
-          case %Target{}
-               |> Target.changeset(%{learner_id: learner_id, skill_id: skill_id})
-               |> Repo.insert() do
-            {:ok, _target} -> :ok
-            {:error, changeset} -> Repo.rollback(changeset)
-          end
-        end)
+  defp rewrite_targets(learner_id, skill_ids) do
+    Repo.delete_all(from(target in Target, where: target.learner_id == ^learner_id))
+    Repo.delete_all(from(edit in GapEdit, where: edit.learner_id == ^learner_id))
+    Repo.delete_all(from(row in Explanation, where: row.learner_id == ^learner_id))
+    Enum.each(Enum.uniq(skill_ids), &insert_target!(learner_id, &1))
+    get!(learner_id)
+  end
 
-        get!(learner_id)
-      end)
+  defp insert_target!(learner_id, skill_id) do
+    result =
+      %Target{}
+      |> Target.changeset(%{learner_id: learner_id, skill_id: skill_id})
+      |> Repo.insert()
+
+    case result do
+      {:ok, _target} -> :ok
+      {:error, changeset} -> Repo.rollback(changeset)
     end
   end
 
@@ -201,25 +205,30 @@ defmodule Pathfinder.Learners do
   @spec replace_explanations(Learner.t(), %{Catalog.id() => String.t()}, atom() | String.t()) ::
           {:ok, Learner.t()} | {:error, term()}
   def replace_explanations(%Learner{} = learner, reasons, provider) when is_map(reasons) do
-    Repo.transaction(fn ->
-      learner_id = learner.id
-      Repo.delete_all(from(row in Explanation, where: row.learner_id == ^learner_id))
+    Repo.transaction(fn -> write_explanations(learner, reasons, provider) end)
+  end
 
-      Enum.each(reasons, fn {skill_id, body} ->
-        case %Explanation{}
-             |> Explanation.changeset(%{learner_id: learner_id, skill_id: skill_id, body: body})
-             |> Repo.insert() do
-          {:ok, _row} -> :ok
-          {:error, changeset} -> Repo.rollback(changeset)
-        end
-      end)
+  defp write_explanations(learner, reasons, provider) do
+    Repo.delete_all(from(row in Explanation, where: row.learner_id == ^learner.id))
+    Enum.each(reasons, &insert_explanation!(learner.id, &1))
 
-      learner
-      |> Learner.changeset(%{explanation_provider: to_string(provider)})
-      |> Repo.update!()
+    learner
+    |> Learner.changeset(%{explanation_provider: to_string(provider)})
+    |> Repo.update!()
 
-      get!(learner_id)
-    end)
+    get!(learner.id)
+  end
+
+  defp insert_explanation!(learner_id, {skill_id, body}) do
+    result =
+      %Explanation{}
+      |> Explanation.changeset(%{learner_id: learner_id, skill_id: skill_id, body: body})
+      |> Repo.insert()
+
+    case result do
+      {:ok, _row} -> :ok
+      {:error, changeset} -> Repo.rollback(changeset)
+    end
   end
 
   defp upsert_edit(learner, skill_id, action) do

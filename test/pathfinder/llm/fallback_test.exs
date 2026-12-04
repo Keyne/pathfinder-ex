@@ -18,7 +18,10 @@ defmodule Pathfinder.LLM.FallbackTest do
 
   test "javascript does not also select java" do
     assert {:ok, %{"skill_ids" => ids}} =
-             Fallback.complete(%{purpose: :resolve_goal, goal: "Learn JavaScript", prompt: "x"}, [])
+             Fallback.complete(
+               %{purpose: :resolve_goal, goal: "Learn JavaScript", prompt: "x"},
+               []
+             )
 
     assert 7 in ids
     refute 56 in ids
@@ -26,12 +29,18 @@ defmodule Pathfinder.LLM.FallbackTest do
 
   test "a catalog name is enough, and an unknown goal falls back to git" do
     assert {:ok, %{"skill_ids" => ids}} =
-             Fallback.complete(%{purpose: :resolve_goal, goal: "I want PostgreSQL", prompt: "x"}, [])
+             Fallback.complete(
+               %{purpose: :resolve_goal, goal: "I want PostgreSQL", prompt: "x"},
+               []
+             )
 
     assert ids == [14]
 
     assert {:ok, %{"skill_ids" => [233], "note" => note}} =
-             Fallback.complete(%{purpose: :resolve_goal, goal: "zzzz-no-such-skill", prompt: "x"}, [])
+             Fallback.complete(
+               %{purpose: :resolve_goal, goal: "zzzz-no-such-skill", prompt: "x"},
+               []
+             )
 
     assert note =~ "Git"
   end

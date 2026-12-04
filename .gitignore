@@ -39,3 +39,8 @@ npm-debug.log
 *.db
 *.db-*
 
+# Secrets. .env.example is the committed template.
+.env
+.env.*
+!.env.example
+

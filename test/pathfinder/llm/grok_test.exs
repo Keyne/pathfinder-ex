@@ -36,7 +36,9 @@ defmodule Pathfinder.LLM.GrokTest do
       {:ok,
        %{
          status: 200,
-         body: %{"choices" => [%{"message" => %{"content" => "```json\n{\"skill_ids\":[9]}\n```"}}]}
+         body: %{
+           "choices" => [%{"message" => %{"content" => "```json\n{\"skill_ids\":[9]}\n```"}}]
+         }
        }}
     end
 

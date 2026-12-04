@@ -107,21 +107,7 @@ defmodule PathfinderWeb.PlannerLive do
     if String.trim(goal) == "" do
       {:noreply, put_flash(socket, :error, "Write a goal first.")}
     else
-      request = %{purpose: :resolve_goal, prompt: Prompt.resolve_goal(goal), goal: goal}
-
-      case Router.complete(request) do
-        {:ok, %{provider: provider, data: %{skill_ids: ids, note: note}}} ->
-          with {:ok, learner} <- Learners.replace_targets(socket.assigns.learner, ids),
-               {:ok, learner} <- Learners.set_goal_provider(learner, provider, note) do
-            {:noreply, sync_plan(socket, learner)}
-          else
-            _error ->
-              {:noreply, put_flash(socket, :error, "Could not save the skills for that goal.")}
-          end
-
-        {:error, _reason} ->
-          {:noreply, put_flash(socket, :error, "The agent could not read that goal.")}
-      end
+      resolve_goal(socket, goal)
     end
   end
 
@@ -203,6 +189,28 @@ defmodule PathfinderWeb.PlannerLive do
 
       {:error, _reason} ->
         {:noreply, put_flash(socket, :error, "The agent could not review this path.")}
+    end
+  end
+
+  defp resolve_goal(socket, goal) do
+    request = %{purpose: :resolve_goal, prompt: Prompt.resolve_goal(goal), goal: goal}
+
+    case Router.complete(request) do
+      {:ok, %{provider: provider, data: %{skill_ids: ids, note: note}}} ->
+        save_resolution(socket, ids, provider, note)
+
+      {:error, _reason} ->
+        {:noreply, put_flash(socket, :error, "The agent could not read that goal.")}
+    end
+  end
+
+  defp save_resolution(socket, ids, provider, note) do
+    with {:ok, learner} <- Learners.replace_targets(socket.assigns.learner, ids),
+         {:ok, learner} <- Learners.set_goal_provider(learner, provider, note) do
+      {:noreply, sync_plan(socket, learner)}
+    else
+      _error ->
+        {:noreply, put_flash(socket, :error, "Could not save the skills for that goal.")}
     end
   end
 

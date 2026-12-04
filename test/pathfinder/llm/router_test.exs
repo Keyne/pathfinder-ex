@@ -9,7 +9,10 @@ defmodule Pathfinder.LLM.RouterTest do
 
   test "uses the first provider when its JSON names real skills" do
     assert {:ok, %{provider: :grok, data: %{skill_ids: [9]}}} =
-             Router.complete(@request, router_opts(grok: {:ok, %{"skill_ids" => [9], "note" => "ok"}}))
+             Router.complete(
+               @request,
+               router_opts(grok: {:ok, %{"skill_ids" => [9], "note" => "ok"}})
+             )
   end
 
   test "a timeout falls through to the next provider" do
@@ -29,7 +32,9 @@ defmodule Pathfinder.LLM.RouterTest do
         ollama: {:error, :malformed_json}
       )
 
-    assert {:ok, %{provider: :fallback, data: %{skill_ids: ids}}} = Router.complete(@request, opts)
+    assert {:ok, %{provider: :fallback, data: %{skill_ids: ids}}} =
+             Router.complete(@request, opts)
+
     assert 9 in ids
   end
 
@@ -82,13 +87,15 @@ defmodule Pathfinder.LLM.RouterTest do
       breaker: breaker!(3)
     ]
 
-    assert {:ok, %{provider: :fallback, data: %{skill_ids: ids}}} = Router.complete(@request, opts)
+    assert {:ok, %{provider: :fallback, data: %{skill_ids: ids}}} =
+             Router.complete(@request, opts)
+
     assert 9 in ids
   end
 
   defp router_opts(settings) do
     grok = Keyword.get(settings, :grok, {:error, :not_configured})
-    ollama = Keyword.get(settings, :ollama, [configured: false])
+    ollama = Keyword.get(settings, :ollama, configured: false)
     breaker = Keyword.get(settings, :breaker) || breaker!(3)
 
     [
@@ -101,7 +108,7 @@ defmodule Pathfinder.LLM.RouterTest do
     ]
   end
 
-  defp provider_opts([configured: false]), do: [configured: false]
+  defp provider_opts(configured: false), do: [configured: false]
 
   defp provider_opts(fun) when is_function(fun, 0), do: [respond: fun]
 
