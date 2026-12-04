@@ -1,0 +1,268 @@
+defmodule Pathfinder.Learners do
+  @moduledoc """
+  Persists the demo learner: profile, targets, gap edits, progress, and
+  the last plan diff.
+
+  The planning modules stay pure. This context is the only code that
+  calls `Pathfinder.Repo` for learner state. One row is enough for the
+  local demo; `current!/0` creates it on first use.
+  """
+
+  import Ecto.Query
+
+  alias Pathfinder.Catalog
+  alias Pathfinder.Learners.Explanation
+  alias Pathfinder.Learners.GapEdit
+  alias Pathfinder.Learners.Learner
+  alias Pathfinder.Learners.LearnerSkill
+  alias Pathfinder.Learners.ProgressMark
+  alias Pathfinder.Learners.Target
+  alias Pathfinder.Profile
+  alias Pathfinder.Repo
+
+  @preloads [:skills, :targets, :gap_edits, :marks, :explanations]
+
+  @spec current!() :: Learner.t()
+  def current! do
+    case Repo.one(from(learner in Learner, order_by: [asc: learner.id], limit: 1)) do
+      nil ->
+        %Learner{}
+        |> Learner.changeset(%{name: "Learner", goal_text: ""})
+        |> Repo.insert!()
+        |> preload()
+
+      learner ->
+        preload(learner)
+    end
+  end
+
+  @spec to_profile(Learner.t()) :: Profile.t()
+  def to_profile(%Learner{} = learner) do
+    {added, removed} =
+      Enum.reduce(learner.gap_edits, {MapSet.new(), MapSet.new()}, fn edit, {added, removed} ->
+        case edit.action do
+          "add" -> {MapSet.put(added, edit.skill_id), removed}
+          "remove" -> {added, MapSet.put(removed, edit.skill_id)}
+        end
+      end)
+
+    %Profile{
+      name: learner.name,
+      goal_text: learner.goal_text || "",
+      skills: Map.new(learner.skills, &{&1.skill_id, %{level: &1.level, years: &1.years}}),
+      targets: MapSet.new(learner.targets, & &1.skill_id),
+      added: added,
+      removed: removed
+    }
+  end
+
+  @spec done_ids(Learner.t()) :: [Catalog.id()]
+  def done_ids(%Learner{} = learner), do: Enum.map(learner.marks, & &1.skill_id)
+
+  @spec explanations_map(Learner.t()) :: %{Catalog.id() => String.t()}
+  def explanations_map(%Learner{} = learner) do
+    Map.new(learner.explanations, &{&1.skill_id, &1.body})
+  end
+
+  @spec update_learner(Learner.t(), map()) :: {:ok, Learner.t()} | {:error, Ecto.Changeset.t()}
+  def update_learner(%Learner{} = learner, attrs) do
+    learner
+    |> Learner.changeset(attrs)
+    |> Repo.update()
+    |> reload()
+  end
+
+  @spec upsert_skill(Learner.t(), Catalog.id(), integer(), integer()) ::
+          {:ok, Learner.t()} | {:error, Ecto.Changeset.t()}
+  def upsert_skill(%Learner{} = learner, skill_id, level, years) do
+    attrs = %{learner_id: learner.id, skill_id: skill_id, level: level, years: years}
+
+    case Repo.get_by(LearnerSkill, learner_id: learner.id, skill_id: skill_id) do
+      nil -> %LearnerSkill{}
+      existing -> existing
+    end
+    |> LearnerSkill.changeset(attrs)
+    |> Repo.insert_or_update()
+    |> refresh(learner)
+  end
+
+  @spec delete_skill(Learner.t(), Catalog.id()) :: {:ok, Learner.t()}
+  def delete_skill(%Learner{} = learner, skill_id) do
+    Repo.delete_all(
+      from(skill in LearnerSkill,
+        where: skill.learner_id == ^learner.id and skill.skill_id == ^skill_id
+      )
+    )
+
+    {:ok, get!(learner.id)}
+  end
+
+  @spec put_target(Learner.t(), Catalog.id()) ::
+          {:ok, Learner.t()} | {:error, Ecto.Changeset.t()}
+  def put_target(%Learner{} = learner, skill_id) do
+    case Repo.get_by(Target, learner_id: learner.id, skill_id: skill_id) do
+      nil -> %Target{}
+      existing -> existing
+    end
+    |> Target.changeset(%{learner_id: learner.id, skill_id: skill_id})
+    |> Repo.insert_or_update()
+    |> refresh(learner)
+  end
+
+  @spec drop_target(Learner.t(), Catalog.id()) :: {:ok, Learner.t()}
+  def drop_target(%Learner{} = learner, skill_id) do
+    Repo.delete_all(
+      from(target in Target,
+        where: target.learner_id == ^learner.id and target.skill_id == ^skill_id
+      )
+    )
+
+    {:ok, get!(learner.id)}
+  end
+
+  @doc "Replace targets, and drop gap edits and explanations from the previous goal."
+  @spec replace_targets(Learner.t(), [Catalog.id()]) ::
+          {:ok, Learner.t()} | {:error, term()}
+  def replace_targets(%Learner{} = learner, skill_ids) when is_list(skill_ids) do
+    with {:ok, _profile} <- Profile.replace_targets(to_profile(learner), skill_ids) do
+      Repo.transaction(fn -> rewrite_targets(learner.id, skill_ids) end)
+    end
+  end
+
+  defp rewrite_targets(learner_id, skill_ids) do
+    Repo.delete_all(from(target in Target, where: target.learner_id == ^learner_id))
+    Repo.delete_all(from(edit in GapEdit, where: edit.learner_id == ^learner_id))
+    Repo.delete_all(from(row in Explanation, where: row.learner_id == ^learner_id))
+    Enum.each(Enum.uniq(skill_ids), &insert_target!(learner_id, &1))
+    get!(learner_id)
+  end
+
+  defp insert_target!(learner_id, skill_id) do
+    result =
+      %Target{}
+      |> Target.changeset(%{learner_id: learner_id, skill_id: skill_id})
+      |> Repo.insert()
+
+    case result do
+      {:ok, _target} -> :ok
+      {:error, changeset} -> Repo.rollback(changeset)
+    end
+  end
+
+  @spec include_skill(Learner.t(), Catalog.id()) ::
+          {:ok, Learner.t()} | {:error, Ecto.Changeset.t()}
+  def include_skill(%Learner{} = learner, skill_id) do
+    upsert_edit(learner, skill_id, "add")
+  end
+
+  @spec exclude_skill(Learner.t(), Catalog.id()) ::
+          {:ok, Learner.t()} | {:error, Ecto.Changeset.t()}
+  def exclude_skill(%Learner{} = learner, skill_id) do
+    upsert_edit(learner, skill_id, "remove")
+  end
+
+  @spec mark_done(Learner.t(), Catalog.id()) ::
+          {:ok, Learner.t()} | {:error, Ecto.Changeset.t()}
+  def mark_done(%Learner{} = learner, skill_id) do
+    case Repo.get_by(ProgressMark, learner_id: learner.id, skill_id: skill_id) do
+      nil -> %ProgressMark{}
+      existing -> existing
+    end
+    |> ProgressMark.changeset(%{learner_id: learner.id, skill_id: skill_id})
+    |> Repo.insert_or_update()
+    |> refresh(learner)
+  end
+
+  @spec unmark(Learner.t(), Catalog.id()) :: {:ok, Learner.t()}
+  def unmark(%Learner{} = learner, skill_id) do
+    Repo.delete_all(
+      from(mark in ProgressMark,
+        where: mark.learner_id == ^learner.id and mark.skill_id == ^skill_id
+      )
+    )
+
+    {:ok, get!(learner.id)}
+  end
+
+  @spec save_plan(Learner.t(), [Catalog.id()], map()) ::
+          {:ok, Learner.t()} | {:error, Ecto.Changeset.t()}
+  def save_plan(%Learner{} = learner, skill_ids, diff) when is_list(skill_ids) do
+    learner
+    |> Learner.changeset(%{path_snapshot: skill_ids, last_diff: diff_payload(diff)})
+    |> Repo.update()
+    |> reload()
+  end
+
+  @spec set_goal_provider(Learner.t(), atom() | String.t(), String.t() | nil) ::
+          {:ok, Learner.t()} | {:error, Ecto.Changeset.t()}
+  def set_goal_provider(%Learner{} = learner, provider, note) do
+    learner
+    |> Learner.changeset(%{goal_provider: to_string(provider), goal_note: note})
+    |> Repo.update()
+    |> reload()
+  end
+
+  @spec replace_explanations(Learner.t(), %{Catalog.id() => String.t()}, atom() | String.t()) ::
+          {:ok, Learner.t()} | {:error, term()}
+  def replace_explanations(%Learner{} = learner, reasons, provider) when is_map(reasons) do
+    Repo.transaction(fn -> write_explanations(learner, reasons, provider) end)
+  end
+
+  defp write_explanations(learner, reasons, provider) do
+    Repo.delete_all(from(row in Explanation, where: row.learner_id == ^learner.id))
+    Enum.each(reasons, &insert_explanation!(learner.id, &1))
+
+    learner
+    |> Learner.changeset(%{explanation_provider: to_string(provider)})
+    |> Repo.update!()
+
+    get!(learner.id)
+  end
+
+  defp insert_explanation!(learner_id, {skill_id, body}) do
+    result =
+      %Explanation{}
+      |> Explanation.changeset(%{learner_id: learner_id, skill_id: skill_id, body: body})
+      |> Repo.insert()
+
+    case result do
+      {:ok, _row} -> :ok
+      {:error, changeset} -> Repo.rollback(changeset)
+    end
+  end
+
+  defp upsert_edit(learner, skill_id, action) do
+    case Repo.get_by(GapEdit, learner_id: learner.id, skill_id: skill_id) do
+      nil -> %GapEdit{}
+      existing -> existing
+    end
+    |> GapEdit.changeset(%{learner_id: learner.id, skill_id: skill_id, action: action})
+    |> Repo.insert_or_update()
+    |> refresh(learner)
+  end
+
+  defp diff_payload(diff) do
+    %{
+      "added" => value(diff, :added, "added", []),
+      "removed" => value(diff, :removed, "removed", []),
+      "order_changed" => value(diff, :order_changed, "order_changed", false),
+      "unchanged" => value(diff, :unchanged, "unchanged", false)
+    }
+  end
+
+  defp value(diff, atom_key, string_key, default) do
+    Map.get(diff, atom_key, Map.get(diff, string_key, default))
+  end
+
+  defp get!(id) do
+    Learner |> Repo.get!(id) |> preload()
+  end
+
+  defp preload(learner), do: Repo.preload(learner, @preloads)
+
+  defp reload({:ok, %Learner{id: id}}), do: {:ok, get!(id)}
+  defp reload({:error, reason}), do: {:error, reason}
+
+  defp refresh({:ok, _row}, %Learner{id: id}), do: {:ok, get!(id)}
+  defp refresh({:error, reason}, _learner), do: {:error, reason}
+end

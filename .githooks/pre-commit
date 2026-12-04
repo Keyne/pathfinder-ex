@@ -1,0 +1,22 @@
+#!/bin/sh
+# Reject real env files. .env.example is the only env file that may be committed.
+
+files=$(git diff --cached --name-only --diff-filter=ACMR)
+status=0
+
+for f in $files; do
+  base=$(basename "$f")
+  case "$base" in
+    .env|.env.*)
+      case "$base" in
+        .env.example) ;;
+        *)
+          echo "Refusing to commit $f. Keep secrets out of the repository." >&2
+          status=1
+          ;;
+      esac
+      ;;
+  esac
+done
+
+exit $status

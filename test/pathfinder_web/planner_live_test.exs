@@ -1,0 +1,73 @@
+defmodule PathfinderWeb.PlannerLiveTest do
+  use PathfinderWeb.ConnCase, async: false
+
+  test "profile, gap, path, progress, replan, and the fallback agent", %{conn: conn} do
+    {:ok, view, html} = live(conn, ~p"/")
+    assert html =~ "Skill profile"
+    assert html =~ "No agent answer yet"
+
+    view
+    |> form("#goal-form", learner: %{name: "Ada", goal_text: "Become a React developer"})
+    |> render_submit()
+
+    view |> element("#resolve-goal") |> render_click()
+
+    html = render(view)
+    assert html =~ "Fell back to the deterministic planner"
+    assert html =~ "96 hours"
+    assert has_element?(view, "#step-21")
+    assert has_element?(view, "#step-22")
+    assert has_element?(view, "#step-7")
+    assert has_element?(view, "#step-9")
+
+    path_html = view |> element("#learning-path") |> render()
+    assert path_html =~ ~r/step-21.*step-22.*step-7.*step-9/s
+    assert html =~ "Added"
+
+    view |> element("#mark-done-21") |> render_click()
+    assert has_element?(view, "#up-next", "CSS")
+
+    view
+    |> form("#add-skill", skill: %{skill_id: "7", level: "2", years: "1"})
+    |> render_submit()
+
+    refute has_element?(view, "#step-7")
+    assert render(view) =~ "JavaScript · working · 1 year"
+
+    view |> element("#exclude-gap-22") |> render_click()
+    refute has_element?(view, "#step-22")
+    assert render(view) =~ "Removed"
+
+    view
+    |> form("#goal-form", learner: %{name: "Ada", goal_text: "Learn Django"})
+    |> render_submit()
+
+    view |> element("#resolve-goal") |> render_click()
+    assert has_element?(view, "#step-57")
+    assert has_element?(view, "#step-75")
+    assert has_element?(view, "#step-92")
+    assert render(view) =~ "Added"
+    refute has_element?(view, "#step-9")
+
+    view |> element("#explain-path") |> render_click()
+    explained = render(view)
+    assert explained =~ "Fell back to the deterministic planner"
+    assert explained =~ "depends on it"
+
+    view |> element("#suggest-path") |> render_click()
+    assert render(view) =~ "does not reorder"
+  end
+
+  test "a target skill can be added without the agent", %{conn: conn} do
+    {:ok, view, _html} = live(conn, ~p"/")
+
+    view
+    |> form("#add-target", target: %{skill_id: "14"})
+    |> render_submit()
+
+    assert has_element?(view, "#step-14")
+    assert has_element?(view, "#step-92")
+    assert render(view) =~ "PostgreSQL"
+    assert render(view) =~ "SQL"
+  end
+end
