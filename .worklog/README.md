@@ -136,7 +136,7 @@ The first command should list the commits for that decision. The second should s
 - **Choice:** `mix format`, `mix credo --strict`, and a GitHub Actions workflow. `.githooks/pre-commit` refuses to commit `.env` (`.env.example` is allowed). Enable it with `git config core.hooksPath .githooks`.
 - **Why:** the history is part of the review. A hook in the repo is visible even when a laptop never installed it, and CI is the check that does not depend on that. Trade-off: Credo's nesting limit pushed a few functions apart.
 - **Agent's role:** The brief asked for format, Credo, CI, and a secret-blocking hook. The agent added all four before calling the day done.
-- **Commits:** tooling commit tagged `Decision: D8`
+- **Commits:** `1fff80c`
 - **Looking back:** Same choice. The hook still has to be turned on once per clone.
 
 ## Anything else
