@@ -139,6 +139,18 @@ The first command should list the commits for that decision. The second should s
 - **Commits:** `1fff80c`
 - **Looking back:** Same choice. The hook still has to be turned on once per clone.
 
+### D9. Smoke task does not invent a Grok result
+
+- **When:** day 2
+- **Area:** agent setup
+- **Context:** The real model path has to be runnable, and this environment has no API key to call.
+- **Options considered:** commit a fake successful transcript; skip the task; `mix pathfinder.smoke` calls Grok only when `XAI_API_KEY` is set.
+- **Choice:** the task reads the key from the environment only. No key prints instructions and exits non-zero. Parsing accepts numeric strings and a JSON object wrapped in prose, then the catalog check still rejects unknown ids.
+- **Why:** a fake transcript would not be a live call. Trade-off: CI cannot prove Grok itself. Run `export XAI_API_KEY=...` then `mix pathfinder.smoke` locally.
+- **Agent's role:** The brief said not to fake a live result. The agent stopped at instructions when no key was present.
+- **Commits:** this commit
+- **Looking back:** Same choice. The key must stay out of the repo.
+
 ## Anything else
 
-Day 1 is the foundation: graph, gap, path, progress, a minimal LiveView, and the LLM boundary. Hour estimates and the prerequisite edges are hand-authored and should be reviewed. One shared learner is enough for the demo. Suggestions from the agent are shown and not applied. The demo video and any UI polish are still ahead.
+Hour estimates and prerequisite edges are still judgment calls. One shared learner. Suggestions are not applied yet. The demo video is still ahead.
