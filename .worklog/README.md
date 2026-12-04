@@ -172,7 +172,7 @@ The first command should list the commits for that decision. The second should s
 - **Choice:** the page has five sections. Accepting a skip stores working level and recomputes the path. Accepting an illegal order leaves the path and prints the rejection. The outage switch is `aria-pressed` and starts on when `LLM_FORCE_FAIL` is `1`, `true`, `yes`, or `on`.
 - **Why:** the video can show the failure path with one click. Trade-off: the deterministic fallback proposes a deliberately illegal order so the refusal is visible without a key.
 - **Agent's role:** The brief asked for a visible outage and for the agent to argue about order. The argument is the graph sentence, so it still appears when the model is skipped.
-- **Commits:** `9e10f75`
+- **Commits:** `9e10f75`, `d24c3bd`
 - **Looking back:** The illegal fallback order is for the demo. A real model should usually propose a legal one.
 
 ## Anything else
