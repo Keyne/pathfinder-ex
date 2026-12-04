@@ -12,8 +12,11 @@ defmodule Pathfinder.LLM.ValidatorTest do
     assert {:error, {:unknown_skills, [999_999]}} =
              Validator.validate(request, %{"skill_ids" => [9, 999_999]})
 
+    assert {:ok, %{skill_ids: [9]}} =
+             Validator.validate(request, %{"skill_ids" => ["9", 9.0]})
+
     assert {:error, :malformed_json} =
-             Validator.validate(request, %{"skill_ids" => ["9"]})
+             Validator.validate(request, %{"skill_ids" => ["9abc"]})
 
     assert {:error, :empty_skills} = Validator.validate(request, %{"skill_ids" => []})
   end

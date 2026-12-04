@@ -193,6 +193,29 @@ defmodule Pathfinder.Learners do
     |> reload()
   end
 
+  @spec save_order(Learner.t(), [Catalog.id()]) ::
+          {:ok, Learner.t()} | {:error, Ecto.Changeset.t()}
+  def save_order(%Learner{} = learner, order) when is_list(order) do
+    diff = Pathfinder.Progress.diff(learner.path_snapshot || [], order)
+
+    learner
+    |> Learner.changeset(%{
+      accepted_order: order,
+      path_snapshot: order,
+      last_diff: diff_payload(diff)
+    })
+    |> Repo.update()
+    |> reload()
+  end
+
+  @spec clear_order(Learner.t()) :: {:ok, Learner.t()} | {:error, Ecto.Changeset.t()}
+  def clear_order(%Learner{} = learner) do
+    learner
+    |> Learner.changeset(%{accepted_order: nil})
+    |> Repo.update()
+    |> reload()
+  end
+
   @spec set_goal_provider(Learner.t(), atom() | String.t(), String.t() | nil) ::
           {:ok, Learner.t()} | {:error, Ecto.Changeset.t()}
   def set_goal_provider(%Learner{} = learner, provider, note) do

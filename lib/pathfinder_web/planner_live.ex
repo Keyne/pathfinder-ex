@@ -15,6 +15,7 @@ defmodule PathfinderWeb.PlannerLive do
   alias Pathfinder.LLM.Router
   alias Pathfinder.Path
   alias Pathfinder.Progress
+  alias Pathfinder.Suggestions
 
   @impl true
   def mount(_params, _session, socket) do
@@ -25,6 +26,10 @@ defmodule PathfinderWeb.PlannerLive do
       |> assign(:page_title, "Learning path")
       |> assign(:suggestion, nil)
       |> assign(:suggestion_provider, nil)
+      |> assign(:review, nil)
+      |> assign(:order_result, nil)
+      |> assign(:skip_results, %{})
+      |> assign(:force_fail, force_fail_env?())
       |> assign_state(learner)
 
     {:ok, socket}
@@ -37,9 +42,13 @@ defmodule PathfinderWeb.PlannerLive do
       <div class="space-y-6">
         <div>
           <h1 class="text-3xl font-semibold">Learning path</h1>
-          <p class="mt-1 text-sm opacity-70">
-            Profile, gap, path, and progress for one learner. The agent reads the goal; the planner stays deterministic.
-          </p>
+          <nav aria-label="Planner sections" class="mt-3 flex flex-wrap gap-2 text-sm">
+            <a class="link" href="#skill-profile">1 Profile</a>
+            <a class="link" href="#gap-analysis">2 Gap</a>
+            <a class="link" href="#learning-path">3 Path</a>
+            <a class="link" href="#progress">4 Progress</a>
+            <a class="link" href="#agent">5 Agent</a>
+          </nav>
         </div>
 
         <PathfinderWeb.PlannerComponents.profile
@@ -61,11 +70,23 @@ defmodule PathfinderWeb.PlannerLive do
           path={@path}
           progress={@progress}
           explanations={@explanations}
+        />
+
+        <PathfinderWeb.PlannerComponents.progress
+          progress={@progress}
+          path={@path}
+          diff={@learner.last_diff}
+        />
+
+        <PathfinderWeb.PlannerComponents.agent
+          force_fail={@force_fail}
           goal_provider={@learner.goal_provider}
           explanation_provider={@learner.explanation_provider}
           suggestion={@suggestion}
           suggestion_provider={@suggestion_provider}
-          diff={@learner.last_diff}
+          review={@review}
+          order_result={@order_result}
+          skip_results={@skip_results}
         />
       </div>
     </Layouts.app>
@@ -168,7 +189,7 @@ defmodule PathfinderWeb.PlannerLive do
     ids = Enum.map(steps, & &1.skill_id)
     request = %{purpose: :explain_steps, prompt: Prompt.explain(steps), skill_ids: ids}
 
-    case Router.complete(request) do
+    case Router.complete(request, router_opts(socket)) do
       {:ok, %{provider: provider, data: %{reasons: reasons}}} ->
         {:ok, learner} = Learners.replace_explanations(socket.assigns.learner, reasons, provider)
         {:noreply, assign_state(socket, learner)}
@@ -183,19 +204,68 @@ defmodule PathfinderWeb.PlannerLive do
     ids = Enum.map(steps, & &1.skill_id)
     request = %{purpose: :suggest, prompt: Prompt.suggest(steps), skill_ids: ids}
 
-    case Router.complete(request) do
+    case Router.complete(request, router_opts(socket)) do
       {:ok, %{provider: provider, data: data}} ->
-        {:noreply, assign(socket, suggestion: data, suggestion_provider: provider)}
+        socket =
+          socket
+          |> assign(:suggestion, data)
+          |> assign(:suggestion_provider, provider)
+          |> assign(:order_result, nil)
+          |> assign(:skip_results, %{})
+          |> refresh_review()
+
+        {:noreply, socket}
 
       {:error, _reason} ->
         {:noreply, put_flash(socket, :error, "The agent could not review this path.")}
     end
   end
 
+  def handle_event("toggle_outage", _params, socket) do
+    {:noreply, assign(socket, :force_fail, not socket.assigns.force_fail)}
+  end
+
+  def handle_event("accept_skip", %{"id" => id}, socket) do
+    {:ok, skill_id} = int(id)
+    profile = Learners.to_profile(socket.assigns.learner)
+    path_ids = Enum.map(socket.assigns.path.steps, & &1.skill_id)
+
+    case Suggestions.apply_skip(profile, path_ids, skill_id) do
+      {:ok, updated} ->
+        skill = updated.skills[skill_id]
+
+        {:ok, learner} =
+          Learners.upsert_skill(socket.assigns.learner, skill_id, skill.level, skill.years)
+
+        socket = drop_skip(socket, skill_id)
+        {:noreply, sync_plan(socket, learner)}
+
+      {:error, reason} ->
+        results = Map.put(socket.assigns.skip_results, skill_id, reason)
+        {:noreply, assign(socket, :skip_results, results)}
+    end
+  end
+
+  def handle_event("dismiss_skip", %{"id" => id}, socket) do
+    {:ok, skill_id} = int(id)
+    {:noreply, socket |> drop_skip(skill_id) |> refresh_review()}
+  end
+
+  def handle_event("accept_order", _params, socket) do
+    case socket.assigns.review.order do
+      %{status: status, order: order} when status in [:ok, :unchanged] ->
+        {:ok, learner} = Learners.save_order(socket.assigns.learner, order)
+        {:noreply, sync_plan(socket, learner)}
+
+      %{reason: reason} ->
+        {:noreply, assign(socket, :order_result, "Rejected: " <> reason)}
+    end
+  end
+
   defp resolve_goal(socket, goal) do
     request = %{purpose: :resolve_goal, prompt: Prompt.resolve_goal(goal), goal: goal}
 
-    case Router.complete(request) do
+    case Router.complete(request, router_opts(socket)) do
       {:ok, %{provider: provider, data: %{skill_ids: ids, note: note}}} ->
         save_resolution(socket, ids, provider, note)
 
@@ -215,9 +285,7 @@ defmodule PathfinderWeb.PlannerLive do
   end
 
   defp assign_state(socket, learner) do
-    profile = Learners.to_profile(learner)
-    graph = Graph.default()
-    path = Path.build(profile, graph)
+    {learner, path} = displayed_path(learner)
     progress = Progress.from_path(path, Learners.done_ids(learner))
 
     socket
@@ -231,11 +299,12 @@ defmodule PathfinderWeb.PlannerLive do
     |> assign(:target_form, target_form())
     |> assign(:skill_options, skill_options())
     |> assign(:level_options, level_options())
+    |> refresh_review()
   end
 
   defp sync_plan(socket, learner) do
-    profile = Learners.to_profile(learner)
-    ids = profile |> Path.build(Graph.default()) |> Map.fetch!(:steps) |> Enum.map(& &1.skill_id)
+    {learner, path} = displayed_path(learner)
+    ids = Enum.map(path.steps, & &1.skill_id)
     previous = learner.path_snapshot || []
 
     learner =
@@ -247,6 +316,86 @@ defmodule PathfinderWeb.PlannerLive do
       end
 
     assign_state(socket, learner)
+  end
+
+  defp displayed_path(learner) do
+    profile = Learners.to_profile(learner)
+    graph = Graph.default()
+    topo = Path.build(profile, graph)
+    topo_ids = Enum.map(topo.steps, & &1.skill_id)
+
+    case Suggestions.review_order(graph, topo_ids, learner.accepted_order || []) do
+      {:ok, custom} when is_list(custom) ->
+        {learner, Path.build(profile, graph, order: custom)}
+
+      _other ->
+        {forget_order(learner), topo}
+    end
+  end
+
+  defp forget_order(%{accepted_order: order} = learner) when is_list(order) and order != [] do
+    {:ok, learner} = Learners.clear_order(learner)
+    learner
+  end
+
+  defp forget_order(learner), do: learner
+
+  defp refresh_review(socket) do
+    case socket.assigns[:suggestion] do
+      nil ->
+        socket
+
+      suggestion ->
+        ids = Enum.map(socket.assigns.path.steps, & &1.skill_id)
+        {suggestion, note} = align_order(suggestion, ids)
+
+        review =
+          Suggestions.review(
+            Learners.to_profile(socket.assigns.learner),
+            Graph.default(),
+            ids,
+            suggestion
+          )
+
+        socket
+        |> assign(:suggestion, suggestion)
+        |> assign(:review, review)
+        |> maybe_order_note(note)
+    end
+  end
+
+  defp align_order(%{order: order} = suggestion, ids) when is_list(order) and order != [] do
+    if MapSet.new(order) == MapSet.new(ids) do
+      {suggestion, nil}
+    else
+      {%{suggestion | order: []}, "The path changed, so the proposed order was dropped."}
+    end
+  end
+
+  defp align_order(suggestion, _ids), do: {suggestion, nil}
+
+  defp maybe_order_note(socket, nil), do: socket
+  defp maybe_order_note(socket, note), do: assign(socket, :order_result, note)
+
+  defp drop_skip(socket, skill_id) do
+    case socket.assigns.suggestion do
+      nil ->
+        socket
+
+      suggestion ->
+        assign(socket, :suggestion, %{
+          suggestion
+          | skip: Enum.reject(suggestion.skip, &(&1 == skill_id))
+        })
+    end
+  end
+
+  defp router_opts(socket) do
+    if socket.assigns.force_fail, do: [providers: []], else: []
+  end
+
+  defp force_fail_env? do
+    System.get_env("LLM_FORCE_FAIL") in ["1", "true", "TRUE", "yes", "on"]
   end
 
   defp gap_skills(path) do

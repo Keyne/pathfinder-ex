@@ -139,6 +139,42 @@ The first command should list the commits for that decision. The second should s
 - **Commits:** `1fff80c`
 - **Looking back:** Same choice. The hook still has to be turned on once per clone.
 
+### D9. Smoke task does not invent a Grok result
+
+- **When:** day 2
+- **Area:** agent setup
+- **Context:** The real model path has to be runnable, and this environment has no API key to call.
+- **Options considered:** commit a fake successful transcript; skip the task; `mix pathfinder.smoke` calls Grok only when `XAI_API_KEY` is set.
+- **Choice:** the task reads the key from the environment only. No key prints instructions and exits non-zero. Parsing accepts numeric strings and a JSON object wrapped in prose, then the catalog check still rejects unknown ids.
+- **Why:** a fake transcript would not be a live call. Trade-off: CI cannot prove Grok itself. Run `export XAI_API_KEY=...` then `mix pathfinder.smoke` locally.
+- **Agent's role:** The brief said not to fake a live result. The agent stopped at instructions when no key was present.
+- **Commits:** `a8ebccd`
+- **Looking back:** Same choice. The key must stay out of the repo.
+
+### D10. Suggestions are checked against prerequisite edges before they apply
+
+- **When:** day 2
+- **Area:** architecture
+- **Context:** An agent can propose skips and a new order. Applying either blindly can put a skill ahead of something it requires.
+- **Options considered:** trust the model; accept any permutation of the path; accept a reorder only when every prerequisite still on the path stays earlier, and treat a skip as marking the skill known.
+- **Choice:** `Pathfinder.Suggestions`. A skip sets the skill to working level and the gap is recomputed. A reorder that breaks an edge is rejected with a sentence that names both skills and the edge. The same check runs on Grok output in the smoke task.
+- **Why:** the graph, not the model, decides what is learnable next. Trade-off: a creative order that is still a valid learning sequence is kept, but only if it respects direct edges.
+- **Agent's role:** The brief required accept or reject with a cited edge. The agent put that rule in a pure module so tests do not need a key.
+- **Commits:** `c1ea200`
+- **Looking back:** Review the wording of the rejection. It has to be readable in the demo video.
+
+### D11. Show accept or reject, and a switch for an LLM outage
+
+- **When:** day 2
+- **Area:** interface
+- **Context:** The demo has to show a suggestion being applied or refused, and the fallback when the model is down, without a real outage.
+- **Options considered:** hide suggestions until Grok answers; apply every suggestion; show Accept and Dismiss, refuse an illegal order with the edge sentence, and a toggle plus `LLM_FORCE_FAIL` that skips Grok and Ollama.
+- **Choice:** the page has five sections. Accepting a skip stores working level and recomputes the path. Accepting an illegal order leaves the path and prints the rejection. The outage switch is `aria-pressed` and starts on when `LLM_FORCE_FAIL` is `1`, `true`, `yes`, or `on`.
+- **Why:** the video can show the failure path with one click. Trade-off: the deterministic fallback proposes a deliberately illegal order so the refusal is visible without a key.
+- **Agent's role:** The brief asked for a visible outage and for the agent to argue about order. The argument is the graph sentence, so it still appears when the model is skipped.
+- **Commits:** `9e10f75`, `d24c3bd`
+- **Looking back:** The illegal fallback order is for the demo. A real model should usually propose a legal one.
+
 ## Anything else
 
-Day 1 is the foundation: graph, gap, path, progress, a minimal LiveView, and the LLM boundary. Hour estimates and the prerequisite edges are hand-authored and should be reviewed. One shared learner is enough for the demo. Suggestions from the agent are shown and not applied. The demo video and any UI polish are still ahead.
+Hour estimates and prerequisite edges are still judgment calls. One shared learner. The demo video is still ahead. Run `mix pathfinder.smoke` with `XAI_API_KEY` set to exercise Grok.

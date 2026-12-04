@@ -12,7 +12,7 @@ defmodule Pathfinder.LLM.Validator do
   def validate(%{purpose: :resolve_goal}, payload) when is_map(payload) do
     case payload["skill_ids"] do
       ids when is_list(ids) and ids != [] ->
-        with :ok <- integers(ids),
+        with {:ok, ids} <- coerce_ids(ids),
              :ok <- known(ids) do
           {:ok, %{skill_ids: Enum.uniq(ids), note: note(payload)}}
         end
@@ -47,27 +47,34 @@ defmodule Pathfinder.LLM.Validator do
 
   defp parse_steps([], _allowed, reasons), do: {:ok, %{reasons: reasons}}
 
-  defp parse_steps([%{"skill_id" => id, "why" => why} | rest], allowed, reasons)
-       when is_integer(id) and is_binary(why) do
-    cond do
-      not Catalog.known?(id) ->
-        {:error, {:unknown_skills, [id]}}
-
-      not MapSet.member?(allowed, id) ->
-        {:error, {:skills_not_on_path, [id]}}
-
-      String.trim(why) == "" ->
-        {:error, :malformed_json}
-
-      true ->
-        parse_steps(rest, allowed, Map.put(reasons, id, String.trim(why)))
+  defp parse_steps([step | rest], allowed, reasons) when is_map(step) do
+    case classify_step(step, allowed) do
+      {:ok, id, why} -> parse_steps(rest, allowed, Map.put(reasons, id, why))
+      {:error, reason} -> {:error, reason}
     end
   end
 
   defp parse_steps(_steps, _allowed, _reasons), do: {:error, :malformed_json}
 
+  defp classify_step(step, allowed) do
+    with {:ok, id} <- coerce_id(step["skill_id"]),
+         {:ok, why} <- coerce_why(step["why"]) do
+      step_status(id, why, allowed)
+    else
+      :error -> {:error, :malformed_json}
+    end
+  end
+
+  defp step_status(id, why, allowed) do
+    cond do
+      not Catalog.known?(id) -> {:error, {:unknown_skills, [id]}}
+      not MapSet.member?(allowed, id) -> {:error, {:skills_not_on_path, [id]}}
+      true -> {:ok, id, why}
+    end
+  end
+
   defp id_list(ids, allowed) when is_list(ids) do
-    with :ok <- integers(ids),
+    with {:ok, ids} <- coerce_ids(ids),
          :ok <- known(ids),
          :ok <- on_path(ids, allowed) do
       {:ok, Enum.uniq(ids)}
@@ -76,9 +83,42 @@ defmodule Pathfinder.LLM.Validator do
 
   defp id_list(_ids, _allowed), do: {:error, :malformed_json}
 
-  defp integers(ids) do
-    if Enum.all?(ids, &is_integer/1), do: :ok, else: {:error, :malformed_json}
+  defp coerce_ids(ids) do
+    Enum.reduce_while(ids, {:ok, []}, fn id, {:ok, acc} ->
+      case coerce_id(id) do
+        {:ok, number} -> {:cont, {:ok, [number | acc]}}
+        :error -> {:halt, {:error, :malformed_json}}
+      end
+    end)
+    |> case do
+      {:ok, acc} -> {:ok, Enum.reverse(acc)}
+      error -> error
+    end
   end
+
+  defp coerce_id(id) when is_integer(id), do: {:ok, id}
+
+  defp coerce_id(id) when is_float(id) do
+    if id == trunc(id), do: {:ok, trunc(id)}, else: :error
+  end
+
+  defp coerce_id(id) when is_binary(id) do
+    case Integer.parse(String.trim(id)) do
+      {number, ""} -> {:ok, number}
+      _ -> :error
+    end
+  end
+
+  defp coerce_id(_id), do: :error
+
+  defp coerce_why(why) when is_binary(why) do
+    case String.trim(why) do
+      "" -> :error
+      text -> {:ok, text}
+    end
+  end
+
+  defp coerce_why(_why), do: :error
 
   defp known(ids) do
     case Enum.reject(ids, &Catalog.known?/1) |> Enum.uniq() do

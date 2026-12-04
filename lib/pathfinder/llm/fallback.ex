@@ -54,16 +54,29 @@ defmodule Pathfinder.LLM.Fallback do
     {:ok, %{"steps" => steps}}
   end
 
-  def complete(%{purpose: :suggest}, _opts) do
+  def complete(%{purpose: :suggest} = request, _opts) do
+    ids = request[:skill_ids] || []
+
     {:ok,
      %{
-       "skip" => [],
-       "order" => [],
-       "note" => "The deterministic planner does not reorder steps."
+       "skip" => skip_ids(ids),
+       "order" => proposed_order(ids),
+       "note" =>
+         "Proposed a skip and an order. The planner accepts them only when prerequisite edges still hold."
      }}
   end
 
   def complete(_request, _opts), do: {:error, :unsupported_purpose}
+
+  defp skip_ids([]), do: []
+  defp skip_ids([first | _rest]), do: [first]
+
+  defp proposed_order(ids) when length(ids) < 2, do: ids
+
+  defp proposed_order([first | rest]) do
+    {lead, [last]} = Enum.split(rest, length(rest) - 1)
+    [last, first | lead]
+  end
 
   defp resolve(goal) do
     text = String.downcase(goal || "")
