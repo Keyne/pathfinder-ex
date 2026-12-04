@@ -91,6 +91,18 @@ The first command should list the commits for that decision. The second should s
 - **Commits:** filled in once the hash exists
 - **Looking back:** Review that threshold. Using proficient (3) would leave more skills on the path.
 
+### D5. Topological path with level-adjusted hours
+
+- **When:** day 1
+- **Area:** architecture
+- **Context:** The path needs an order and a time estimate that responds to the profile.
+- **Options considered:** let the LLM order the steps; alphabetical order; fixed hours in topological order; topological order with hours scaled by level and years.
+- **Choice:** Kahn order, ties broken by skill name. Base hours come from the DAG. Level 0 keeps the full estimate, level 1 keeps half, and level 1 with two or more years keeps 40%. The total is also shown as weeks of ten hours.
+- **Why:** the order has to stay stable so tests and the replan diff mean something. The LLM may explain a step; on day 1 it does not own the order. Trade-off: the ratios are a simple model, not a curriculum.
+- **Agent's role:** The brief asked for prerequisites first and estimates adjusted by level. The agent added the years discount and the ten-hour week.
+- **Commits:** filled in once the hash exists
+- **Looking back:** Review the ratios before recording the demo. They are easy to explain and easy to disagree with.
+
 ## Anything else
 
 Day 1 is the foundation: graph, gap, path, progress, a minimal LiveView, and the LLM boundary. Hour estimates and the prerequisite edges are hand-authored and should be reviewed. One shared learner is enough for the demo.
