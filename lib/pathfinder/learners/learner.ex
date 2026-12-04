@@ -1,0 +1,42 @@
+defmodule Pathfinder.Learners.Learner do
+  @moduledoc "The single demo learner and the plan snapshot stored with them."
+
+  use Ecto.Schema
+  import Ecto.Changeset
+
+  schema "learners" do
+    field :name, :string, default: "Learner"
+    field :goal_text, :string, default: ""
+    field :goal_provider, :string
+    field :goal_note, :string
+    field :explanation_provider, :string
+    field :path_snapshot, Pathfinder.Ecto.JSON, default: []
+    field :last_diff, Pathfinder.Ecto.JSON
+
+    has_many :skills, Pathfinder.Learners.LearnerSkill
+    has_many :targets, Pathfinder.Learners.Target
+    has_many :gap_edits, Pathfinder.Learners.GapEdit
+    has_many :marks, Pathfinder.Learners.ProgressMark
+    has_many :explanations, Pathfinder.Learners.Explanation
+
+    timestamps(type: :utc_datetime)
+  end
+
+  @fields [
+    :name,
+    :goal_text,
+    :goal_provider,
+    :goal_note,
+    :explanation_provider,
+    :path_snapshot,
+    :last_diff
+  ]
+
+  def changeset(learner, attrs) do
+    learner
+    |> cast(attrs, @fields)
+    |> validate_required([:name])
+    |> validate_length(:name, min: 1, max: 80)
+    |> validate_length(:goal_text, max: 2_000)
+  end
+end
