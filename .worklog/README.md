@@ -103,6 +103,18 @@ The first command should list the commits for that decision. The second should s
 - **Commits:** filled in once the hash exists
 - **Looking back:** Review the ratios before recording the demo. They are easy to explain and easy to disagree with.
 
+### D6. Show a diff when the plan changes
+
+- **When:** day 1
+- **Area:** architecture
+- **Context:** Progress has to say what is done, what is next, and what happens when the goal or the skills change.
+- **Options considered:** recompute and drop the old plan; store done flags only; keep the previous skill ids and diff them.
+- **Choice:** done flags are skill ids. `Progress.diff/2` reports added ids, removed ids, and whether the shared steps changed order. A finished skill stays finished if it is still on the new path.
+- **Why:** the demo has to show the change, not only a new list. Trade-off: day 1's topological order does not reshuffle a set of skills that stayed, so the order flag matters more once an agent may suggest a new order. Added and removed are the visible part now.
+- **Agent's role:** The brief required a visible diff. The agent kept the diff pure so it is tested without LiveView.
+- **Commits:** filled in once the hash exists
+- **Looking back:** Same shape. The UI still has to render the diff, which is a later commit on this decision.
+
 ## Anything else
 
 Day 1 is the foundation: graph, gap, path, progress, a minimal LiveView, and the LLM boundary. Hour estimates and the prerequisite edges are hand-authored and should be reviewed. One shared learner is enough for the demo.
