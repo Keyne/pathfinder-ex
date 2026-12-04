@@ -252,6 +252,7 @@ defmodule PathfinderWeb.PlannerComponents do
             <.provider_badge id="suggestion-provider" provider={@suggestion_provider} />
           </div>
           <p>{@suggestion.note}</p>
+          <p :if={@order_result} id="suggestion-result" role="status">{@order_result}</p>
           <div
             :for={skip <- @review.skips}
             id={"skip-#{skip.skill_id}"}
@@ -294,7 +295,6 @@ defmodule PathfinderWeb.PlannerComponents do
           >
             <p class="font-medium">Proposed order: {names(@review.order.order)}</p>
             <p id="order-reason">{@review.order.reason}</p>
-            <p :if={@order_result} id="suggestion-result" role="status">Rejected: {@order_result}</p>
             <div class="mt-2">
               <button
                 id="accept-order"

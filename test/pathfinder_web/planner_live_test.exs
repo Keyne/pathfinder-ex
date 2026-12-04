@@ -83,6 +83,8 @@ defmodule PathfinderWeb.PlannerLiveTest do
     view |> element("#accept-skip-21") |> render_click()
     refute has_element?(view, "#step-21")
     assert render(view) =~ "HTML · working"
+    refute has_element?(view, "#order-suggestion")
+    assert render(view) =~ "proposed order was dropped"
   end
 
   test "a target skill can be added without the agent", %{conn: conn} do

@@ -258,7 +258,7 @@ defmodule PathfinderWeb.PlannerLive do
         {:noreply, sync_plan(socket, learner)}
 
       %{reason: reason} ->
-        {:noreply, assign(socket, :order_result, reason)}
+        {:noreply, assign(socket, :order_result, "Rejected: " <> reason)}
     end
   end
 
@@ -347,6 +347,7 @@ defmodule PathfinderWeb.PlannerLive do
 
       suggestion ->
         ids = Enum.map(socket.assigns.path.steps, & &1.skill_id)
+        {suggestion, note} = align_order(suggestion, ids)
 
         review =
           Suggestions.review(
@@ -356,9 +357,25 @@ defmodule PathfinderWeb.PlannerLive do
             suggestion
           )
 
-        assign(socket, :review, review)
+        socket
+        |> assign(:suggestion, suggestion)
+        |> assign(:review, review)
+        |> maybe_order_note(note)
     end
   end
+
+  defp align_order(%{order: order} = suggestion, ids) when is_list(order) and order != [] do
+    if MapSet.new(order) == MapSet.new(ids) do
+      {suggestion, nil}
+    else
+      {%{suggestion | order: []}, "The path changed, so the proposed order was dropped."}
+    end
+  end
+
+  defp align_order(suggestion, _ids), do: {suggestion, nil}
+
+  defp maybe_order_note(socket, nil), do: socket
+  defp maybe_order_note(socket, note), do: assign(socket, :order_result, note)
 
   defp drop_skip(socket, skill_id) do
     case socket.assigns.suggestion do
