@@ -52,7 +52,7 @@ The first command should list the commits for that decision. The second should s
 - **Choice:** Phoenix LiveView, from `mix phx.new` (Bandit, SQLite, no mailer, no gettext).
 - **Why:** LiveView is the idiomatic UI for this stack and keeps the plan on the server. Trade-off: a larger scaffold than a library project.
 - **Agent's role:** The brief fixed the stack. The agent ran the generator and kept the stock home page until the planner page replaced it.
-- **Commits:** `c659be9`, `3512f21`
+- **Commits:** `c659be9`, `3512f21`, `42f33fa`
 - **Looking back:** Same choice. A thinner layout would have been enough, and the stock page is only a placeholder.
 
 ### D2. SQLite through Ecto for learner state
