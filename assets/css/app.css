@@ -103,3 +103,12 @@
 [data-phx-session], [data-phx-teleported-src] { display: contents }
 
 /* This file is for your main application CSS */
+
+/* daisyUI badges have a fixed height. Provider labels are full sentences. */
+.provider-badge {
+  height: auto !important;
+  max-width: 100%;
+  white-space: normal;
+  padding-block: 0.25rem;
+  line-height: 1.25;
+}

@@ -197,15 +197,16 @@ defmodule PathfinderWeb.PlannerComponents do
             Ask about skips
           </.button>
         </div>
-        <div :if={@explanation_provider} class="flex items-center gap-2 text-sm">
+        <div :if={@explanation_provider} class="flex flex-wrap items-center gap-2 text-sm">
           <span>Explanations</span>
           <.provider_badge id="explanation-provider" provider={@explanation_provider} />
         </div>
-        <div :if={@suggestion} id="suggestion" class="text-sm">
-          <p>
+        <div :if={@suggestion} id="suggestion" class="space-y-2 text-sm">
+          <div class="flex flex-wrap items-center gap-2">
+            <span>Suggestion</span>
             <.provider_badge id="suggestion-provider" provider={@suggestion_provider} />
-            {@suggestion.note}
-          </p>
+          </div>
+          <p>{@suggestion.note}</p>
           <p :if={@suggestion.skip != []}>Could skip: {names(@suggestion.skip)}</p>
         </div>
         <.plan_diff diff={@diff} />
@@ -219,7 +220,9 @@ defmodule PathfinderWeb.PlannerComponents do
 
   def provider_badge(assigns) do
     ~H"""
-    <span id={@id} class={["badge", badge_class(@provider)]}>{provider_label(@provider)}</span>
+    <span id={@id} class={["badge provider-badge text-left", badge_class(@provider)]}>
+      {provider_label(@provider)}
+    </span>
     """
   end
 

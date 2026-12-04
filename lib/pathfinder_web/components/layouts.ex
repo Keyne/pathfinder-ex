@@ -40,7 +40,7 @@ defmodule PathfinderWeb.Layouts do
         <a href="/" class="flex w-fit items-center gap-2">
           <img src={~p"/images/logo.svg"} width="36" alt="" />
           <span class="text-lg font-semibold">Pathfinder</span>
-          <span class="badge badge-ghost">Elixir · Phoenix LiveView</span>
+          <span class="badge badge-ghost hidden sm:inline-flex">Elixir · Phoenix LiveView</span>
         </a>
       </div>
       <div class="flex-none">
