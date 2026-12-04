@@ -79,6 +79,18 @@ The first command should list the commits for that decision. The second should s
 - **Commits:** filled in once the hash exists
 - **Looking back:** Review the edges before the demo. A few (Jira after project management, LangChain after the OpenAI API skill) are opinions.
 
+### D4. Gap is the unmet closure, with add and remove
+
+- **When:** day 1
+- **Area:** architecture
+- **Context:** A React.js target without HTML, CSS, and JavaScript is an incomplete plan, and the list still has to be editable.
+- **Options considered:** direct targets only; the closure with no edits; the closure plus include and exclude.
+- **Choice:** closure of the targets and any included skills, drop skills at working level (2) or above, then drop excluded skills.
+- **Why:** prerequisites have to appear or the path is dishonest. Excluding one skill is how the gap is edited, even when a later step still depends on it. Trade-off: an excluded prerequisite is skipped rather than blocking the dependent skill.
+- **Agent's role:** The brief asked for an editable graph diff. The agent set "met" at working level.
+- **Commits:** filled in once the hash exists
+- **Looking back:** Review that threshold. Using proficient (3) would leave more skills on the path.
+
 ## Anything else
 
 Day 1 is the foundation: graph, gap, path, progress, a minimal LiveView, and the LLM boundary. Hour estimates and the prerequisite edges are hand-authored and should be reviewed. One shared learner is enough for the demo.
