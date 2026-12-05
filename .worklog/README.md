@@ -175,6 +175,24 @@ The first command should list the commits for that decision. The second should s
 - **Commits:** `9e10f75`, `d24c3bd`
 - **Looking back:** The illegal fallback order is for the demo. A real model should usually propose a legal one.
 
-## Anything else
+### D12. Demo learner, async agent calls, and a named fallback
 
-Hour estimates and prerequisite edges are still judgment calls. One shared learner. The demo video is still ahead. Run `mix pathfinder.smoke` with `XAI_API_KEY` set to exercise Grok.
+- **When:** day 3
+- **Area:** interface
+- **Context:** The video is three minutes. A frozen page or an unnamed fallback would fail it.
+- **Options considered:** type the scenario live; seed on boot; a button that loads one learner. Block on the HTTP call, or `start_async`.
+- **Choice:** "Load demo learner" sets Ada, goal React, JavaScript already working. Agent calls use `start_async`. The badge stays, and a sentence says why the fallback was used. A partly valid suggestion keeps the known ids.
+- **Why:** the shot list can start on a full path, and a bad model reply does not crash the view. Trade-off: loading the demo replaces the current learner.
+- **Agent's role:** The brief asked for a one-click start and a loading state. The agent used `start_async`.
+- **Commits:** `8253614`, `d7e224d`, `fe58cf8`
+
+### D13. Typespecs in CI, not Dialyzer
+
+- **When:** day 3
+- **Area:** tooling
+- **Context:** Format and Credo already run. Dialyzer would check the specs.
+- **Options considered:** add Dialyzer to GitHub Actions; leave specs as documentation.
+- **Choice:** no Dialyzer job. `mix format --check-formatted` stays. Public planning and LLM functions keep `@spec`.
+- **Why:** a PLT build dominates CI time. Trade-off: a wrong spec can still pass.
+- **Agent's role:** The brief allowed Dialyzer if it was cheap. The agent judged it was not.
+- **Commits:** `dcd0d2b`

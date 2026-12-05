@@ -2,11 +2,33 @@
 
 **Stack: Elixir + Phoenix LiveView**
 
-Pathfinder builds a skill profile, a gap analysis, and a learning path from the Proxify skill catalog (`skills.json`). A free-text goal is turned into target skills by an agent. xAI Grok is tried first, then a local Ollama server, then a deterministic planner if the model is not configured, times out, or returns skill ids that are not in the catalog. The page says which one answered.
+Pathfinder turns a free-text goal into a skill gap and a learning path, using the Proxify catalog in `skills.json`. The page is one learner, five sections, and an agent that can fail without taking the plan down.
 
-`parent_id` in `skills.json` is a taxonomy category. Learning prerequisites and base hour estimates live in `priv/prereqs.json`.
+## Five capabilities
 
-## Run locally from a clean clone
+| Capability | What you see | Where it lives |
+|---|---|---|
+| Skill profile | Name, goal, skills with level and years | `Pathfinder.Learners`, `Pathfinder.Profile` |
+| Gap analysis | Missing skills, including prerequisites, editable | `Pathfinder.Gap` |
+| Learning path | Order, hours per step, total hours and weeks | `Pathfinder.Path`, `Pathfinder.Graph` |
+| Progress and re-plan | Mark done, up next, added/removed diff | `Pathfinder.Progress`, `Pathfinder.Planning` |
+| Agent | Goal to skills, explanations, skips and order | `Pathfinder.LLM`, `Pathfinder.Suggestions` |
+
+`parent_id` in `skills.json` is a taxonomy category. Learning edges and base hours are in `priv/prereqs.json`.
+
+## LLM chain and failure
+
+`Pathfinder.LLM.Router` tries providers in order:
+
+1. **Grok** when `XAI_API_KEY` is set (OpenAI-compatible `https://api.x.ai/v1/chat/completions`).
+2. **Ollama** when `OLLAMA_URL` is set.
+3. **Deterministic fallback** when both are skipped, time out, return HTTP 5xx, return JSON the catalog cannot use, or the circuit is open.
+
+The badge names who answered. A sentence under it says why the fallback was used (outage, timeout, server error, unusable response, open circuit, or no key). Unknown skill ids are dropped from a suggestion when the rest is usable, and rejected entirely when nothing usable remains. Timeouts and HTTP 5xx open a supervised circuit breaker. Bad JSON does not. After the cooldown the next call is tried again.
+
+**Simulate LLM outage** on the Agent section skips Grok and Ollama for that browser session. `LLM_FORCE_FAIL=1` (also `true`, `yes`, or `on`) starts the page in that mode.
+
+## Quick start
 
 Requirements: Elixir 1.18, Erlang/OTP 27, and SQLite.
 
@@ -15,36 +37,9 @@ mix setup
 mix phx.server
 ```
 
-Open http://localhost:4000.
+Open http://localhost:4000 and click **Load demo learner**.
 
-`mix setup` fetches dependencies, creates `pathfinder_dev.db`, runs migrations, and builds assets. The database file is gitignored.
-
-The app runs with no API key. Resolving a goal then shows **Fell back to the deterministic planner**. To use a model, copy the env template and export it before starting the server:
-
-```bash
-cp .env.example .env
-set -a
-source .env
-set +a
-mix phx.server
-```
-
-`XAI_API_KEY` selects Grok (`https://api.x.ai/v1/chat/completions`). `OLLAMA_URL` (for example `http://127.0.0.1:11434`) selects Ollama. Leave either one empty to skip that provider. Do not commit `.env`.
-
-`LLM_FORCE_FAIL=1` skips both providers before the server starts. The Agent section also has a **Simulate LLM outage** button.
-
-Optional, once per clone: `git config core.hooksPath .githooks` so commits of `.env` files are rejected.
-
-## Real Grok call
-
-`mix pathfinder.smoke` asks Grok to map "Become a React developer" to catalog skills, then asks for skips and an order. The key is read from the environment only. With no key the task prints instructions and does not invent a result.
-
-```bash
-export XAI_API_KEY=your-key
-mix pathfinder.smoke
-```
-
-## Tests
+`mix setup` fetches dependencies, creates `pathfinder_dev.db`, migrates, and builds assets. The database file is gitignored.
 
 ```bash
 mix test
@@ -52,12 +47,42 @@ mix format --check-formatted
 mix credo --strict
 ```
 
-Tests do not call Grok or Ollama. Provider failures are stubbed.
+Tests do not call Grok or Ollama.
 
-## What the page does
+To call Grok for real, from a shell that has your key (do not commit it):
 
-1. Save a name, a goal, and skills with a level and years of experience.
-2. Ask the agent to turn the goal into target skills, or add a target yourself.
-3. The gap is those skills plus prerequisites, minus anything already at a working level. Remove a skill from the gap or add one.
-4. The path is a topological order with hours and weeks. Mark a step done to see what is next, and the progress section shows the replan diff.
-5. The agent can suggest a skip or a new order. Accept applies it when the prerequisite graph allows it. An illegal order is rejected with the edge that broke.
+```bash
+export XAI_API_KEY=your-key
+mix pathfinder.smoke
+```
+
+With no key the task prints instructions and exits non-zero. It does not invent a result.
+
+Optional, once per clone: `git config core.hooksPath .githooks` so commits of `.env` files are rejected. Copy `.env.example` to `.env` only on your machine.
+
+A timed recording script is in [docs/DEMO.md](docs/DEMO.md).
+
+## Architecture
+
+```mermaid
+flowchart LR
+  LiveView[PlannerLive] --> Planning
+  Planning --> Gap
+  Planning --> Path
+  Planning --> Progress
+  LiveView --> Learners
+  LiveView --> Router[LLM.Router]
+  Router --> Grok
+  Router --> Ollama
+  Router --> Fallback
+  Router --> Breaker[CircuitBreaker]
+  Suggestions --> Graph
+  Path --> Graph
+  Gap --> Graph
+```
+
+`Pathfinder.Planning` is the boundary the LiveView uses for the plan. `Pathfinder.Learners` is the only module that writes the database. The LLM modules do not touch Ecto. A suggestion changes the plan only after `Pathfinder.Suggestions` accepts it.
+
+## Agentic tools
+
+Conventions for coding agents are in [AGENTS.md](AGENTS.md). Decisions D1–D13 and why they were made are in [.worklog/README.md](.worklog/README.md). Commit messages carry `Decision: Dn` trailers. Do not squash or rebase that history.

@@ -48,5 +48,8 @@ defmodule Pathfinder.LLM.ValidatorTest do
 
     assert {:error, {:unknown_skills, [999_999]}} =
              Validator.validate(request, %{"skip" => [999_999], "order" => []})
+
+    assert {:ok, %{skip: [21], dropped: [999_999], order: [21]}} =
+             Validator.validate(request, %{"skip" => [21, "999999"], "order" => [21, 999_999]})
   end
 end

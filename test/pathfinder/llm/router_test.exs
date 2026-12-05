@@ -77,6 +77,57 @@ defmodule Pathfinder.LLM.RouterTest do
     refute CircuitBreaker.allow?(name, :grok)
   end
 
+  test "a timeout is named when the fallback answers" do
+    opts = router_opts(grok: {:error, :timeout}, ollama: [configured: false])
+
+    assert {:ok, %{provider: :fallback, reason: :timeout}} = Router.complete(@request, opts)
+  end
+
+  test "http 500 is named and malformed JSON does not open the circuit" do
+    name = breaker!(3)
+
+    opts =
+      router_opts(
+        grok: {:error, {:http_status, 500}},
+        ollama: {:error, :malformed_json},
+        breaker: name
+      )
+
+    assert {:ok, %{provider: :fallback, reason: :http}} = Router.complete(@request, opts)
+    assert CircuitBreaker.allow?(name, :ollama)
+  end
+
+  test "an open circuit accepts the provider again after the cooldown" do
+    name = breaker!(2, 30)
+    calls = counter()
+
+    fail = fn ->
+      bump(calls)
+      {:error, :timeout}
+    end
+
+    succeed = fn ->
+      bump(calls)
+      {:ok, %{"skill_ids" => [9], "note" => "back"}}
+    end
+
+    assert {:ok, %{provider: :fallback, reason: :timeout}} =
+             Router.complete(@request, router_opts(grok: fail, breaker: name))
+
+    assert {:ok, %{provider: :fallback, reason: :timeout}} =
+             Router.complete(@request, router_opts(grok: fail, breaker: name))
+
+    assert {:ok, %{provider: :fallback, reason: :open_circuit}} =
+             Router.complete(@request, router_opts(grok: fail, breaker: name))
+
+    assert Agent.get(calls, & &1) == 2
+
+    Process.sleep(40)
+
+    assert {:ok, %{provider: :grok, data: %{skill_ids: [9]}}} =
+             Router.complete(@request, router_opts(grok: succeed, breaker: name))
+  end
+
   test "an unconfigured provider is skipped" do
     opts = [
       providers: [{:grok, Scripted}, {:ollama, Scripted}],
@@ -114,12 +165,12 @@ defmodule Pathfinder.LLM.RouterTest do
 
   defp provider_opts(result), do: [respond: fn -> result end]
 
-  defp breaker!(threshold) do
+  defp breaker!(threshold, reset_ms \\ 60_000) do
     name = :"router_breaker_#{System.unique_integer([:positive])}"
 
     spec =
       Supervisor.child_spec(
-        {CircuitBreaker, name: name, failure_threshold: threshold, reset_ms: 60_000},
+        {CircuitBreaker, name: name, failure_threshold: threshold, reset_ms: reset_ms},
         id: name
       )
 

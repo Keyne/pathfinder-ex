@@ -12,22 +12,24 @@ defmodule Pathfinder.LLM.Router do
   alias Pathfinder.LLM.Fallback
   alias Pathfinder.LLM.Validator
 
-  @type response :: %{provider: :grok | :ollama | :fallback, data: map()}
+  @type reason :: :outage | :timeout | :http | :invalid | :open_circuit | :unconfigured | nil
+
+  @type response :: %{
+          provider: :grok | :ollama | :fallback,
+          data: map(),
+          reason: reason()
+        }
 
   @spec complete(Pathfinder.LLM.request(), keyword()) :: {:ok, response()} | {:error, term()}
   def complete(request, opts \\ []) do
     providers = Keyword.get(opts, :providers, default_providers())
     breaker = Keyword.get(opts, :breaker, CircuitBreaker)
     provider_opts = Keyword.get(opts, :provider_opts, %{})
+    initial = Keyword.get(opts, :fallback_reason, :unconfigured)
 
-    result =
-      Enum.reduce_while(providers, :miss, fn {name, module}, _acc ->
-        attempt(name, module, request, Map.get(provider_opts, name, []), breaker)
-      end)
-
-    case result do
-      {:ok, _response} = ok -> ok
-      _other -> fallback(request, opts)
+    case walk(providers, request, provider_opts, breaker, initial) do
+      {:ok, response} -> {:ok, response}
+      {:fallback, reason} -> fallback(request, opts, reason)
     end
   end
 
@@ -38,51 +40,79 @@ defmodule Pathfinder.LLM.Router do
     ]
   end
 
-  defp attempt(name, module, request, opts, breaker) do
-    cond do
-      not module.configured?(opts) ->
-        {:cont, :miss}
+  defp walk([], _request, _provider_opts, _breaker, reason), do: {:fallback, reason}
 
-      not allow?(breaker, name) ->
-        {:cont, :miss}
+  defp walk([{name, module} | rest], request, provider_opts, breaker, reason) do
+    opts = Map.get(provider_opts, name, [])
 
-      true ->
-        handle_result(name, module.complete(request, opts), request, breaker)
+    case classify(name, module, request, opts, breaker) do
+      {:ok, data} ->
+        {:ok, %{provider: name, data: data, reason: nil}}
+
+      {:skip, next} ->
+        walk(rest, request, provider_opts, breaker, stronger(reason, next))
     end
   end
 
-  defp handle_result(name, {:ok, payload}, request, breaker) do
+  defp classify(name, module, request, opts, breaker) do
+    cond do
+      not module.configured?(opts) -> {:skip, :unconfigured}
+      not allow?(breaker, name) -> {:skip, :open_circuit}
+      true -> call_provider(name, module, request, opts, breaker)
+    end
+  end
+
+  defp call_provider(name, module, request, opts, breaker) do
+    case module.complete(request, opts) do
+      {:ok, payload} -> accept_payload(name, request, payload, breaker)
+      {:error, :not_configured} -> {:skip, :unconfigured}
+      {:error, :timeout} -> fail(breaker, name, :timeout)
+      {:error, :malformed_json} -> {:skip, :invalid}
+      {:error, {:http_status, status}} when status >= 500 -> fail(breaker, name, :http)
+      {:error, _reason} -> fail(breaker, name, :http)
+    end
+  end
+
+  defp accept_payload(name, request, payload, breaker) do
     case Validator.validate(request, payload) do
       {:ok, data} ->
         record(breaker, :record_success, name)
-        {:halt, {:ok, %{provider: name, data: data}}}
+        {:ok, data}
 
       {:error, _reason} ->
-        {:cont, :invalid}
+        {:skip, :invalid}
     end
   end
 
-  defp handle_result(_name, {:error, :not_configured}, _request, _breaker) do
-    {:cont, :miss}
-  end
-
-  defp handle_result(name, {:error, _reason}, _request, breaker) do
+  defp fail(breaker, name, reason) do
     record(breaker, :record_failure, name)
-    {:cont, :failed}
+    {:skip, reason}
   end
 
-  defp fallback(request, opts) do
+  defp stronger(current, next) do
+    if rank(next) >= rank(current), do: next, else: current
+  end
+
+  defp rank(:outage), do: 6
+  defp rank(:timeout), do: 5
+  defp rank(:http), do: 4
+  defp rank(:invalid), do: 3
+  defp rank(:open_circuit), do: 2
+  defp rank(:unconfigured), do: 1
+  defp rank(_other), do: 0
+
+  defp fallback(request, opts, reason) do
     module = Keyword.get(opts, :fallback, Fallback)
 
     case module.complete(request, []) do
       {:ok, payload} ->
         case Validator.validate(request, payload) do
-          {:ok, data} -> {:ok, %{provider: :fallback, data: data}}
-          {:error, reason} -> {:error, reason}
+          {:ok, data} -> {:ok, %{provider: :fallback, data: data, reason: reason}}
+          {:error, error} -> {:error, error}
         end
 
-      {:error, reason} ->
-        {:error, reason}
+      {:error, error} ->
+        {:error, error}
     end
   end
 
