@@ -184,7 +184,7 @@ The first command should list the commits for that decision. The second should s
 - **Choice:** "Load demo learner" sets Ada, goal React, JavaScript already working. Agent calls use `start_async`. The badge stays, and a sentence says why the fallback was used. A partly valid suggestion keeps the known ids.
 - **Why:** the shot list can start on a full path, and a bad model reply does not crash the view. Trade-off: loading the demo replaces the current learner.
 - **Agent's role:** The brief asked for a one-click start and a loading state. The agent used `start_async`.
-- **Commits:** this commit
+- **Commits:** `8253614`, `d7e224d`
 
 ### D13. Typespecs in CI, not Dialyzer
 

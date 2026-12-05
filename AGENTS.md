@@ -8,6 +8,7 @@ Stack: Elixir + Phoenix LiveView. The OTP app is `:pathfinder`.
 - `mix test`
 - `mix format` and `mix credo --strict`
 - `mix pathfinder.smoke` only when `XAI_API_KEY` is set in the environment. Do not invent a result, and do not print the key.
+- The recording script is `docs/DEMO.md`.
 
 Tests must pass with no `XAI_API_KEY` and no `OLLAMA_URL`. Do not call a live model from the suite. `LLM_FORCE_FAIL=1` skips both providers.
 
