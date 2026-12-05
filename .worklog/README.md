@@ -184,7 +184,7 @@ The first command should list the commits for that decision. The second should s
 - **Choice:** "Load demo learner" sets Ada, goal React, JavaScript already working. Agent calls use `start_async`. The badge stays, and a sentence says why the fallback was used. A partly valid suggestion keeps the known ids.
 - **Why:** the shot list can start on a full path, and a bad model reply does not crash the view. Trade-off: loading the demo replaces the current learner.
 - **Agent's role:** The brief asked for a one-click start and a loading state. The agent used `start_async`.
-- **Commits:** `8253614`, `d7e224d`
+- **Commits:** `8253614`, `d7e224d`, `fe58cf8`
 
 ### D13. Typespecs in CI, not Dialyzer
 
@@ -195,4 +195,4 @@ The first command should list the commits for that decision. The second should s
 - **Choice:** no Dialyzer job. `mix format --check-formatted` stays. Public planning and LLM functions keep `@spec`.
 - **Why:** a PLT build dominates CI time. Trade-off: a wrong spec can still pass.
 - **Agent's role:** The brief allowed Dialyzer if it was cheap. The agent judged it was not.
-- **Commits:** this commit
+- **Commits:** `dcd0d2b`
