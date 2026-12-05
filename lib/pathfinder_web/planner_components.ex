@@ -13,6 +13,7 @@ defmodule PathfinderWeb.PlannerComponents do
   attr :skill_options, :list, required: true
   attr :level_options, :list, required: true
   attr :agent_busy, :boolean, default: false
+  attr :demo_note, :string, default: nil
 
   def profile(assigns) do
     ~H"""
@@ -30,6 +31,9 @@ defmodule PathfinderWeb.PlannerComponents do
             Load demo learner
           </button>
         </div>
+        <p :if={@demo_note} id="demo-note" role="status" class="text-sm">
+          {@demo_note}
+        </p>
         <.form for={@goal_form} id="goal-form" phx-submit="save_goal" class="space-y-3">
           <.input field={@goal_form[:name]} label="Name" />
           <.input
@@ -228,6 +232,7 @@ defmodule PathfinderWeb.PlannerComponents do
   attr :agent_busy, :boolean, default: false
   attr :agent_status, :string, default: nil
   attr :fallback_reason, :string, default: nil
+  attr :answered_by, :any, default: nil
 
   def agent(assigns) do
     ~H"""
@@ -235,7 +240,7 @@ defmodule PathfinderWeb.PlannerComponents do
       <div class="card-body gap-4">
         <div class="flex flex-wrap items-center gap-3">
           <h2 class="card-title">5. Agent</h2>
-          <.provider_badge id="goal-provider" provider={@goal_provider} />
+          <.provider_badge id="goal-provider" provider={@answered_by || @goal_provider} />
         </div>
         <p :if={@fallback_reason} id="fallback-reason" role="status" class="text-sm">
           {@fallback_reason}

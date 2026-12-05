@@ -32,6 +32,8 @@ defmodule PathfinderWeb.PlannerLive do
       |> assign(:agent_busy, false)
       |> assign(:agent_status, nil)
       |> assign(:fallback_reason, nil)
+      |> assign(:answered_by, nil)
+      |> assign(:demo_note, nil)
       |> assign_state(learner)
 
     {:ok, socket}
@@ -60,6 +62,7 @@ defmodule PathfinderWeb.PlannerLive do
           skill_options={@skill_options}
           level_options={@level_options}
           agent_busy={@agent_busy}
+          demo_note={@demo_note}
         />
 
         <PathfinderWeb.PlannerComponents.gap
@@ -93,6 +96,7 @@ defmodule PathfinderWeb.PlannerLive do
           agent_busy={@agent_busy}
           agent_status={@agent_status}
           fallback_reason={@fallback_reason}
+          answered_by={@answered_by}
         />
       </div>
     </Layouts.app>
@@ -142,8 +146,12 @@ defmodule PathfinderWeb.PlannerLive do
         |> assign(:order_result, nil)
         |> assign(:skip_results, %{})
         |> assign(:fallback_reason, nil)
+        |> assign(:answered_by, nil)
+        |> assign(
+          :demo_note,
+          "Loaded Ada's React path. JavaScript is already at a working level."
+        )
         |> assign_state(learner)
-        |> put_flash(:info, "Loaded Ada's React path. JavaScript is already at a working level.")
 
       {:noreply, socket}
     end
@@ -312,6 +320,7 @@ defmodule PathfinderWeb.PlannerLive do
          {:ok, learner} <- Learners.set_goal_provider(learner, provider, note) do
       socket
       |> assign(:fallback_reason, Reason.text(provider, result[:reason]))
+      |> assign(:answered_by, provider)
       |> sync_plan(learner)
     else
       _error -> put_flash(socket, :error, "Could not save the skills for that goal.")
@@ -327,6 +336,7 @@ defmodule PathfinderWeb.PlannerLive do
 
     socket
     |> assign(:fallback_reason, Reason.text(provider, result[:reason]))
+    |> assign(:answered_by, provider)
     |> assign_state(learner)
   end
 
@@ -335,6 +345,7 @@ defmodule PathfinderWeb.PlannerLive do
     |> assign(:suggestion, data)
     |> assign(:suggestion_provider, provider)
     |> assign(:fallback_reason, Reason.text(provider, result[:reason]))
+    |> assign(:answered_by, provider)
     |> assign(:order_result, nil)
     |> assign(:skip_results, %{})
     |> refresh_review()
