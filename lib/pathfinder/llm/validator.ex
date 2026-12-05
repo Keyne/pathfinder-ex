@@ -37,9 +37,9 @@ defmodule Pathfinder.LLM.Validator do
   def validate(%{purpose: :suggest} = request, payload) when is_map(payload) do
     allowed = MapSet.new(request[:skill_ids] || [])
 
-    with {:ok, skip} <- id_list(payload["skip"] || [], allowed),
-         {:ok, order} <- id_list(payload["order"] || [], allowed) do
-      {:ok, %{skip: skip, order: order, note: note(payload)}}
+    with {:ok, skip} <- coerce_ids(payload["skip"] || []),
+         {:ok, order} <- coerce_ids(payload["order"] || []) do
+      partition_suggestion(skip, order, allowed, note(payload))
     end
   end
 
@@ -73,15 +73,27 @@ defmodule Pathfinder.LLM.Validator do
     end
   end
 
-  defp id_list(ids, allowed) when is_list(ids) do
-    with {:ok, ids} <- coerce_ids(ids),
-         :ok <- known(ids),
-         :ok <- on_path(ids, allowed) do
-      {:ok, Enum.uniq(ids)}
+  defp partition_suggestion(skip, order, allowed, note) do
+    {skip_ok, skip_bad} = Enum.split_with(skip, &keep_id?(&1, allowed))
+    {order_ok, order_bad} = Enum.split_with(order, &keep_id?(&1, allowed))
+    dropped = Enum.uniq(skip_bad ++ order_bad)
+
+    if skip_ok == [] and order_ok == [] and dropped != [] do
+      {:error, {:unknown_skills, dropped}}
+    else
+      {:ok,
+       %{
+         skip: Enum.uniq(skip_ok),
+         order: Enum.uniq(order_ok),
+         note: note,
+         dropped: dropped
+       }}
     end
   end
 
-  defp id_list(_ids, _allowed), do: {:error, :malformed_json}
+  defp keep_id?(id, allowed) do
+    Catalog.known?(id) and MapSet.member?(allowed, id)
+  end
 
   defp coerce_ids(ids) do
     Enum.reduce_while(ids, {:ok, []}, fn id, {:ok, acc} ->
@@ -124,13 +136,6 @@ defmodule Pathfinder.LLM.Validator do
     case Enum.reject(ids, &Catalog.known?/1) |> Enum.uniq() do
       [] -> :ok
       unknown -> {:error, {:unknown_skills, unknown}}
-    end
-  end
-
-  defp on_path(ids, allowed) do
-    case Enum.reject(ids, &MapSet.member?(allowed, &1)) |> Enum.uniq() do
-      [] -> :ok
-      outside -> {:error, {:skills_not_on_path, outside}}
     end
   end
 
