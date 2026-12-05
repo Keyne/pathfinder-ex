@@ -11,8 +11,7 @@ defmodule PathfinderWeb.PlannerLiveTest do
     |> render_submit()
 
     view |> element("#resolve-goal") |> render_click()
-
-    html = render(view)
+    html = render_async(view)
     assert html =~ "Fell back to the deterministic planner"
     assert html =~ "96 hours"
     assert has_element?(view, "#step-21")
@@ -43,6 +42,7 @@ defmodule PathfinderWeb.PlannerLiveTest do
     |> render_submit()
 
     view |> element("#resolve-goal") |> render_click()
+    render_async(view)
     assert has_element?(view, "#step-57")
     assert has_element?(view, "#step-75")
     assert has_element?(view, "#step-92")
@@ -50,12 +50,12 @@ defmodule PathfinderWeb.PlannerLiveTest do
     refute has_element?(view, "#step-9")
 
     view |> element("#explain-path") |> render_click()
-    explained = render(view)
+    explained = render_async(view)
     assert explained =~ "Fell back to the deterministic planner"
     assert explained =~ "depends on it"
 
     view |> element("#suggest-path") |> render_click()
-    suggested = render(view)
+    suggested = render_async(view)
     assert suggested =~ "requires"
     assert has_element?(view, "#order-reason")
 
@@ -77,7 +77,9 @@ defmodule PathfinderWeb.PlannerLiveTest do
     |> render_submit()
 
     view |> element("#suggest-path") |> render_click()
+    render_async(view)
     assert has_element?(view, "#accept-skip-21")
+    assert render(view) =~ "Fell back because the LLM outage is on."
     assert render(view) =~ "React.js requires"
 
     view |> element("#accept-skip-21") |> render_click()
@@ -85,6 +87,21 @@ defmodule PathfinderWeb.PlannerLiveTest do
     assert render(view) =~ "HTML · working"
     refute has_element?(view, "#order-suggestion")
     assert render(view) =~ "proposed order was dropped"
+  end
+
+  test "load demo learner starts on a React path with JavaScript already known", %{conn: conn} do
+    {:ok, view, _html} = live(conn, ~p"/")
+
+    view |> element("#load-demo") |> render_click()
+    html = render(view)
+    assert html =~ "Ada"
+    assert html =~ "JavaScript · working · 3 years"
+    assert has_element?(view, "#step-21")
+    assert has_element?(view, "#step-22")
+    assert has_element?(view, "#step-9")
+    refute has_element?(view, "#step-7")
+    assert html =~ "hours"
+    assert html =~ "weeks"
   end
 
   test "a target skill can be added without the agent", %{conn: conn} do

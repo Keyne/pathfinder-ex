@@ -22,6 +22,42 @@ defmodule Pathfinder.Learners do
 
   @preloads [:skills, :targets, :gap_edits, :marks, :explanations]
 
+  @doc """
+  Resets the single learner to Ada's React path.
+
+  JavaScript is already at a working level, so the gap starts at HTML,
+  CSS, and React.js. Previous skills, targets, and progress are removed.
+  """
+  @spec load_demo!() :: Learner.t()
+  def load_demo! do
+    learner = current!()
+    id = learner.id
+    Repo.delete_all(from(row in LearnerSkill, where: row.learner_id == ^id))
+    Repo.delete_all(from(row in Target, where: row.learner_id == ^id))
+    Repo.delete_all(from(row in GapEdit, where: row.learner_id == ^id))
+    Repo.delete_all(from(row in ProgressMark, where: row.learner_id == ^id))
+    Repo.delete_all(from(row in Explanation, where: row.learner_id == ^id))
+
+    {:ok, learner} =
+      learner
+      |> Learner.changeset(%{
+        name: "Ada",
+        goal_text: "Become a React developer",
+        goal_provider: nil,
+        goal_note: "Demo path: React.js, with JavaScript already known.",
+        explanation_provider: nil,
+        path_snapshot: [],
+        accepted_order: nil,
+        last_diff: nil
+      })
+      |> Repo.update()
+      |> reload()
+
+    {:ok, learner} = upsert_skill(learner, 7, 2, 3)
+    {:ok, learner} = put_target(learner, 9)
+    learner
+  end
+
   @spec current!() :: Learner.t()
   def current! do
     case Repo.one(from(learner in Learner, order_by: [asc: learner.id], limit: 1)) do

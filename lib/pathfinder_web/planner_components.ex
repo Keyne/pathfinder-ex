@@ -12,12 +12,24 @@ defmodule PathfinderWeb.PlannerComponents do
   attr :skill_form, :map, required: true
   attr :skill_options, :list, required: true
   attr :level_options, :list, required: true
+  attr :agent_busy, :boolean, default: false
 
   def profile(assigns) do
     ~H"""
     <section id="skill-profile" class="card bg-base-200">
       <div class="card-body gap-4">
-        <h2 class="card-title">1. Skill profile</h2>
+        <div class="flex flex-wrap items-center justify-between gap-2">
+          <h2 class="card-title">1. Skill profile</h2>
+          <button
+            id="load-demo"
+            type="button"
+            class="btn btn-outline btn-sm"
+            phx-click="load_demo"
+            disabled={@agent_busy}
+          >
+            Load demo learner
+          </button>
+        </div>
         <.form for={@goal_form} id="goal-form" phx-submit="save_goal" class="space-y-3">
           <.input field={@goal_form[:name]} label="Name" />
           <.input
@@ -29,7 +41,7 @@ defmodule PathfinderWeb.PlannerComponents do
           <.button>Save profile</.button>
         </.form>
         <div>
-          <.button id="resolve-goal" phx-click="resolve_goal" variant="primary">
+          <.button id="resolve-goal" phx-click="resolve_goal" variant="primary" disabled={@agent_busy}>
             Find skills for this goal
           </.button>
         </div>
@@ -138,6 +150,9 @@ defmodule PathfinderWeb.PlannerComponents do
     <section id="learning-path" class="card bg-base-200">
       <div class="card-body gap-4">
         <h2 class="card-title">3. Learning path</h2>
+        <p :if={@path.steps == []} id="path-empty" class="text-sm opacity-70">
+          No steps yet. Add a target skill, or load the demo learner.
+        </p>
         <p id="path-total" class="text-sm">
           {@path.total_hours} hours total · {remaining_hours(@path, @progress)} hours left · about {@path.weeks_at_ten_hours} weeks at 10 hours a week
         </p>
@@ -210,15 +225,24 @@ defmodule PathfinderWeb.PlannerComponents do
   attr :review, :map, default: nil
   attr :order_result, :string, default: nil
   attr :skip_results, :map, default: %{}
+  attr :agent_busy, :boolean, default: false
+  attr :agent_status, :string, default: nil
+  attr :fallback_reason, :string, default: nil
 
   def agent(assigns) do
     ~H"""
-    <section id="agent" class="card bg-base-200">
+    <section id="agent" class="card bg-base-200" aria-busy={to_string(@agent_busy)}>
       <div class="card-body gap-4">
         <div class="flex flex-wrap items-center gap-3">
           <h2 class="card-title">5. Agent</h2>
           <.provider_badge id="goal-provider" provider={@goal_provider} />
         </div>
+        <p :if={@fallback_reason} id="fallback-reason" role="status" class="text-sm">
+          {@fallback_reason}
+        </p>
+        <p :if={@agent_status} id="agent-status" role="status" class="text-sm">
+          {@agent_status}
+        </p>
         <p class="text-sm opacity-80">
           The agent maps a goal to skills, explains steps, and proposes skips or a new order. The planner accepts a change only when the prerequisite graph allows it.
         </p>
@@ -237,8 +261,10 @@ defmodule PathfinderWeb.PlannerComponents do
           </p>
         </div>
         <div class="flex flex-wrap gap-2">
-          <.button id="explain-path" phx-click="explain_path">Explain why each step matters</.button>
-          <.button id="suggest-path" phx-click="suggest_path" variant="primary">
+          <.button id="explain-path" phx-click="explain_path" disabled={@agent_busy}>
+            Explain why each step matters
+          </.button>
+          <.button id="suggest-path" phx-click="suggest_path" variant="primary" disabled={@agent_busy}>
             Ask for skips and order
           </.button>
         </div>
