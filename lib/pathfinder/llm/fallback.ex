@@ -11,6 +11,7 @@ defmodule Pathfinder.LLM.Fallback do
 
   alias Pathfinder.Catalog
   alias Pathfinder.Graph
+  alias Pathfinder.Topics
 
   @recipes [
     %{keys: ["react native"], ids: [21, 22, 7, 9, 41]},
@@ -61,8 +62,7 @@ defmodule Pathfinder.LLM.Fallback do
      %{
        "skip" => skip_ids(ids),
        "order" => proposed_order(ids),
-       "note" =>
-         "Proposed a skip and an order. The planner accepts them only when prerequisite edges still hold."
+       "note" => suggest_note(ids)
      }}
   end
 
@@ -70,6 +70,25 @@ defmodule Pathfinder.LLM.Fallback do
 
   defp skip_ids([]), do: []
   defp skip_ids([first | _rest]), do: [first]
+
+  defp suggest_note(ids) do
+    base =
+      "Proposed a skip and an order. The planner accepts them only when prerequisite edges still hold."
+
+    case first_topic(ids) do
+      nil -> base
+      name -> base <> " The first subtopic is #{name}."
+    end
+  end
+
+  defp first_topic([id | _rest]) do
+    case Topics.tree(id) do
+      [%{name: name} | _] -> name
+      _other -> nil
+    end
+  end
+
+  defp first_topic(_ids), do: nil
 
   defp proposed_order(ids) when length(ids) < 2, do: ids
 

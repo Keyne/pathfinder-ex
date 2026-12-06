@@ -95,6 +95,28 @@ defmodule Pathfinder.LLM.ValidatorTest do
     assert review.reason =~ "requires"
   end
 
+  test "suggestion prose uses skill names instead of raw ids" do
+    request = %{purpose: :suggest, prompt: "skip", skill_ids: [21, 22, 9]}
+
+    assert {:ok, data} =
+             Validator.validate(request, %{
+               "skip" => [
+                 %{"skill_id" => 21, "confidence" => "high", "reason" => "Skip 21"}
+               ],
+               "order" => [21, 22, 9],
+               "order_reason" => "Keep 22 before 9",
+               "note" => "Skips for 21 and 22 based on JS profile. Still 3 years and 10 hours."
+             })
+
+    assert data.note ==
+             "Skips for HTML and CSS based on JS profile. Still 3 years and 10 hours."
+
+    assert data.order_reason == "Keep CSS before React.js"
+    assert data.skip_reasons[21].reason == "Skip HTML"
+    assert data.order == [21, 22, 9]
+    assert data.skip == [21]
+  end
+
   test "a skip object without a skill id is rejected" do
     request = %{purpose: :suggest, prompt: "skip", skill_ids: [21]}
 

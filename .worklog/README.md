@@ -174,4 +174,11 @@ The first command should list the commits for that decision. The second should s
 - **When:** day 4. **Area:** architecture
 - **Choice:** `priv/topics.json`, keyed by skill id. A topic may contain topics. The file is two levels deep, three to six topics, hours summing to the skill. Indexes come from path position. `progress_marks.topic_id` stores a subtopic; blank means the whole skill.
 - **Why:** the path was only HTML, CSS, and React. Trade-off: the hours are curated estimates. Skips and prerequisite checks stay at skill level.
+- **Commits:** `3d28160`
+
+### D20. Agent sentences use skill names
+
+- **When:** day 4. **Area:** agent setup
+- **Choice:** prompts say to write names in prose and keep ids in JSON. `Pathfinder.LLM.Names` rewrites a bare catalog id in that prose. A count such as "10 hours" or "3 years" is left alone.
+- **Why:** a live Grok summary said "Skips for 21 and 22". Validation still uses the ids.
 - **Commits:** pending
