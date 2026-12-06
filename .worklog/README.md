@@ -181,4 +181,4 @@ The first command should list the commits for that decision. The second should s
 - **When:** day 4. **Area:** agent setup
 - **Choice:** prompts say to write names in prose and keep ids in JSON. `Pathfinder.LLM.Names` rewrites a bare catalog id in that prose. A count such as "10 hours" or "3 years" is left alone.
 - **Why:** a live Grok summary said "Skips for 21 and 22". Validation still uses the ids.
-- **Commits:** pending
+- **Commits:** `48bfcf5`
