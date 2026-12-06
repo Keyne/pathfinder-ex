@@ -196,4 +196,4 @@ The first command should list the commits for that decision. The second should s
 - **Area:** agent setup
 - **Choice:** `.worklog/sessions/`, not the repo root and not omitted. A second pass redacts leftover home paths, subscription ids, a numeric user id, and the Phoenix dev signing secrets.
 - **Why:** reviewers look beside this file. The transcripts were copied, not rewritten. See `.worklog/sessions/README.md`.
-- **Commits:** this commit
+- **Commits:** `b1eb1ca`
