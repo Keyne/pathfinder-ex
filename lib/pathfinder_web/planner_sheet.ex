@@ -289,6 +289,7 @@ defmodule PathfinderWeb.PlannerSheet do
         <span class="wbs-level">{level_name(@focus.level)}</span>
         {@focus.name}
       </p>
+      <p :if={@focus.summary} class="wbs-blurb">{@focus.summary}</p>
       <PathfinderWeb.PlannerComponents.provider_badge
         :if={@provider}
         id="deepen-provider"

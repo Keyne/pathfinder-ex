@@ -201,6 +201,93 @@ defmodule PathfinderWeb.PlannerLiveTest do
     assert html =~ "PF-1.1.1.1"
   end
 
+  test "a second deepen uses the generated name, not its slug", %{conn: conn} do
+    test_pid = self()
+    summary = "The doctype tells the browser which HTML rules to use."
+
+    Application.put_env(:pathfinder, :llm_opts,
+      providers: [{:grok, Pathfinder.LLM.Scripted}],
+      provider_opts: %{
+        grok: [
+          respond: fn request ->
+            send(test_pid, {:prompt, request.prompt})
+
+            if request.prompt =~ "Doctype Declaration" do
+              {:ok,
+               %{
+                 "detail" => "The declaration itself, not the rest of the document.",
+                 "children" => [
+                   %{"name" => "Missing Doctype Pitfall", "summary" => "This repeats a sibling."},
+                   %{"name" => "Public identifier", "summary" => "The public id names the DTD."},
+                   %{"name" => "System identifier", "summary" => "The system id is a URL."}
+                 ]
+               }}
+            else
+              {:ok,
+               %{
+                 "detail" => "What the doctype line is for.",
+                 "children" => [
+                   %{"name" => "Doctype Declaration", "summary" => summary},
+                   %{
+                     "name" => "Missing Doctype Pitfall",
+                     "summary" => "Browsers guess when the declaration is missing."
+                   },
+                   %{
+                     "name" => "Quirks and standards",
+                     "summary" => "The declaration selects the rendering mode."
+                   }
+                 ]
+               }}
+            end
+          end
+        ]
+      }
+    )
+
+    on_exit(fn -> Application.delete_env(:pathfinder, :llm_opts) end)
+
+    {:ok, view, _html} = live(conn, ~p"/")
+    view |> element("#load-demo") |> render_click()
+    view |> element("#toggle-21-document-structure-and-semantic-elements") |> render_click()
+
+    view
+    |> element("#toggle-21-document-structure-and-semantic-elements-document-skeleton")
+    |> render_click()
+
+    view
+    |> element("#go-deeper-21-document-structure-and-semantic-elements-document-skeleton")
+    |> render_click()
+
+    render_async(view)
+    assert_receive {:prompt, _first}
+
+    generated =
+      "#toggle-21-document-structure-and-semantic-elements-document-skeleton-doctype-declaration"
+
+    view |> element(generated) |> render_click()
+    focus = view |> element("#wbs-focus") |> render()
+    assert focus =~ "Doctype Declaration"
+    assert focus =~ summary
+    refute focus =~ "doctype-declaration"
+    refute focus =~ "document-skeleton/doctype-declaration"
+
+    view
+    |> element(
+      "#go-deeper-21-document-structure-and-semantic-elements-document-skeleton-doctype-declaration"
+    )
+    |> render_click()
+
+    render_async(view)
+    assert_receive {:prompt, second}
+    assert second =~ "Doctype Declaration"
+    assert second =~ summary
+    assert second =~ "Missing Doctype Pitfall"
+    refute second =~ "doctype-declaration"
+    refute second =~ "document-skeleton/doctype-declaration"
+    assert render(view) =~ "Public identifier"
+    refute render(view) =~ "This repeats a sibling."
+  end
+
   test "a target skill can be added without the agent", %{conn: conn} do
     {:ok, view, _html} = live(conn, ~p"/")
 

@@ -40,8 +40,8 @@ defmodule Pathfinder.LLM.Validator do
     end
   end
 
-  def validate(%{purpose: :deepen}, payload) do
-    Deepen.validate(payload)
+  def validate(%{purpose: :deepen} = request, payload) do
+    Deepen.validate(payload, forbidden: request[:forbidden] || [])
   end
 
   def validate(%{purpose: :suggest} = request, payload) when is_map(payload) do

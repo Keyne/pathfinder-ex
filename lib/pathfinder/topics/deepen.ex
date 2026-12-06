@@ -20,15 +20,17 @@ defmodule Pathfinder.Topics.Deepen do
   @spec max_depth() :: 6
   def max_depth, do: @max_depth
 
-  @spec validate(term()) :: {:ok, level()} | {:error, term()}
-  def validate(%{"children" => children} = payload) when is_list(children) do
+  @spec validate(term(), keyword()) :: {:ok, level()} | {:error, term()}
+  def validate(payload, opts \\ [])
+
+  def validate(%{"children" => children} = payload, opts) when is_list(children) do
     with {:ok, detail} <- take_detail(payload),
-         {:ok, cleaned} <- take_children(children) do
+         {:ok, cleaned} <- take_children(children, forbidden_set(opts)) do
       {:ok, %{detail: detail, children: cleaned}}
     end
   end
 
-  def validate(_payload), do: {:error, :malformed_json}
+  def validate(_payload, _opts), do: {:error, :malformed_json}
 
   @spec slug(String.t()) :: String.t()
   def slug(name) when is_binary(name) do
@@ -51,18 +53,29 @@ defmodule Pathfinder.Topics.Deepen do
 
   defp take_detail(_payload), do: {:error, :empty_detail}
 
-  defp take_children(children) do
-    cleaned =
+  defp take_children(children, forbidden) do
+    unique =
       children
       |> Enum.flat_map(&clean_child/1)
       |> uniq_names()
+
+    kept =
+      unique
+      |> Enum.reject(&MapSet.member?(forbidden, String.downcase(&1.name)))
       |> Enum.take(@max_children)
 
-    if length(cleaned) >= @min_children do
-      {:ok, cleaned}
-    else
-      {:error, :too_few}
+    cond do
+      length(unique) < @min_children -> {:error, :too_few}
+      length(kept) < 2 -> {:error, :too_few}
+      true -> {:ok, kept}
     end
+  end
+
+  defp forbidden_set(opts) do
+    opts
+    |> Keyword.get(:forbidden, [])
+    |> Enum.filter(&is_binary/1)
+    |> MapSet.new(&(&1 |> String.trim() |> String.downcase()))
   end
 
   defp clean_child(%{"name" => name, "summary" => summary})

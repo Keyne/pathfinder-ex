@@ -48,14 +48,23 @@ defmodule Pathfinder.LLM.Prompt do
     Reply with JSON only:
     {"detail": "a short paragraph about the parent", "children": [{"name": "short name", "summary": "one sentence"}]}
     Return 3 to 5 children. Names must be unique and must not be empty.
+    Do not repeat an ancestor topic or a sibling topic.
     In detail and summary, write words, not numeric skill ids.
 
     Skill: #{node[:skill]}
     Path: #{node[:breadcrumb]}
     Current summary: #{node[:summary]}
     Depth of the new children: #{node[:depth]}
+    Ancestors: #{name_list(node[:ancestors])}
+    Siblings: #{name_list(node[:siblings])}
     """
   end
+
+  defp name_list(names) when is_list(names) and names != [] do
+    Enum.join(names, ", ")
+  end
+
+  defp name_list(_names), do: "(none)"
 
   @spec suggest([map()], map()) :: String.t()
   def suggest(steps, context \\ %{}) do

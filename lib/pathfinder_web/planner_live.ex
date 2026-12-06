@@ -595,6 +595,8 @@ defmodule PathfinderWeb.PlannerLive do
 
   defp deepen_request(skill_id, path) do
     node = outline_node(skill_id, path)
+    ancestors = ancestor_names(skill_id, path)
+    siblings = sibling_names(skill_id, path)
 
     %{
       purpose: :deepen,
@@ -603,10 +605,13 @@ defmodule PathfinderWeb.PlannerLive do
           skill: Catalog.fetch!(skill_id).name,
           breadcrumb: breadcrumb(skill_id, path),
           summary: node.summary || node.name,
-          depth: level_of(path) + 1
+          depth: level_of(path) + 1,
+          ancestors: ancestors,
+          siblings: siblings
         }),
       node_name: node.name,
-      depth: level_of(path)
+      depth: level_of(path),
+      forbidden: Enum.uniq(ancestors ++ siblings)
     }
   end
 
@@ -617,6 +622,7 @@ defmodule PathfinderWeb.PlannerLive do
       skill_id: skill_id,
       path: path,
       name: node.name,
+      summary: node.summary,
       breadcrumb: breadcrumb(skill_id, path),
       level: level_of(path)
     }
@@ -635,15 +641,35 @@ defmodule PathfinderWeb.PlannerLive do
     names =
       path
       |> String.split("/", trim: true)
-      |> Enum.reduce({Topics.tree(skill_id), []}, fn slug, {nodes, names} ->
-        case Enum.find(nodes || [], &(&1.slug == slug)) do
-          nil -> {[], names ++ [slug]}
-          node -> {node.topics, names ++ [node.name]}
-        end
+      |> Enum.reduce({[], ""}, fn slug, {names, parent} ->
+        name =
+          case lookup_child(skill_id, parent, slug) do
+            nil -> slug
+            node -> field(node, :name)
+          end
+
+        {names ++ [name], join_path(parent, slug)}
       end)
-      |> elem(1)
+      |> elem(0)
 
     Enum.join([Catalog.fetch!(skill_id).name | names], " / ")
+  end
+
+  defp ancestor_names(skill_id, path) do
+    breadcrumb(skill_id, path) |> String.split(" / ")
+  end
+
+  defp sibling_names(_skill_id, ""), do: []
+
+  defp sibling_names(skill_id, path) do
+    parent = parent_path(path)
+    slug = path |> String.split("/") |> List.last()
+
+    skill_id
+    |> children_of(parent)
+    |> Enum.reject(&(field(&1, :slug) == slug))
+    |> Enum.map(&field(&1, :name))
+    |> Enum.filter(&is_binary/1)
   end
 
   defp outline_node(skill_id, "") do
@@ -654,12 +680,64 @@ defmodule PathfinderWeb.PlannerLive do
   end
 
   defp outline_node(skill_id, path) do
-    slugs = String.split(path, "/", trim: true)
+    parent = parent_path(path)
+    slug = path |> String.split("/") |> List.last()
 
-    case walk_topics(Topics.tree(skill_id), slugs) do
-      nil -> %{name: List.last(slugs) || path, summary: path}
-      node -> %{name: node.name, summary: node.summary || node.name}
+    case lookup_child(skill_id, parent, slug) do
+      nil -> %{name: slug, summary: path}
+      node -> %{name: field(node, :name), summary: field(node, :summary) || field(node, :name)}
     end
+  end
+
+  defp lookup_child(skill_id, parent_path, slug) do
+    case Enum.find(curated_children(skill_id, parent_path), &(field(&1, :slug) == slug)) do
+      nil ->
+        case Cache.get(skill_id, parent_path) do
+          %{children: children} when is_list(children) ->
+            Enum.find(children, &(field(&1, :slug) == slug))
+
+          _other ->
+            nil
+        end
+
+      node ->
+        node
+    end
+  end
+
+  defp curated_children(skill_id, "") do
+    Topics.tree(skill_id)
+  end
+
+  defp curated_children(skill_id, parent_path) do
+    case walk_topics(Topics.tree(skill_id), String.split(parent_path, "/", trim: true)) do
+      %{topics: topics} when is_list(topics) -> topics
+      _other -> []
+    end
+  end
+
+  defp children_of(skill_id, parent_path) do
+    case curated_children(skill_id, parent_path) do
+      [] ->
+        case Cache.get(skill_id, parent_path) do
+          %{children: children} when is_list(children) -> children
+          _other -> []
+        end
+
+      topics ->
+        topics
+    end
+  end
+
+  defp parent_path(path) do
+    path |> String.split("/", trim: true) |> Enum.drop(-1) |> Enum.join("/")
+  end
+
+  defp join_path("", slug), do: slug
+  defp join_path(parent, slug), do: parent <> "/" <> slug
+
+  defp field(node, key) when is_map(node) do
+    Map.get(node, key) || Map.get(node, Atom.to_string(key))
   end
 
   defp walk_topics(_nodes, []), do: nil
