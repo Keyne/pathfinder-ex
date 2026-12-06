@@ -25,10 +25,10 @@ defmodule PathfinderWeb.PlannerSheet do
         <span>WBS</span>
         <span aria-hidden="true"></span>
         <span>Task</span>
-        <span class="wbs-num">h</span>
-        <span>Pred</span>
+        <span class="wbs-num wbs-hours">h</span>
+        <span class="wbs-pred">Pred</span>
         <span class="wbs-num">Start</span>
-        <span class="wbs-num">Finish</span>
+        <span class="wbs-num wbs-finish">Finish</span>
         <span class="wbs-gantt">Timeline</span>
       </div>
       <.wbs_node
@@ -141,10 +141,10 @@ defmodule PathfinderWeb.PlannerSheet do
         {@row.name}
       </span>
     </span>
-    <span class="wbs-num">{@row.hours}</span>
+    <span class="wbs-num wbs-hours">{@row.hours}</span>
     <span class="wbs-pred">{pred_label(@row)}</span>
     <span class="wbs-num">{week(@row.start_week)}</span>
-    <span class="wbs-num">{week(@row.finish_week)}</span>
+    <span class="wbs-num wbs-finish">{week(@row.finish_week)}</span>
     <span class="wbs-gantt" aria-hidden="true">
       <span
         class={["wbs-bar", bar_class(@row, @status)]}
