@@ -188,4 +188,4 @@ The first command should list the commits for that decision. The second should s
 - **When:** day 4. **Area:** interface
 - **Choice:** `Pathfinder.Schedule` sets predecessors and start and finish weeks. The page is one row per step: a status circle, name, hours, predecessors, weeks, and a bar. A skill row rolls its subtopics up.
 - **Why:** the tree was still a card list. A project sheet shows order and time on one line. Trade-off: weeks assume 10 hours a week, and a known prerequisite is not listed.
-- **Commits:** pending
+- **Commits:** `833d15d`
