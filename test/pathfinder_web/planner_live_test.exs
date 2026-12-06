@@ -110,31 +110,44 @@ defmodule PathfinderWeb.PlannerLiveTest do
     assert view |> element("#progress") |> render() =~ "40 hours left · about 4 weeks"
   end
 
-  test "the learning path is a numbered topic tree", %{conn: conn} do
+  test "the learning path is a task sheet and the status circle toggles done", %{conn: conn} do
     {:ok, view, _html} = live(conn, ~p"/")
     view |> element("#load-demo") |> render_click()
     html = render(view)
 
-    assert html =~ "1 HTML (10 h)"
-    assert html =~ "1.1 Document structure &amp; semantic elements (2 h)"
-    assert html =~ "1.2 Forms &amp; inputs (3 h)"
-    assert html =~ "2 CSS (16 h)"
-    assert html =~ "2.1 CSS selectors &amp; cascade (4 h)"
-    assert has_element?(view, "#step-21 details[open]")
-    refute has_element?(view, "#step-22 details[open]")
+    assert html =~ "PF-1"
+    assert html =~ "PF-1.1"
+    assert html =~ "Document structure &amp; semantic elements"
+    assert html =~ "CSS selectors &amp; cascade"
+    assert has_element?(view, "details#step-21[open]")
+    refute has_element?(view, "details#step-22[open]")
+    assert has_element?(view, "#wbs-21[data-start='W1'][data-finish='W1']")
+
+    assert has_element?(
+             view,
+             "#wbs-22-css-selectors-and-cascade[data-preds='1.4'][data-start='W2']"
+           )
+
+    assert has_element?(view, "#mark-topic-21-document-structure-and-semantic-elements.is-next")
+    assert has_element?(view, "#mark-done-22.is-todo")
+    refute html =~ "btn btn-primary btn-xs\">\n                  Mark done"
 
     view |> element("#mark-topic-21-document-structure-and-semantic-elements") |> render_click()
     html = render(view)
     assert html =~ "Up next: 1.2 Forms &amp; inputs"
     assert html =~ "54 hours left"
-    assert has_element?(view, "#unmark-topic-21-document-structure-and-semantic-elements")
+    assert has_element?(view, "#unmark-topic-21-document-structure-and-semantic-elements.is-done")
+    assert has_element?(view, "#wbs-21-forms-and-inputs.is-next")
+    assert has_element?(view, "#mark-done-21.is-next")
 
     view |> element("#mark-done-21") |> render_click()
     html = render(view)
     assert html =~ "Up next: 2.1 CSS selectors &amp; cascade"
     assert html =~ "46 hours left"
-    assert has_element?(view, "#step-22 details[open]")
-    refute has_element?(view, "#step-21 details[open]")
+    assert has_element?(view, "details#step-22[open]")
+    refute has_element?(view, "details#step-21[open]")
+    assert has_element?(view, "#unmark-21.is-done")
+    assert has_element?(view, "#mark-topic-22-css-selectors-and-cascade.is-next")
   end
 
   test "a target skill can be added without the agent", %{conn: conn} do

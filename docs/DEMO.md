@@ -12,8 +12,8 @@ Open http://localhost:4000. Click **Load demo learner** before you hit record if
 |---|---|---|
 | 0:00–0:15 | Click **Load demo learner**. Point at Ada, the goal, and JavaScript at working level. | "This is Ada. She wants React, and she already works in JavaScript." |
 | 0:15–0:35 | Scroll to **2. Gap analysis**. Show HTML, CSS, and React.js. JavaScript is absent. | "The gap is the goal plus prerequisites, minus skills she already holds." |
-| 0:35–0:55 | Scroll to **3. Learning path**. Point at HTML expanded into 1.1, 1.2, and the hours. CSS and React stay collapsed. | "Prerequisites come first. Each skill opens into numbered subtopics, and the total is also in weeks." |
-| 0:55–1:15 | Click **Mark done** on subtopic 1.1. Point at **Up next** and the hours left. Then **Mark done** on HTML. | "A subtopic can be finished on its own. Marking the skill finishes the rest, and up next moves to CSS." |
+| 0:35–0:55 | Scroll to **3. Learning path**. Point at the sheet: HTML open on `PF-1.1`, the predecessor column, `W1`, and the bars. CSS and React stay collapsed. | "This is the plan as a task sheet. Subtopics are numbered, linked to the step before them, and laid out in weeks." |
+| 0:55–1:15 | Click the circle on `PF-1.1`. Point at **Up next** and the half-filled circle on the next row. Then click the circle on HTML. | "The circle marks one step done. The skill circle finishes every subtopic, and up next moves to CSS." |
 | 1:15–1:35 | Change the goal to "Learn Django", save, and click **Find skills for this goal**. Point at Added and Removed. | "A new goal replans. The diff lists what was added and what left the path." |
 | 1:35–2:05 | Click **Load demo learner** again to restore the React path. In **5. Agent**, click **Ask for skips and order**. | "The agent suggests a skip and a new order. No model is configured, so the deterministic planner answers." |
 | 2:05–2:25 | Click **Accept order**. Leave the path where it is. Point at the Rejected line that names the edge. | "That order puts a skill before its prerequisite. The planner refuses it and cites the edge." |

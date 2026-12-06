@@ -113,14 +113,183 @@
   line-height: 1.25;
 }
 
-.path-tree summary {
+.wbs-section {
+  border: 1px solid color-mix(in oklch, var(--color-base-content) 12%, transparent);
+  border-radius: 0.75rem;
+  background: var(--color-base-100);
+  padding: 1rem 0.75rem 0.35rem;
+}
+
+.wbs {
+  --wbs-line: color-mix(in oklch, var(--color-base-content) 10%, transparent);
+  font-size: 0.8125rem;
+}
+
+.wbs-line {
+  display: grid;
+  grid-template-columns: 4.1rem 1.4rem minmax(0, 1fr) 2rem 4.2rem 2.6rem 2.6rem minmax(5.5rem, 8.5rem);
+  gap: 0.35rem;
+  align-items: center;
+  min-height: 1.85rem;
+  padding: 0.15rem 0.35rem;
+  border-bottom: 1px solid var(--wbs-line);
+  color: var(--color-base-content);
+}
+
+.wbs-head {
+  color: color-mix(in oklch, var(--color-base-content) 55%, transparent);
+  font-size: 0.7rem;
+  font-weight: 600;
+  letter-spacing: 0.02em;
+  text-transform: uppercase;
+}
+
+.wbs-line:not(.wbs-head):hover {
+  background: color-mix(in oklch, var(--color-base-content) 4%, transparent);
+}
+
+.wbs-summary {
+  cursor: pointer;
   list-style: none;
 }
 
-.path-tree summary::-webkit-details-marker {
+.wbs-summary::-webkit-details-marker {
   display: none;
 }
 
-.path-tree details[open] > summary .path-twist {
+.wbs-id,
+.wbs-num,
+.wbs-pred {
+  font-family: ui-monospace, SFMono-Regular, Menlo, monospace;
+  font-size: 0.72rem;
+  font-variant-numeric: tabular-nums;
+}
+
+.wbs-num {
+  text-align: right;
+}
+
+.wbs-id,
+.wbs-pred,
+.wbs-num {
+  color: color-mix(in oklch, var(--color-base-content) 62%, transparent);
+}
+
+.wbs-task {
+  display: flex;
+  min-width: 0;
+  align-items: center;
+  gap: 0.3rem;
+}
+
+.wbs-task > span:last-child {
+  overflow: hidden;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+}
+
+.wbs-caret {
+  display: inline-block;
+  width: 0.75rem;
+  color: color-mix(in oklch, var(--color-base-content) 45%, transparent);
+  transition: transform 120ms ease;
+}
+
+.wbs-group[open] > .wbs-summary .wbs-caret {
   transform: rotate(90deg);
+}
+
+.wbs-why {
+  margin: 0;
+  padding: 0.15rem 0.35rem 0.25rem 6rem;
+  color: color-mix(in oklch, var(--color-base-content) 60%, transparent);
+  font-size: 0.75rem;
+}
+
+.wbs-status {
+  display: inline-flex;
+  width: 1.15rem;
+  height: 1.15rem;
+  align-items: center;
+  justify-content: center;
+  padding: 0;
+  border: 0;
+  background: transparent;
+  color: color-mix(in oklch, var(--color-base-content) 45%, transparent);
+  cursor: pointer;
+}
+
+.wbs-status svg {
+  width: 1rem;
+  height: 1rem;
+}
+
+.wbs-status.is-next {
+  color: var(--color-primary);
+}
+
+.wbs-status.is-done {
+  color: var(--color-success, #16835a);
+}
+
+.wbs-line.is-next {
+  background: color-mix(in oklch, var(--color-primary) 10%, transparent);
+}
+
+.wbs-line.is-done {
+  color: color-mix(in oklch, var(--color-base-content) 48%, transparent);
+}
+
+.wbs-gantt {
+  position: relative;
+  height: 0.7rem;
+  border-radius: 999px;
+  background-color: color-mix(in oklch, var(--color-base-content) 6%, transparent);
+  background-image: repeating-linear-gradient(
+    to right,
+    transparent,
+    transparent calc(100% / var(--wbs-weeks) - 1px),
+    color-mix(in oklch, var(--color-base-content) 12%, transparent) calc(100% / var(--wbs-weeks) - 1px),
+    color-mix(in oklch, var(--color-base-content) 12%, transparent) calc(100% / var(--wbs-weeks))
+  );
+}
+
+.wbs-head .wbs-gantt {
+  height: auto;
+  border-radius: 0;
+  background: none;
+}
+
+.wbs-bar {
+  position: absolute;
+  top: 0.12rem;
+  height: 0.46rem;
+  border-radius: 999px;
+  background: color-mix(in oklch, var(--color-primary) 75%, white);
+}
+
+.wbs-bar.is-summary {
+  top: 0.2rem;
+  height: 0.28rem;
+  border-radius: 2px;
+  background: color-mix(in oklch, var(--color-base-content) 55%, transparent);
+}
+
+.wbs-bar.is-next {
+  background: var(--color-primary);
+}
+
+.wbs-bar.is-done,
+.wbs-line.is-done .wbs-bar {
+  opacity: 0.35;
+}
+
+@media (max-width: 760px) {
+  .wbs-gantt {
+    display: none;
+  }
+
+  .wbs-line {
+    grid-template-columns: 3.6rem 1.3rem minmax(0, 1fr) 1.7rem 3.2rem 2.3rem 2.3rem;
+  }
 }

@@ -182,3 +182,10 @@ The first command should list the commits for that decision. The second should s
 - **Choice:** prompts say to write names in prose and keep ids in JSON. `Pathfinder.LLM.Names` rewrites a bare catalog id in that prose. A count such as "10 hours" or "3 years" is left alone.
 - **Why:** a live Grok summary said "Skips for 21 and 22". Validation still uses the ids.
 - **Commits:** `48bfcf5`
+
+### D21. The path is a task sheet with a week schedule
+
+- **When:** day 4. **Area:** interface
+- **Choice:** `Pathfinder.Schedule` sets predecessors and start and finish weeks. The page is one row per step: a status circle, name, hours, predecessors, weeks, and a bar. A skill row rolls its subtopics up.
+- **Why:** the tree was still a card list. A project sheet shows order and time on one line. Trade-off: weeks assume 10 hours a week, and a known prerequisite is not listed.
+- **Commits:** pending

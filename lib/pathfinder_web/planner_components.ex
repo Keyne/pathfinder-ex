@@ -148,55 +148,18 @@ defmodule PathfinderWeb.PlannerComponents do
 
   def path(assigns) do
     ~H"""
-    <section id="learning-path" class="card bg-base-200">
-      <div class="card-body gap-4">
-        <h2 class="card-title">3. Learning path</h2>
-        <p :if={@path.steps == []} id="path-empty" class="text-sm opacity-70">
-          No steps yet. Add a target skill, or load the demo learner.
-        </p>
-        <p id="path-total" class="text-sm">{path_summary(@path, @progress)}</p>
-        <ol class="path-tree space-y-2">
-          <li :for={step <- @path.steps} id={"step-#{step.skill_id}"}>
-            <div class="flex items-start justify-between gap-2">
-              <details class="min-w-0 flex-1" open={open_step?(@progress, step)}>
-                <summary class={["cursor-pointer text-sm", step_class(@progress, step.skill_id)]}>
-                  <span class="path-twist mr-1 inline-block" aria-hidden="true">▸</span>
-                  {step.index} {step.name} ({step.hours} h)
-                </summary>
-                <p
-                  :for={why <- explanation_for(@explanations, step.skill_id)}
-                  class="mt-1 text-sm opacity-80"
-                >
-                  {why}
-                </p>
-                <.topic_list topics={step.topics} skill_id={step.skill_id} progress={@progress} />
-              </details>
-              <span class="flex shrink-0 gap-2">
-                <button
-                  :if={not done?(@progress, step.skill_id)}
-                  id={"mark-done-#{step.skill_id}"}
-                  type="button"
-                  class="btn btn-primary btn-xs"
-                  phx-click="mark_done"
-                  phx-value-id={step.skill_id}
-                >
-                  Mark done
-                </button>
-                <button
-                  :if={done?(@progress, step.skill_id)}
-                  id={"unmark-#{step.skill_id}"}
-                  type="button"
-                  class="btn btn-ghost btn-xs"
-                  phx-click="unmark"
-                  phx-value-id={step.skill_id}
-                >
-                  Undo
-                </button>
-              </span>
-            </div>
-          </li>
-        </ol>
-      </div>
+    <section id="learning-path" class="wbs-section">
+      <h2 class="mb-1 text-lg font-semibold">3. Learning path</h2>
+      <p :if={@path.steps == []} id="path-empty" class="mb-2 text-sm opacity-70">
+        No steps yet. Add a target skill, or load the demo learner.
+      </p>
+      <p id="path-total" class="mb-3 text-sm opacity-70">{path_summary(@path, @progress)}</p>
+      <PathfinderWeb.PlannerSheet.sheet
+        :if={@path.steps != []}
+        path={@path}
+        progress={@progress}
+        explanations={@explanations}
+      />
     </section>
     """
   end
@@ -349,54 +312,6 @@ defmodule PathfinderWeb.PlannerComponents do
     """
   end
 
-  attr :topics, :list, required: true
-  attr :skill_id, :integer, required: true
-  attr :progress, :map, required: true
-
-  def topic_list(assigns) do
-    ~H"""
-    <ol class="mt-1 space-y-1 border-l border-base-300 pl-3">
-      <li :for={topic <- @topics} id={"topic-#{topic_dom(@skill_id, topic)}"} class="text-sm">
-        <div class="flex flex-wrap items-baseline justify-between gap-2">
-          <span class={topic_class(@progress, @skill_id, topic)}>
-            {topic.index} {topic.name} ({topic.hours} h)
-          </span>
-          <span class="flex gap-2">
-            <button
-              :if={leaf?(topic) and not topic_done?(@progress, @skill_id, topic.key)}
-              id={"mark-topic-#{topic_dom(@skill_id, topic)}"}
-              type="button"
-              class="btn btn-primary btn-xs"
-              phx-click="mark_topic"
-              phx-value-skill={@skill_id}
-              phx-value-topic={topic.key}
-            >
-              Mark done
-            </button>
-            <button
-              :if={leaf?(topic) and topic_done?(@progress, @skill_id, topic.key)}
-              id={"unmark-topic-#{topic_dom(@skill_id, topic)}"}
-              type="button"
-              class="btn btn-ghost btn-xs"
-              phx-click="unmark_topic"
-              phx-value-skill={@skill_id}
-              phx-value-topic={topic.key}
-            >
-              Undo
-            </button>
-          </span>
-        </div>
-        <.topic_list
-          :if={topic.topics != []}
-          topics={topic.topics}
-          skill_id={@skill_id}
-          progress={@progress}
-        />
-      </li>
-    </ol>
-    """
-  end
-
   attr :id, :string, required: true
   attr :provider, :any, required: true
 
@@ -428,24 +343,6 @@ defmodule PathfinderWeb.PlannerComponents do
     weeks = weeks_left(path, progress)
 
     "#{path.total_hours} hours total · #{left} hours left · about #{weeks} weeks left at 10 hours a week"
-  end
-
-  defp open_step?(%{next: %{skill_id: id}}, %{skill_id: id}), do: true
-  defp open_step?(_progress, _step), do: false
-
-  defp leaf?(%{topics: []}), do: true
-  defp leaf?(_topic), do: false
-
-  defp topic_done?(progress, skill_id, key) do
-    MapSet.member?(progress.done_topics, {skill_id, key})
-  end
-
-  defp topic_class(progress, skill_id, topic) do
-    if topic_done?(progress, skill_id, topic.key), do: "line-through opacity-60", else: ""
-  end
-
-  defp topic_dom(skill_id, topic) do
-    "#{skill_id}-#{String.replace(topic.key, "/", "-")}"
   end
 
   defp weeks_left(path, progress) do
@@ -493,12 +390,6 @@ defmodule PathfinderWeb.PlannerComponents do
   defp next_label(%{next_topic: %{index: index, name: name}}), do: "#{index} #{name}"
   defp next_label(%{next: step}), do: step.name
 
-  defp done?(progress, skill_id), do: MapSet.member?(progress.done, skill_id)
-
-  defp step_class(progress, skill_id) do
-    if done?(progress, skill_id), do: "line-through opacity-60", else: ""
-  end
-
   defp unchanged?(diff), do: is_map(diff) and diff["unchanged"] == true
 
   defp present?(diff, key), do: is_map(diff) and is_list(diff[key]) and diff[key] != []
@@ -522,13 +413,6 @@ defmodule PathfinderWeb.PlannerComponents do
 
   defp years_label(1), do: "1 year"
   defp years_label(years), do: "#{years} years"
-
-  defp explanation_for(explanations, skill_id) do
-    case Map.get(explanations, skill_id) do
-      nil -> []
-      why -> [why]
-    end
-  end
 
   defp level_name(0), do: "none"
   defp level_name(1), do: "beginner"

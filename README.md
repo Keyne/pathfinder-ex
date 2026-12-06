@@ -10,11 +10,11 @@ Pathfinder turns a free-text goal into a skill gap and a learning path, using th
 |---|---|---|
 | Skill profile | Name, goal, skills with level and years | `Pathfinder.Learners`, `Pathfinder.Profile` |
 | Gap analysis | Missing skills, including prerequisites, editable | `Pathfinder.Gap` |
-| Learning path | Prerequisite order, then a numbered subtopic tree with hours | `Pathfinder.Path`, `Pathfinder.Topics` |
+| Learning path | WBS sheet: index, status, hours, predecessors, weeks, and a bar | `Pathfinder.Schedule`, `Pathfinder.Path` |
 | Progress and re-plan | Mark done, up next, added/removed diff | `Pathfinder.Progress`, `Pathfinder.Planning` |
 | Agent | Goal to skills, explanations, skips and order | `Pathfinder.LLM`, `Pathfinder.Suggestions` |
 
-`parent_id` in `skills.json` is a taxonomy category. Learning edges and base hours are in `priv/prereqs.json`. Subtopics are in `priv/topics.json`: three to six topics per skill, hours summing to the skill, and a recursive shape that is two levels deep in the file. The path still orders skills by prerequisite edges. Indexes (`1`, `1.1`, `2.1`) come from the path position and change when a skill is skipped. Marking a subtopic done reduces the hours left. A skill is done when every subtopic is, and **Mark done** on the skill marks all of them. **Up next** names the next subtopic.
+`parent_id` in `skills.json` is a taxonomy category. Learning edges and base hours are in `priv/prereqs.json`. Subtopics are in `priv/topics.json`: three to six topics per skill, hours summing to the skill, and a recursive shape that is two levels deep in the file. The path still orders skills by prerequisite edges. Section 3 is a task sheet: one row per step, with a WBS index (`PF-1`, `PF-1.1`), a status circle, hours, predecessors, start and finish weeks, and a compact bar. Inside a skill each subtopic follows the previous one. The first subtopic of a skill starts after the last subtopic of each prerequisite still on the path. A known prerequisite is omitted. Weeks assume 10 hours a week. Indexes renumber when the path changes. Clicking the circle marks that step done or undoes it. A skill is done when every subtopic is. **Up next** names the next subtopic.
 
 ## LLM chain and failure
 
