@@ -41,7 +41,7 @@ config :pathfinder, Pathfinder.LLM.Grok,
   api_key: blank.(System.get_env("XAI_API_KEY")),
   model: System.get_env("XAI_MODEL") || "grok-4",
   url: System.get_env("XAI_URL") || "https://api.x.ai/v1/chat/completions",
-  timeout_ms: to_int.(System.get_env("XAI_TIMEOUT_MS"), 8_000),
+  timeout_ms: to_int.(System.get_env("XAI_TIMEOUT_MS"), 20_000),
   max_tokens: to_int.(System.get_env("XAI_MAX_TOKENS"), 1_024)
 
 config :pathfinder, Pathfinder.LLM.Ollama,

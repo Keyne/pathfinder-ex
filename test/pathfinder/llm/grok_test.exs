@@ -70,6 +70,23 @@ defmodule Pathfinder.LLM.GrokTest do
              Grok.complete(@request, api_key: "test-key", http: slow, timeout_ms: 40)
   end
 
+  test "defaults the call timeout to 20 seconds" do
+    parent = self()
+
+    http = fn req ->
+      send(parent, {:timeout, req.timeout})
+
+      {:ok,
+       %{
+         status: 200,
+         body: %{"choices" => [%{"message" => %{"content" => ~s({"skill_ids":[9]})}}]}
+       }}
+    end
+
+    assert {:ok, %{"skill_ids" => [9]}} = Grok.complete(@request, api_key: "test-key", http: http)
+    assert_received {:timeout, 20_000}
+  end
+
   test "is not configured without an api key" do
     refute Grok.configured?(api_key: nil)
     refute Grok.configured?(api_key: "")

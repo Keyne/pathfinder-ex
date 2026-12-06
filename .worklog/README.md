@@ -146,11 +146,18 @@ The first command should list the commits for that decision. The second should s
 - **When:** day 4. **Area:** interface
 - **Choice:** the path header uses the same `weeks_left/2` as Progress: total hours, hours left, and weeks left at 10 hours a week.
 - **Why:** after a step is marked done, total weeks and weeks left were different numbers. Trade-off: the header no longer shows the original full-path week count.
-- **Commits:** pending
+- **Commits:** `a06b69f`
 
 ### D16. A held skill with no years omits the year count
 
 - **When:** day 4. **Area:** interface
 - **Choice:** the profile line is "HTML · working" when years are 0, and still "JavaScript · working · 3 years" when years are set. It does not say "known (skipped)".
 - **Why:** the profile stores level and years, not whether a skip added the skill. Zero years is the odd part, for a skip and for a skill added by hand.
+- **Commits:** `a06b69f`
+
+### D17. Default Grok timeout is 20 seconds
+
+- **When:** day 4. **Area:** agent setup
+- **Choice:** `XAI_TIMEOUT_MS` defaults to 20000 in runtime config, `.env.example`, and `Pathfinder.LLM.Grok`. Ollama stays at 8 seconds.
+- **Why:** a live `grok-4` call takes several seconds. Eight seconds was long enough to time out mid-demo and open the circuit. Trade-off: a dead Grok call now waits longer before the fallback answers.
 - **Commits:** pending

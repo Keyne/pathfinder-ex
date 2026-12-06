@@ -20,7 +20,7 @@ Pathfinder turns a free-text goal into a skill gap and a learning path, using th
 
 `Pathfinder.LLM.Router` tries providers in order:
 
-1. **Grok** when `XAI_API_KEY` is set (OpenAI-compatible `https://api.x.ai/v1/chat/completions`).
+1. **Grok** when `XAI_API_KEY` is set (OpenAI-compatible `https://api.x.ai/v1/chat/completions`). The default timeout is 20 seconds (`XAI_TIMEOUT_MS` in `.env.example`). A live `grok-4` reply often takes several seconds, and a shorter timeout was tripping the circuit during the demo.
 2. **Ollama** when `OLLAMA_URL` is set.
 3. **Deterministic fallback** when both are skipped, time out, return HTTP 5xx, return JSON the catalog cannot use, or the circuit is open.
 

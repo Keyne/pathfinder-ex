@@ -12,7 +12,7 @@ defmodule Pathfinder.LLM.Grok do
 
   @default_url "https://api.x.ai/v1/chat/completions"
   @default_model "grok-4"
-  @default_timeout 8_000
+  @default_timeout 20_000
   @default_max_tokens 1_024
 
   @impl true
