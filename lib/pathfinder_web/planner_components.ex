@@ -55,11 +55,7 @@ defmodule PathfinderWeb.PlannerComponents do
           <p :if={@learner.skills == []} class="text-sm opacity-70">No skills yet.</p>
           <ul class="mt-2 space-y-2">
             <li :for={skill <- @learner.skills} class="flex items-center justify-between gap-3">
-              <span>
-                {Catalog.fetch!(skill.skill_id).name} · {level_name(skill.level)} · {years_label(
-                  skill.years
-                )}
-              </span>
+              <span>{held_label(skill)}</span>
               <button
                 id={"remove-skill-#{skill.skill_id}"}
                 type="button"
@@ -157,9 +153,7 @@ defmodule PathfinderWeb.PlannerComponents do
         <p :if={@path.steps == []} id="path-empty" class="text-sm opacity-70">
           No steps yet. Add a target skill, or load the demo learner.
         </p>
-        <p id="path-total" class="text-sm">
-          {@path.total_hours} hours total · {remaining_hours(@path, @progress)} hours left · about {@path.weeks_at_ten_hours} weeks at 10 hours a week
-        </p>
+        <p id="path-total" class="text-sm">{path_summary(@path, @progress)}</p>
         <ol class="space-y-3">
           <li :for={{step, index} <- Enum.with_index(@path.steps, 1)} id={"step-#{step.skill_id}"}>
             <div class="flex flex-wrap items-baseline justify-between gap-2">
@@ -290,6 +284,12 @@ defmodule PathfinderWeb.PlannerComponents do
             class="rounded-box bg-base-100 p-3"
           >
             <p class="font-medium">Skip {skip.name}</p>
+            <p
+              :for={line <- model_skip_lines(@suggestion, skip.skill_id)}
+              id={"skip-why-#{skip.skill_id}"}
+            >
+              {line}
+            </p>
             <p>{skip.reason}</p>
             <p
               :for={reason <- skip_result(@skip_results, skip.skill_id)}
@@ -325,6 +325,7 @@ defmodule PathfinderWeb.PlannerComponents do
             class="rounded-box bg-base-100 p-3"
           >
             <p class="font-medium">Proposed order: {names(@review.order.order)}</p>
+            <p :if={order_argument(@suggestion)} id="order-argument">{order_argument(@suggestion)}</p>
             <p id="order-reason">{@review.order.reason}</p>
             <div class="mt-2">
               <button
@@ -369,10 +370,44 @@ defmodule PathfinderWeb.PlannerComponents do
     """
   end
 
+  defp path_summary(path, progress) do
+    left = remaining_hours(path, progress)
+    weeks = weeks_left(path, progress)
+
+    "#{path.total_hours} hours total · #{left} hours left · about #{weeks} weeks left at 10 hours a week"
+  end
+
   defp weeks_left(path, progress) do
     hours = remaining_hours(path, progress)
     if hours == 0, do: 0, else: div(hours + 9, 10)
   end
+
+  defp model_skip_lines(suggestion, skill_id) do
+    suggestion
+    |> skip_detail(skill_id)
+    |> detail_lines()
+  end
+
+  defp skip_detail(%{skip_reasons: reasons}, skill_id) when is_map(reasons) do
+    Map.get(reasons, skill_id)
+  end
+
+  defp skip_detail(_suggestion, _skill_id), do: nil
+
+  defp detail_lines(%{reason: reason} = detail) when is_binary(reason) and reason != "" do
+    [confidence_prefix(detail.confidence) <> reason]
+  end
+
+  defp detail_lines(_detail), do: []
+
+  defp confidence_prefix(level) when level in ["high", "medium", "low"] do
+    "#{level} confidence. "
+  end
+
+  defp confidence_prefix(_level), do: ""
+
+  defp order_argument(%{order_reason: reason}) when is_binary(reason) and reason != "", do: reason
+  defp order_argument(_suggestion), do: nil
 
   defp skip_result(results, skill_id) do
     case Map.get(results, skill_id) do
@@ -406,6 +441,17 @@ defmodule PathfinderWeb.PlannerComponents do
   defp names(ids) do
     Enum.map_join(ids, ", ", &Catalog.fetch!(&1).name)
   end
+
+  defp held_label(skill) do
+    name = Catalog.fetch!(skill.skill_id).name
+
+    [name, level_name(skill.level), years_suffix(skill.years)]
+    |> Enum.reject(&is_nil/1)
+    |> Enum.join(" · ")
+  end
+
+  defp years_suffix(0), do: nil
+  defp years_suffix(years), do: years_label(years)
 
   defp years_label(1), do: "1 year"
   defp years_label(years), do: "#{years} years"

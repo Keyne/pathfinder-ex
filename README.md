@@ -20,9 +20,11 @@ Pathfinder turns a free-text goal into a skill gap and a learning path, using th
 
 `Pathfinder.LLM.Router` tries providers in order:
 
-1. **Grok** when `XAI_API_KEY` is set (OpenAI-compatible `https://api.x.ai/v1/chat/completions`).
+1. **Grok** when `XAI_API_KEY` is set (OpenAI-compatible `https://api.x.ai/v1/chat/completions`). The default timeout is 20 seconds (`XAI_TIMEOUT_MS` in `.env.example`). A live `grok-4` reply often takes several seconds, and a shorter timeout was tripping the circuit during the demo.
 2. **Ollama** when `OLLAMA_URL` is set.
 3. **Deterministic fallback** when both are skipped, time out, return HTTP 5xx, return JSON the catalog cannot use, or the circuit is open.
+
+The advisor prompt includes skills the learner already holds. It asks for skips that profile likely covers, each with a confidence and a reason, and for a preferred order with a justification even when that order matches the current path. `Pathfinder.Suggestions` still refuses an order that breaks a prerequisite and cites the edge. The tests cover that JSON shape with a stub. A live `grok-4` check still needs `XAI_API_KEY` locally.
 
 The badge names who answered. A sentence under it says why the fallback was used (outage, timeout, server error, unusable response, open circuit, or no key). Unknown skill ids are dropped from a suggestion when the rest is usable, and rejected entirely when nothing usable remains. Timeouts and HTTP 5xx open a supervised circuit breaker. Bad JSON does not. After the cooldown the next call is tried again.
 
@@ -85,4 +87,4 @@ flowchart LR
 
 ## Agentic tools
 
-Conventions for coding agents are in [AGENTS.md](AGENTS.md). Decisions D1–D14 and why they were made are in [.worklog/README.md](.worklog/README.md). Sanitized session logs for days 1–3 are in [.worklog/sessions/](.worklog/sessions/). Commit messages carry `Decision: Dn` trailers. Do not squash or rebase that history.
+Conventions for coding agents are in [AGENTS.md](AGENTS.md). Decisions D1–D18 and why they were made are in [.worklog/README.md](.worklog/README.md). Sanitized session logs for days 1–3 are in [.worklog/sessions/](.worklog/sessions/). Commit messages carry `Decision: Dn` trailers. Do not squash or rebase that history.

@@ -1,7 +1,9 @@
 defmodule Pathfinder.LLM.ValidatorTest do
   use ExUnit.Case, async: true
 
+  alias Pathfinder.Graph
   alias Pathfinder.LLM.Validator
+  alias Pathfinder.Suggestions
 
   test "resolve_goal accepts known ids and rejects invented ones" do
     request = %{purpose: :resolve_goal, prompt: "react"}
@@ -51,5 +53,52 @@ defmodule Pathfinder.LLM.ValidatorTest do
 
     assert {:ok, %{skip: [21], dropped: [999_999], order: [21]}} =
              Validator.validate(request, %{"skip" => [21, "999999"], "order" => [21, 999_999]})
+  end
+
+  test "suggest objects keep confidence and reason, and a bad order is still refused" do
+    request = %{purpose: :suggest, prompt: "skip", skill_ids: [21, 22, 9]}
+
+    assert {:ok, data} =
+             Validator.validate(request, %{
+               "skip" => [
+                 %{
+                   "skill_id" => 21,
+                   "confidence" => " High ",
+                   "reason" => " Three years of JavaScript covers HTML. "
+                 },
+                 %{
+                   "skill_id" => "22",
+                   "confidence" => "medium",
+                   "reason" => "CSS comes with that."
+                 }
+               ],
+               "order" => [9, 21, 22],
+               "order_reason" => " React first. ",
+               "note" => "Skip the basics."
+             })
+
+    assert data.skip == [21, 22]
+
+    assert data.skip_reasons[21] == %{
+             confidence: "high",
+             reason: "Three years of JavaScript covers HTML."
+           }
+
+    assert data.skip_reasons[22].confidence == "medium"
+    assert data.order == [9, 21, 22]
+    assert data.order_reason == "React first."
+    assert data.note == "Skip the basics."
+
+    review = Suggestions.order_review(Graph.default(), [21, 22, 9], data.order)
+    assert review.status == :reject
+    assert review.reason =~ "React.js cannot come before"
+    assert review.reason =~ "requires"
+  end
+
+  test "a skip object without a skill id is rejected" do
+    request = %{purpose: :suggest, prompt: "skip", skill_ids: [21]}
+
+    assert {:error, :malformed_json} =
+             Validator.validate(request, %{"skip" => [%{"reason" => "no id"}], "order" => []})
   end
 end

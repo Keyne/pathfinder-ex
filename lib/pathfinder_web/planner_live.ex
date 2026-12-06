@@ -8,6 +8,7 @@ defmodule PathfinderWeb.PlannerLive do
 
   use PathfinderWeb, :live_view
 
+  alias Pathfinder.Catalog
   alias Pathfinder.Learners
   alias Pathfinder.Learners.Learner
   alias Pathfinder.LLM.Prompt
@@ -240,10 +241,7 @@ defmodule PathfinderWeb.PlannerLive do
     if busy?(socket) or socket.assigns.path.steps == [] do
       {:noreply, empty_or_busy(socket, "Add a path before asking for suggestions.")}
     else
-      steps = socket.assigns.path.steps
-      ids = Enum.map(steps, & &1.skill_id)
-      request = %{purpose: :suggest, prompt: Prompt.suggest(steps), skill_ids: ids}
-      {:noreply, start_agent(socket, :suggest, request)}
+      {:noreply, start_agent(socket, :suggest, suggest_request(socket))}
     end
   end
 
@@ -406,6 +404,32 @@ defmodule PathfinderWeb.PlannerLive do
 
   defp empty_or_busy(socket, message) do
     if busy?(socket), do: socket, else: put_flash(socket, :error, message)
+  end
+
+  defp suggest_request(socket) do
+    steps = socket.assigns.path.steps
+
+    %{
+      purpose: :suggest,
+      prompt: Prompt.suggest(steps, advisor_context(socket.assigns.learner)),
+      skill_ids: Enum.map(steps, & &1.skill_id)
+    }
+  end
+
+  defp advisor_context(learner) do
+    %{
+      name: learner.name,
+      goal: learner.goal_text,
+      held: Enum.map(learner.skills, &held_for_prompt/1)
+    }
+  end
+
+  defp held_for_prompt(skill) do
+    %{
+      name: Catalog.fetch!(skill.skill_id).name,
+      level: skill.level,
+      years: skill.years
+    }
   end
 
   defp status_text(:resolve), do: "Asking the agent to read the goal…"

@@ -45,155 +45,126 @@ The first command should list the commits for that decision. The second should s
 
 ### D1. Phoenix LiveView as the interface
 
-- **When:** day 1
-- **Area:** interface
-- **Context:** The five capabilities have to be visible on one screen, and the assigned stack is Elixir.
-- **Options considered:** a JSON API with no UI; a CLI; Phoenix LiveView.
+- **When:** day 1. **Area:** interface
 - **Choice:** Phoenix LiveView, from `mix phx.new` (Bandit, SQLite, no mailer, no gettext).
-- **Why:** LiveView is the idiomatic UI for this stack and keeps the plan on the server. Trade-off: a larger scaffold than a library project.
-- **Agent's role:** The brief fixed the stack. The agent ran the generator and kept the stock home page until the planner page replaced it.
+- **Why:** LiveView keeps the plan on the server. Trade-off: a larger scaffold than a library project.
 - **Commits:** `c659be9`, `3512f21`, `42f33fa`
-- **Looking back:** Same choice. A thinner layout would have been enough, and the stock page is only a placeholder.
 
 ### D2. SQLite through Ecto for learner state
 
-- **When:** day 1
-- **Area:** data
-- **Context:** The profile, gap edits, and progress have to survive a restart, and the demo is a single local process.
-- **Options considered:** ETS or DETS; Postgres; SQLite via Ecto (`ecto_sqlite3`).
+- **When:** day 1. **Area:** data
 - **Choice:** Ecto with SQLite, wired by the Phoenix generator.
-- **Why:** Changesets and migrations are the usual Phoenix way to store a profile. SQLite needs no extra service. Trade-off: tests stay synchronous, because SQLite does not like a shared sandbox running in parallel.
-- **Agent's role:** The brief allowed ETS/DETS or SQLite. The agent picked SQLite at generation time so later commits only add schemas.
+- **Why:** Changesets store the profile and SQLite needs no extra service. Trade-off: tests stay synchronous.
 - **Commits:** `c659be9`, `dd602ca`
-- **Looking back:** Same choice for a local demo. Postgres would be the swap if this ever had more than one user writing at once.
 
 ### D3. Prerequisite DAG in a validated JSON file
 
-- **When:** day 1
-- **Area:** data
-- **Context:** `skills.json` `parent_id` is a taxonomy category. Treating it as "learn the parent first" is wrong for several skills.
-- **Options considered:** use `parent_id` as the prerequisite; store edges in SQLite; a JSON file checked in code.
-- **Choice:** `priv/prereqs.json`, one entry per catalog id (direct prerequisites and a base hour estimate). `Pathfinder.Graph` rejects unknown ids, missing skills, bad hours, and cycles, and the default graph is built at compile time.
-- **Why:** the catalog is fixed for the hackathon, and a file is easy to diff and test. Trade-off: the edges are judgment calls, not Proxify data. RabbitMQ's parent is DevOps, but its learning prerequisite is Linux, which is the check that the two graphs stayed apart.
-- **Agent's role:** The brief required a separate DAG. The agent authored the edges and the validator.
+- **When:** day 1. **Area:** data
+- **Choice:** `priv/prereqs.json`, checked by `Pathfinder.Graph` at compile time. `parent_id` stays a taxonomy category.
+- **Why:** a file is easy to diff. Trade-off: the edges are judgment calls. RabbitMQ's parent is DevOps, but its prerequisite is Linux.
 - **Commits:** `10a299c`
-- **Looking back:** Review the edges before the demo. A few (Jira after project management, LangChain after the OpenAI API skill) are opinions.
 
 ### D4. Gap is the unmet closure, with add and remove
 
-- **When:** day 1
-- **Area:** architecture
-- **Context:** A React.js target without HTML, CSS, and JavaScript is an incomplete plan, and the list still has to be editable.
-- **Options considered:** direct targets only; the closure with no edits; the closure plus include and exclude.
-- **Choice:** closure of the targets and any included skills, drop skills at working level (2) or above, then drop excluded skills.
-- **Why:** prerequisites have to appear or the path is dishonest. Excluding one skill is how the gap is edited, even when a later step still depends on it. Trade-off: an excluded prerequisite is skipped rather than blocking the dependent skill.
-- **Agent's role:** The brief asked for an editable graph diff. The agent set "met" at working level.
+- **When:** day 1. **Area:** architecture
+- **Choice:** closure of the targets, drop skills at working level (2) or above, then drop excluded skills.
+- **Why:** prerequisites have to appear. An excluded prerequisite is skipped rather than blocking the dependent skill.
 - **Commits:** `a09ad48`, `3512f21`
-- **Looking back:** Review that threshold. Using proficient (3) would leave more skills on the path.
 
 ### D5. Topological path with level-adjusted hours
 
-- **When:** day 1
-- **Area:** architecture
-- **Context:** The path needs an order and a time estimate that responds to the profile.
-- **Options considered:** let the LLM order the steps; alphabetical order; fixed hours in topological order; topological order with hours scaled by level and years.
-- **Choice:** Kahn order, ties broken by skill name. Base hours come from the DAG. Level 0 keeps the full estimate, level 1 keeps half, and level 1 with two or more years keeps 40%. The total is also shown as weeks of ten hours.
-- **Why:** the order has to stay stable so tests and the replan diff mean something. The LLM may explain a step; on day 1 it does not own the order. Trade-off: the ratios are a simple model, not a curriculum.
-- **Agent's role:** The brief asked for prerequisites first and estimates adjusted by level. The agent added the years discount and the ten-hour week.
+- **When:** day 1. **Area:** architecture
+- **Choice:** Kahn order, ties by skill name. Level 0 keeps full hours, level 1 keeps half, and level 1 with two or more years keeps 40%.
+- **Why:** a stable order makes the replan diff mean something. The ratios are a simple model, not a curriculum.
 - **Commits:** `0d14d91`, `3512f21`
-- **Looking back:** Review the ratios before recording the demo. They are easy to explain and easy to disagree with.
 
 ### D6. Show a diff when the plan changes
 
-- **When:** day 1
-- **Area:** architecture
-- **Context:** Progress has to say what is done, what is next, and what happens when the goal or the skills change.
-- **Options considered:** recompute and drop the old plan; store done flags only; keep the previous skill ids and diff them.
-- **Choice:** done flags are skill ids. `Progress.diff/2` reports added ids, removed ids, and whether the shared steps changed order. A finished skill stays finished if it is still on the new path.
-- **Why:** the demo has to show the change, not only a new list. Trade-off: day 1's topological order does not reshuffle a set of skills that stayed, so the order flag matters more once an agent may suggest a new order. Added and removed are the visible part now.
-- **Agent's role:** The brief required a visible diff. The agent kept the diff pure so it is tested without LiveView.
+- **When:** day 1. **Area:** architecture
+- **Choice:** `Progress.diff/2` reports added ids, removed ids, and whether shared steps changed order. Done flags stay if the skill remains.
+- **Why:** the demo has to show the change. The diff is pure, so it is tested without LiveView.
 - **Commits:** `6934566`, `3512f21`
-- **Looking back:** Same shape. The page renders the added and removed skills when the plan changes.
 
 ### D7. LLM behind a behaviour, with a breaker and a fallback
 
-- **When:** day 1
-- **Area:** agent setup
-- **Context:** The agent has to map a goal and explain steps, and the demo still has to work when the model call fails. CI cannot need a key.
-- **Options considered:** call Grok from the LiveView; one client with a try/rescue; a behaviour with Grok, then Ollama, then a deterministic fallback, plus a circuit breaker process.
-- **Choice:** `Pathfinder.LLM`. Order is Grok (`XAI_API_KEY`, OpenAI-compatible API), then Ollama (only if `OLLAMA_URL` is set), then a keyword fallback. Each call has a timeout and a max token count. JSON is checked against the catalog. The breaker is a supervised GenServer. Timeouts and HTTP failures open it. Malformed JSON and unknown skill ids do not.
-- **Why:** tests inject failures without a key. An open circuit skips a dead provider instead of hanging the page. Trade-off: the fallback is a keyword map, so an odd goal starts from Git until a model is configured.
-- **Agent's role:** The brief required this chain. The agent chose not to open the circuit on a schema failure, because a bad answer is not a dead network.
+- **When:** day 1. **Area:** agent setup
+- **Choice:** Grok, then Ollama if `OLLAMA_URL` is set, then a keyword fallback. Timeouts and HTTP failures open the breaker. Bad JSON does not.
+- **Why:** tests inject failures without a key. Trade-off: an odd goal starts from Git until a model is configured.
 - **Commits:** `25ab712`, `3512f21`
-- **Looking back:** Review that split before day 2. It keeps one invented skill id from disabling Grok for the rest of a demo.
 
 ### D8. Format, Credo, and CI on day 1
 
-- **When:** day 1
-- **Area:** tooling
-- **Context:** The generator, the agent, and later edits will disagree about formatting, and a red `mix test` is hard to see in the history.
-- **Options considered:** wait until the end of the week; check format and tests locally only; GitHub Actions running format, Credo, and tests, plus a hook that rejects `.env` files.
-- **Choice:** `mix format`, `mix credo --strict`, and a GitHub Actions workflow. `.githooks/pre-commit` refuses to commit `.env` (`.env.example` is allowed). Enable it with `git config core.hooksPath .githooks`.
-- **Why:** the history is part of the review. A hook in the repo is visible even when a laptop never installed it, and CI is the check that does not depend on that. Trade-off: Credo's nesting limit pushed a few functions apart.
-- **Agent's role:** The brief asked for format, Credo, CI, and a secret-blocking hook. The agent added all four before calling the day done.
+- **When:** day 1. **Area:** tooling
+- **Choice:** `mix format`, `mix credo --strict`, GitHub Actions, and a hook that refuses `.env` (`.env.example` is allowed).
+- **Why:** the history is part of the review. Enable the hook with `git config core.hooksPath .githooks`.
 - **Commits:** `1fff80c`
-- **Looking back:** Same choice. The hook still has to be turned on once per clone.
 
 ### D9. Smoke task does not invent a Grok result
 
-- **When:** day 2
-- **Area:** agent setup
-- **Context:** The real model path has to be runnable, and this environment has no API key to call.
-- **Options considered:** commit a fake successful transcript; skip the task; `mix pathfinder.smoke` calls Grok only when `XAI_API_KEY` is set.
-- **Choice:** the task reads the key from the environment only. No key prints instructions and exits non-zero. Parsing accepts numeric strings and a JSON object wrapped in prose, then the catalog check still rejects unknown ids.
-- **Why:** a fake transcript would not be a live call. Trade-off: CI cannot prove Grok itself. Run `export XAI_API_KEY=...` then `mix pathfinder.smoke` locally.
-- **Agent's role:** The brief said not to fake a live result. The agent stopped at instructions when no key was present.
+- **When:** day 2. **Area:** agent setup
+- **Choice:** `mix pathfinder.smoke` reads `XAI_API_KEY` from the environment. No key prints instructions and exits non-zero.
+- **Why:** a fake transcript would not be a live call. CI cannot prove Grok itself.
 - **Commits:** `a8ebccd`
 
-### D10. Suggestions are checked against prerequisite edges before they apply
+### D10. Suggestions are checked against prerequisite edges
 
-- **When:** day 2
-- **Area:** architecture
-- **Context:** An agent can propose skips and a new order. Applying either blindly can put a skill ahead of something it requires.
-- **Options considered:** trust the model; accept any permutation of the path; accept a reorder only when every prerequisite still on the path stays earlier, and treat a skip as marking the skill known.
-- **Choice:** `Pathfinder.Suggestions`. A skip sets the skill to working level and the gap is recomputed. A reorder that breaks an edge is rejected with a sentence that names both skills and the edge. The same check runs on Grok output in the smoke task.
-- **Why:** the graph, not the model, decides what is learnable next. Trade-off: a creative order that is still a valid learning sequence is kept, but only if it respects direct edges.
-- **Agent's role:** The brief required accept or reject with a cited edge. The agent put that rule in a pure module so tests do not need a key.
+- **When:** day 2. **Area:** architecture
+- **Choice:** a skip sets working level and the gap is recomputed. A reorder that breaks an edge is rejected with a sentence that names both skills.
+- **Why:** the graph, not the model, decides what is learnable next. The check is pure, so it needs no key.
 - **Commits:** `c1ea200`
 
 ### D11. Show accept or reject, and a switch for an LLM outage
 
-- **When:** day 2
-- **Area:** interface
-- **Context:** The demo has to show a suggestion being applied or refused, and the fallback when the model is down, without a real outage.
-- **Options considered:** hide suggestions until Grok answers; apply every suggestion; show Accept and Dismiss, refuse an illegal order with the edge sentence, and a toggle plus `LLM_FORCE_FAIL` that skips Grok and Ollama.
-- **Choice:** the page has five sections. Accepting a skip stores working level and recomputes the path. Accepting an illegal order leaves the path and prints the rejection. The outage switch is `aria-pressed` and starts on when `LLM_FORCE_FAIL` is `1`, `true`, `yes`, or `on`.
-- **Why:** the video can show the failure path with one click. Trade-off: the deterministic fallback proposes a deliberately illegal order so the refusal is visible without a key.
-- **Agent's role:** The brief asked for a visible outage and for the agent to argue about order. The argument is the graph sentence, so it still appears when the model is skipped.
+- **When:** day 2. **Area:** interface
+- **Choice:** five sections. An illegal order leaves the path and prints the rejection. `LLM_FORCE_FAIL` and the page toggle skip Grok and Ollama.
+- **Why:** the video can show the failure path with one click. The fallback proposes an illegal order so the refusal is visible without a key.
 - **Commits:** `9e10f75`, `d24c3bd`
 
 ### D12. Demo learner, async agent calls, and a named fallback
 
-- **When:** day 3
-- **Area:** interface
-- **Choice:** "Load demo learner" sets Ada, goal React, JavaScript already working. Agent calls use `start_async`. The badge stays, and a sentence says why the fallback was used. A partly valid suggestion keeps the known ids.
-- **Why:** the shot list can start on a full path, and a bad model reply does not crash the view. Trade-off: loading the demo replaces the current learner.
-- **Agent's role:** The brief asked for a one-click start and a loading state. The agent used `start_async`.
+- **When:** day 3. **Area:** interface
+- **Choice:** "Load demo learner" sets Ada, goal React, JavaScript already working. Agent calls use `start_async`. The badge says why the fallback was used.
+- **Why:** the shot list can start on a full path. Trade-off: loading the demo replaces the current learner.
 - **Commits:** `8253614`, `d7e224d`, `fe58cf8`
 
 ### D13. Typespecs in CI, not Dialyzer
 
-- **When:** day 3
-- **Area:** tooling
+- **When:** day 3. **Area:** tooling
 - **Choice:** no Dialyzer job. `mix format --check-formatted` stays. Public planning and LLM functions keep `@spec`.
 - **Why:** a PLT build dominates CI time. Trade-off: a wrong spec can still pass.
-- **Agent's role:** The brief allowed Dialyzer if it was cheap. The agent judged it was not.
 - **Commits:** `dcd0d2b`
 
 ### D14. Session logs sit next to the decision log
 
-- **When:** day 4
-- **Area:** agent setup
-- **Choice:** `.worklog/sessions/`, not the repo root and not omitted. A second pass redacts leftover home paths, subscription ids, a numeric user id, and the Phoenix dev signing secrets.
+- **When:** day 4. **Area:** agent setup
+- **Choice:** `.worklog/sessions/`. A second pass redacts leftover home paths, subscription ids, a numeric user id, and the Phoenix dev signing secrets.
 - **Why:** reviewers look beside this file. The transcripts were copied, not rewritten. See `.worklog/sessions/README.md`.
 - **Commits:** `b1eb1ca`
+
+### D15. Path weeks follow the hours still left
+
+- **When:** day 4. **Area:** interface
+- **Choice:** the path header uses the same `weeks_left/2` as Progress: total hours, hours left, and weeks left at 10 hours a week.
+- **Why:** after a step is marked done, total weeks and weeks left were different numbers. Trade-off: the header no longer shows the original full-path week count.
+- **Commits:** `a06b69f`
+
+### D16. A held skill with no years omits the year count
+
+- **When:** day 4. **Area:** interface
+- **Choice:** the profile line is "HTML · working" when years are 0, and still "JavaScript · working · 3 years" when years are set. It does not say "known (skipped)".
+- **Why:** the profile stores level and years, not whether a skip added the skill. Zero years is the odd part, for a skip and for a skill added by hand.
+- **Commits:** `a06b69f`
+
+### D17. Default Grok timeout is 20 seconds
+
+- **When:** day 4. **Area:** agent setup
+- **Choice:** `XAI_TIMEOUT_MS` defaults to 20000 in runtime config, `.env.example`, and `Pathfinder.LLM.Grok`. Ollama stays at 8 seconds.
+- **Why:** a live `grok-4` call takes several seconds. Eight seconds was long enough to time out mid-demo and open the circuit. Trade-off: a dead Grok call now waits longer before the fallback answers.
+- **Commits:** `700bf4a`
+
+### D18. The advisor must engage, and the graph still decides
+
+- **When:** day 4. **Area:** agent setup
+- **Choice:** the suggest prompt includes held skills and asks for skips with a confidence and a reason, plus a full order and `order_reason` even when the order matches. The page shows that argument. `Suggestions` still refuses an illegal order and cites the edge.
+- **Why:** live `grok-4` returned only "Current order is logical." The old prompt said to return empty arrays when nothing should change. Trade-off: this environment has no key, so the new shape is tested with a stub. A live check still has to be run locally.
+- **Commits:** `2263a5a`
