@@ -226,6 +226,30 @@ defmodule PathfinderWeb.PlannerLive do
     {:noreply, assign_state(socket, learner)}
   end
 
+  def handle_event("mark_topic", %{"skill" => skill, "topic" => topic}, socket) do
+    {:ok, skill_id} = int(skill)
+
+    case Learners.mark_topic(socket.assigns.learner, skill_id, topic) do
+      {:ok, learner} ->
+        {:noreply, assign_state(socket, learner)}
+
+      {:error, :unknown_topic} ->
+        {:noreply, put_flash(socket, :error, "That subtopic is not on this skill.")}
+    end
+  end
+
+  def handle_event("unmark_topic", %{"skill" => skill, "topic" => topic}, socket) do
+    {:ok, skill_id} = int(skill)
+
+    case Learners.unmark_topic(socket.assigns.learner, skill_id, topic) do
+      {:ok, learner} ->
+        {:noreply, assign_state(socket, learner)}
+
+      {:error, _reason} ->
+        {:noreply, put_flash(socket, :error, "That subtopic could not be reopened.")}
+    end
+  end
+
   def handle_event("explain_path", _params, socket) do
     if busy?(socket) or socket.assigns.path.steps == [] do
       {:noreply, empty_or_busy(socket, "Add a path before asking for an explanation.")}

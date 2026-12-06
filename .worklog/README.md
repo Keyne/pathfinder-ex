@@ -168,3 +168,10 @@ The first command should list the commits for that decision. The second should s
 - **Choice:** the suggest prompt includes held skills and asks for skips with a confidence and a reason, plus a full order and `order_reason` even when the order matches. The page shows that argument. `Suggestions` still refuses an illegal order and cites the edge.
 - **Why:** live `grok-4` returned only "Current order is logical." The old prompt said to return empty arrays when nothing should change. Trade-off: this environment has no key, so the new shape is tested with a stub. A live check still has to be run locally.
 - **Commits:** `2263a5a`
+
+### D19. Subtopics sit under the skill, and the DAG still orders skills
+
+- **When:** day 4. **Area:** architecture
+- **Choice:** `priv/topics.json`, keyed by skill id. A topic may contain topics. The file is two levels deep, three to six topics, hours summing to the skill. Indexes come from path position. `progress_marks.topic_id` stores a subtopic; blank means the whole skill.
+- **Why:** the path was only HTML, CSS, and React. Trade-off: the hours are curated estimates. Skips and prerequisite checks stay at skill level.
+- **Commits:** pending

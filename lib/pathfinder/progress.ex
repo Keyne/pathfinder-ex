@@ -10,8 +10,16 @@ defmodule Pathfinder.Progress do
 
   alias Pathfinder.Path
   alias Pathfinder.Path.Step
+  alias Pathfinder.Topics
+  alias Pathfinder.Topics.Node
 
-  defstruct steps: [], done: MapSet.new(), next: nil, completed: 0, total: 0
+  defstruct steps: [],
+            done: MapSet.new(),
+            done_topics: MapSet.new(),
+            next: nil,
+            next_topic: nil,
+            completed: 0,
+            total: 0
 
   @type diff :: %{
           added: [integer()],
@@ -23,30 +31,30 @@ defmodule Pathfinder.Progress do
   @type t :: %__MODULE__{
           steps: [Step.t()],
           done: MapSet.t(integer()),
+          done_topics: MapSet.t({integer(), String.t()}),
           next: Step.t() | nil,
+          next_topic: Node.t() | nil,
           completed: non_neg_integer(),
           total: non_neg_integer()
         }
 
   @spec from_path(Path.t(), Enumerable.t()) :: t()
-  def from_path(%Path{} = path, done_ids) do
-    done = MapSet.new(done_ids)
-    next = Enum.find(path.steps, fn step -> not MapSet.member?(done, step.skill_id) end)
-    completed = Enum.count(path.steps, &MapSet.member?(done, &1.skill_id))
-
-    %__MODULE__{
-      steps: path.steps,
-      done: done,
-      next: next,
-      completed: completed,
-      total: length(path.steps)
-    }
+  def from_path(%Path{} = path, done) do
+    from_topics(path.steps, expand_done(path.steps, done))
   end
 
   @spec mark(t(), integer()) :: t()
   def mark(%__MODULE__{} = progress, skill_id) do
-    if Enum.any?(progress.steps, &(&1.skill_id == skill_id)) do
-      rebuild(progress.steps, MapSet.put(progress.done, skill_id))
+    case topic_pairs(progress.steps, skill_id) do
+      [] -> progress
+      pairs -> from_topics(progress.steps, MapSet.union(progress.done_topics, MapSet.new(pairs)))
+    end
+  end
+
+  @spec mark_topic(t(), integer(), String.t()) :: t()
+  def mark_topic(%__MODULE__{} = progress, skill_id, key) when is_binary(key) do
+    if {skill_id, key} in topic_pairs(progress.steps, skill_id) do
+      from_topics(progress.steps, MapSet.put(progress.done_topics, {skill_id, key}))
     else
       progress
     end
@@ -54,7 +62,20 @@ defmodule Pathfinder.Progress do
 
   @spec unmark(t(), integer()) :: t()
   def unmark(%__MODULE__{} = progress, skill_id) do
-    rebuild(progress.steps, MapSet.delete(progress.done, skill_id))
+    remaining = Enum.reject(progress.done_topics, fn {id, _key} -> id == skill_id end)
+    from_topics(progress.steps, MapSet.new(remaining))
+  end
+
+  @spec unmark_topic(t(), integer(), String.t()) :: t()
+  def unmark_topic(%__MODULE__{} = progress, skill_id, key) when is_binary(key) do
+    from_topics(progress.steps, MapSet.delete(progress.done_topics, {skill_id, key}))
+  end
+
+  @spec remaining_hours(t()) :: non_neg_integer()
+  def remaining_hours(%__MODULE__{} = progress) do
+    Enum.reduce(progress.steps, 0, fn step, total ->
+      total + open_hours(step, progress.done_topics)
+    end)
   end
 
   @spec diff([integer()], [integer()]) :: diff()
@@ -81,7 +102,73 @@ defmodule Pathfinder.Progress do
     {progress, diff(previous_ids, Enum.map(path.steps, & &1.skill_id))}
   end
 
-  defp rebuild(steps, done) do
-    from_path(%Path{steps: steps}, done)
+  defp from_topics(steps, done_topics) do
+    done =
+      steps
+      |> Enum.filter(&skill_done?(&1, done_topics))
+      |> MapSet.new(& &1.skill_id)
+
+    %__MODULE__{
+      steps: steps,
+      done: done,
+      done_topics: done_topics,
+      next: Enum.find(steps, &(not MapSet.member?(done, &1.skill_id))),
+      next_topic: first_open(steps, done_topics),
+      completed: MapSet.size(done),
+      total: length(steps)
+    }
+  end
+
+  defp expand_done(steps, done) do
+    Enum.reduce(done, MapSet.new(), fn item, acc -> add_done(steps, item, acc) end)
+  end
+
+  defp add_done(steps, {skill_id, topic_id}, acc) when topic_id in [nil, ""] do
+    MapSet.union(acc, MapSet.new(topic_pairs(steps, skill_id)))
+  end
+
+  defp add_done(_steps, {skill_id, key}, acc) when is_integer(skill_id) and is_binary(key) do
+    MapSet.put(acc, {skill_id, key})
+  end
+
+  defp add_done(steps, skill_id, acc) when is_integer(skill_id) do
+    MapSet.union(acc, MapSet.new(topic_pairs(steps, skill_id)))
+  end
+
+  defp add_done(_steps, _other, acc), do: acc
+
+  defp topic_pairs(steps, skill_id) do
+    case Enum.find(steps, &(&1.skill_id == skill_id)) do
+      nil -> []
+      step -> Enum.map(Topics.leaf_keys(step.topics), &{skill_id, &1})
+    end
+  end
+
+  defp skill_done?(step, done_topics) do
+    keys = Topics.leaf_keys(step.topics)
+    keys != [] and Enum.all?(keys, &MapSet.member?(done_topics, {step.skill_id, &1}))
+  end
+
+  defp first_open(steps, done_topics) do
+    Enum.find_value(steps, fn step ->
+      Enum.find(leaves(step.topics), fn node ->
+        not MapSet.member?(done_topics, {step.skill_id, node.key})
+      end)
+    end)
+  end
+
+  defp leaves(nodes) do
+    Enum.flat_map(nodes, fn
+      %Node{topics: []} = node -> [node]
+      %Node{topics: children} -> leaves(children)
+    end)
+  end
+
+  defp open_hours(step, done_topics) do
+    step.topics
+    |> leaves()
+    |> Enum.reject(&MapSet.member?(done_topics, {step.skill_id, &1.key}))
+    |> Enum.map(& &1.hours)
+    |> Enum.sum()
   end
 end

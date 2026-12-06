@@ -6,6 +6,7 @@ defmodule PathfinderWeb.PlannerComponents do
   use PathfinderWeb, :html
 
   alias Pathfinder.Catalog
+  alias Pathfinder.Progress
 
   attr :learner, :map, required: true
   attr :goal_form, :map, required: true
@@ -154,13 +155,23 @@ defmodule PathfinderWeb.PlannerComponents do
           No steps yet. Add a target skill, or load the demo learner.
         </p>
         <p id="path-total" class="text-sm">{path_summary(@path, @progress)}</p>
-        <ol class="space-y-3">
-          <li :for={{step, index} <- Enum.with_index(@path.steps, 1)} id={"step-#{step.skill_id}"}>
-            <div class="flex flex-wrap items-baseline justify-between gap-2">
-              <span class={step_class(@progress, step.skill_id)}>
-                {index}. {step.name} · {step.hours} h
-              </span>
-              <span class="flex gap-2">
+        <ol class="path-tree space-y-2">
+          <li :for={step <- @path.steps} id={"step-#{step.skill_id}"}>
+            <div class="flex items-start justify-between gap-2">
+              <details class="min-w-0 flex-1" open={open_step?(@progress, step)}>
+                <summary class={["cursor-pointer text-sm", step_class(@progress, step.skill_id)]}>
+                  <span class="path-twist mr-1 inline-block" aria-hidden="true">▸</span>
+                  {step.index} {step.name} ({step.hours} h)
+                </summary>
+                <p
+                  :for={why <- explanation_for(@explanations, step.skill_id)}
+                  class="mt-1 text-sm opacity-80"
+                >
+                  {why}
+                </p>
+                <.topic_list topics={step.topics} skill_id={step.skill_id} progress={@progress} />
+              </details>
+              <span class="flex shrink-0 gap-2">
                 <button
                   :if={not done?(@progress, step.skill_id)}
                   id={"mark-done-#{step.skill_id}"}
@@ -183,12 +194,6 @@ defmodule PathfinderWeb.PlannerComponents do
                 </button>
               </span>
             </div>
-            <p
-              :for={why <- explanation_for(@explanations, step.skill_id)}
-              class="text-sm opacity-80"
-            >
-              {why}
-            </p>
           </li>
         </ol>
       </div>
@@ -344,6 +349,54 @@ defmodule PathfinderWeb.PlannerComponents do
     """
   end
 
+  attr :topics, :list, required: true
+  attr :skill_id, :integer, required: true
+  attr :progress, :map, required: true
+
+  def topic_list(assigns) do
+    ~H"""
+    <ol class="mt-1 space-y-1 border-l border-base-300 pl-3">
+      <li :for={topic <- @topics} id={"topic-#{topic_dom(@skill_id, topic)}"} class="text-sm">
+        <div class="flex flex-wrap items-baseline justify-between gap-2">
+          <span class={topic_class(@progress, @skill_id, topic)}>
+            {topic.index} {topic.name} ({topic.hours} h)
+          </span>
+          <span class="flex gap-2">
+            <button
+              :if={leaf?(topic) and not topic_done?(@progress, @skill_id, topic.key)}
+              id={"mark-topic-#{topic_dom(@skill_id, topic)}"}
+              type="button"
+              class="btn btn-primary btn-xs"
+              phx-click="mark_topic"
+              phx-value-skill={@skill_id}
+              phx-value-topic={topic.key}
+            >
+              Mark done
+            </button>
+            <button
+              :if={leaf?(topic) and topic_done?(@progress, @skill_id, topic.key)}
+              id={"unmark-topic-#{topic_dom(@skill_id, topic)}"}
+              type="button"
+              class="btn btn-ghost btn-xs"
+              phx-click="unmark_topic"
+              phx-value-skill={@skill_id}
+              phx-value-topic={topic.key}
+            >
+              Undo
+            </button>
+          </span>
+        </div>
+        <.topic_list
+          :if={topic.topics != []}
+          topics={topic.topics}
+          skill_id={@skill_id}
+          progress={@progress}
+        />
+      </li>
+    </ol>
+    """
+  end
+
   attr :id, :string, required: true
   attr :provider, :any, required: true
 
@@ -375,6 +428,24 @@ defmodule PathfinderWeb.PlannerComponents do
     weeks = weeks_left(path, progress)
 
     "#{path.total_hours} hours total · #{left} hours left · about #{weeks} weeks left at 10 hours a week"
+  end
+
+  defp open_step?(%{next: %{skill_id: id}}, %{skill_id: id}), do: true
+  defp open_step?(_progress, _step), do: false
+
+  defp leaf?(%{topics: []}), do: true
+  defp leaf?(_topic), do: false
+
+  defp topic_done?(progress, skill_id, key) do
+    MapSet.member?(progress.done_topics, {skill_id, key})
+  end
+
+  defp topic_class(progress, skill_id, topic) do
+    if topic_done?(progress, skill_id, topic.key), do: "line-through opacity-60", else: ""
+  end
+
+  defp topic_dom(skill_id, topic) do
+    "#{skill_id}-#{String.replace(topic.key, "/", "-")}"
   end
 
   defp weeks_left(path, progress) do
@@ -416,14 +487,10 @@ defmodule PathfinderWeb.PlannerComponents do
     end
   end
 
-  defp remaining_hours(path, progress) do
-    path.steps
-    |> Enum.reject(&done?(progress, &1.skill_id))
-    |> Enum.map(& &1.hours)
-    |> Enum.sum()
-  end
+  defp remaining_hours(_path, progress), do: Progress.remaining_hours(progress)
 
   defp next_label(%{next: nil}), do: "nothing left on this path"
+  defp next_label(%{next_topic: %{index: index, name: name}}), do: "#{index} #{name}"
   defp next_label(%{next: step}), do: step.name
 
   defp done?(progress, skill_id), do: MapSet.member?(progress.done, skill_id)

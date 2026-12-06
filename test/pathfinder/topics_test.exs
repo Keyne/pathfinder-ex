@@ -1,0 +1,113 @@
+defmodule Pathfinder.TopicsTest do
+  use ExUnit.Case, async: true
+
+  alias Pathfinder.Graph
+  alias Pathfinder.Path
+  alias Pathfinder.Profile
+  alias Pathfinder.Suggestions
+  alias Pathfinder.Topics
+  alias Pathfinder.Topics.Node
+
+  test "every skill's subtopics sum to its hours" do
+    assert :ok = Topics.audit()
+
+    graph = Graph.default()
+
+    Enum.each(graph.hours, fn {id, hours} ->
+      nodes = Topics.tree(id)
+      assert length(nodes) in 3..6
+      assert Enum.sum(Enum.map(nodes, & &1.hours)) == hours
+      assert Enum.all?(nodes, &(&1.hours > 0 and &1.topics == []))
+    end)
+  end
+
+  test "path indexes follow position and renumber when a skill leaves" do
+    graph = Graph.default()
+    path = Path.build(target!(9), graph)
+    html = hd(path.steps)
+
+    assert html.index == "1"
+    assert html.name == "HTML"
+    assert hd(html.topics).index == "1.1"
+    assert hd(html.topics).name == "Document structure & semantic elements"
+    assert Enum.at(html.topics, 1).name == "Forms & inputs"
+    assert Enum.sum(Enum.map(html.topics, & &1.hours)) == html.hours
+
+    css = Enum.find(path.steps, &(&1.skill_id == 22))
+    assert css.index == "2"
+    assert hd(css.topics).index == "2.1"
+    assert hd(css.topics).name == "CSS selectors & cascade"
+
+    {:ok, skipped} = Suggestions.apply_skip(target!(9), Enum.map(path.steps, & &1.skill_id), 21)
+    again = Path.build(skipped, graph)
+    css = Enum.find(again.steps, &(&1.skill_id == 22))
+    assert css.index == "1"
+    assert hd(css.topics).index == "1.1"
+  end
+
+  test "scaled topic hours still sum to the adjusted skill" do
+    graph = Graph.default()
+    {:ok, beginner} = Profile.put_skill(target!(9), 7, 1, 0)
+    path = Path.build(beginner, graph)
+    js = Enum.find(path.steps, &(&1.skill_id == 7))
+
+    assert js.hours == 20
+    assert Enum.sum(Enum.map(js.topics, & &1.hours)) == 20
+  end
+
+  test "indexes and keys stay recursive at depth 3" do
+    nodes = [
+      %Node{
+        slug: "a",
+        name: "A",
+        hours: 4,
+        topics: [
+          %Node{
+            slug: "a1",
+            name: "A1",
+            hours: 3,
+            topics: [
+              %Node{slug: "a1a", name: "A1a", hours: 1, topics: []},
+              %Node{slug: "a1b", name: "A1b", hours: 2, topics: []}
+            ]
+          },
+          %Node{slug: "a2", name: "A2", hours: 1, topics: []}
+        ]
+      }
+    ]
+
+    keyed = with_keys(nodes, "")
+    [root] = Topics.index(keyed, "1")
+
+    assert root.index == "1.1"
+    assert hd(root.topics).index == "1.1.1"
+    assert Enum.at(root.topics, 1).index == "1.1.2"
+    assert Topics.leaf_keys(keyed) == ["a/a1/a1a", "a/a1/a1b", "a/a2"]
+
+    [scaled] = Topics.scale(keyed, 5)
+    assert scaled.hours == 5
+    assert Enum.sum(Enum.map(scaled.topics, & &1.hours)) == 5
+    assert Enum.sum(leaf_hours(scaled)) == 5
+  end
+
+  defp with_keys(nodes, prefix) do
+    Enum.map(nodes, fn node ->
+      key = if prefix == "", do: node.slug, else: prefix <> "/" <> node.slug
+      %{node | key: key, topics: with_keys(node.topics, key)}
+    end)
+  end
+
+  defp leaf_hours(%Node{topics: []}), do: []
+
+  defp leaf_hours(%Node{topics: topics}) do
+    Enum.flat_map(topics, fn
+      %Node{topics: []} = leaf -> [leaf.hours]
+      child -> leaf_hours(child)
+    end)
+  end
+
+  defp target!(id) do
+    {:ok, profile} = Profile.put_target(%Profile{}, id)
+    profile
+  end
+end

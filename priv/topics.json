@@ -1,0 +1,2236 @@
+{
+  "1": [
+    {
+      "slug": "language-syntax-and-types",
+      "name": "Language syntax and types",
+      "hours": 8,
+      "topics": []
+    },
+    {
+      "slug": "functions-arrays-and-objects",
+      "name": "Functions, arrays, and objects",
+      "hours": 8,
+      "topics": []
+    },
+    {
+      "slug": "forms-sessions-and-http",
+      "name": "Forms, sessions, and HTTP",
+      "hours": 7,
+      "topics": []
+    },
+    {
+      "slug": "composer-errors-and-testing",
+      "name": "Composer, errors, and testing",
+      "hours": 7,
+      "topics": []
+    }
+  ],
+  "4": [
+    {
+      "slug": "routing-and-controllers",
+      "name": "Routing and controllers",
+      "hours": 6,
+      "topics": []
+    },
+    {
+      "slug": "eloquent-models-and-queries",
+      "name": "Eloquent models and queries",
+      "hours": 6,
+      "topics": []
+    },
+    {
+      "slug": "blade-views-and-validation",
+      "name": "Blade views and validation",
+      "hours": 6,
+      "topics": []
+    },
+    {
+      "slug": "auth-queues-and-deployment",
+      "name": "Auth, queues, and deployment",
+      "hours": 6,
+      "topics": []
+    }
+  ],
+  "5": [
+    {
+      "slug": "schemas-types-and-indexes",
+      "name": "Schemas, types, and indexes",
+      "hours": 5,
+      "topics": []
+    },
+    {
+      "slug": "joins-grouping-and-subqueries",
+      "name": "Joins, grouping, and subqueries",
+      "hours": 5,
+      "topics": []
+    },
+    {
+      "slug": "transactions-and-stored-routines",
+      "name": "Transactions and stored routines",
+      "hours": 4,
+      "topics": []
+    }
+  ],
+  "7": [
+    {
+      "slug": "types-scope-and-functions",
+      "name": "Types, scope, and functions",
+      "hours": 8,
+      "topics": []
+    },
+    {
+      "slug": "objects-arrays-and-modules",
+      "name": "Objects, arrays, and modules",
+      "hours": 8,
+      "topics": []
+    },
+    {
+      "slug": "the-dom-and-browser-events",
+      "name": "The DOM and browser events",
+      "hours": 8,
+      "topics": []
+    },
+    {
+      "slug": "async-fetch-and-errors",
+      "name": "Async, fetch, and errors",
+      "hours": 8,
+      "topics": []
+    },
+    {
+      "slug": "tooling-tests-and-debugging",
+      "name": "Tooling, tests, and debugging",
+      "hours": 8,
+      "topics": []
+    }
+  ],
+  "9": [
+    {
+      "slug": "components-and-jsx",
+      "name": "Components and JSX",
+      "hours": 6,
+      "topics": []
+    },
+    {
+      "slug": "props-state-and-events",
+      "name": "Props, state, and events",
+      "hours": 6,
+      "topics": []
+    },
+    {
+      "slug": "hooks-and-effects",
+      "name": "Hooks and effects",
+      "hours": 6,
+      "topics": []
+    },
+    {
+      "slug": "lists-forms-and-composition",
+      "name": "Lists, forms, and composition",
+      "hours": 6,
+      "topics": []
+    },
+    {
+      "slug": "data-fetching-and-project-structure",
+      "name": "Data fetching and project structure",
+      "hours": 6,
+      "topics": []
+    }
+  ],
+  "10": [
+    {
+      "slug": "templates-and-reactivity",
+      "name": "Templates and reactivity",
+      "hours": 7,
+      "topics": []
+    },
+    {
+      "slug": "components-props-and-events",
+      "name": "Components, props, and events",
+      "hours": 7,
+      "topics": []
+    },
+    {
+      "slug": "computed-state-and-watchers",
+      "name": "Computed state and watchers",
+      "hours": 7,
+      "topics": []
+    },
+    {
+      "slug": "vue-router-and-component-design",
+      "name": "Vue Router and component design",
+      "hours": 7,
+      "topics": []
+    }
+  ],
+  "12": [
+    {
+      "slug": "documents-collections-and-indexes",
+      "name": "Documents, collections, and indexes",
+      "hours": 5,
+      "topics": []
+    },
+    {
+      "slug": "queries-aggregation-and-modeling",
+      "name": "Queries, aggregation, and modeling",
+      "hours": 5,
+      "topics": []
+    },
+    {
+      "slug": "replication-and-schema-design",
+      "name": "Replication and schema design",
+      "hours": 4,
+      "topics": []
+    }
+  ],
+  "13": [
+    {
+      "slug": "images-and-dockerfiles",
+      "name": "Images and Dockerfiles",
+      "hours": 4,
+      "topics": []
+    },
+    {
+      "slug": "containers-volumes-and-networks",
+      "name": "Containers, volumes, and networks",
+      "hours": 4,
+      "topics": []
+    },
+    {
+      "slug": "compose-and-image-publishing",
+      "name": "Compose and image publishing",
+      "hours": 4,
+      "topics": []
+    }
+  ],
+  "14": [
+    {
+      "slug": "schemas-constraints-and-indexes",
+      "name": "Schemas, constraints, and indexes",
+      "hours": 6,
+      "topics": []
+    },
+    {
+      "slug": "joins-windows-and-transactions",
+      "name": "Joins, windows, and transactions",
+      "hours": 5,
+      "topics": []
+    },
+    {
+      "slug": "roles-backups-and-query-plans",
+      "name": "Roles, backups, and query plans",
+      "hours": 5,
+      "topics": []
+    }
+  ],
+  "17": [
+    {
+      "slug": "account-iam-and-regions",
+      "name": "Account, IAM, and regions",
+      "hours": 8,
+      "topics": []
+    },
+    {
+      "slug": "compute-storage-and-networking",
+      "name": "Compute, storage, and networking",
+      "hours": 8,
+      "topics": []
+    },
+    {
+      "slug": "deployments-cost-and-observability",
+      "name": "Deployments, cost, and observability",
+      "hours": 8,
+      "topics": []
+    }
+  ],
+  "19": [
+    {
+      "slug": "keys-strings-and-expiration",
+      "name": "Keys, strings, and expiration",
+      "hours": 4,
+      "topics": []
+    },
+    {
+      "slug": "lists-hashes-and-sets",
+      "name": "Lists, hashes, and sets",
+      "hours": 3,
+      "topics": []
+    },
+    {
+      "slug": "persistence-replication-and-patterns",
+      "name": "Persistence, replication, and patterns",
+      "hours": 3,
+      "topics": []
+    }
+  ],
+  "21": [
+    {
+      "slug": "document-structure-and-semantic-elements",
+      "name": "Document structure & semantic elements",
+      "hours": 2,
+      "topics": []
+    },
+    {
+      "slug": "forms-and-inputs",
+      "name": "Forms & inputs",
+      "hours": 3,
+      "topics": []
+    },
+    {
+      "slug": "media-links-and-accessibility",
+      "name": "Media, links, and accessibility",
+      "hours": 3,
+      "topics": []
+    },
+    {
+      "slug": "tables-and-document-outline",
+      "name": "Tables and document outline",
+      "hours": 2,
+      "topics": []
+    }
+  ],
+  "22": [
+    {
+      "slug": "css-selectors-and-cascade",
+      "name": "CSS selectors & cascade",
+      "hours": 4,
+      "topics": []
+    },
+    {
+      "slug": "box-model-and-display",
+      "name": "Box model and display",
+      "hours": 4,
+      "topics": []
+    },
+    {
+      "slug": "flexbox-and-grid",
+      "name": "Flexbox and grid",
+      "hours": 4,
+      "topics": []
+    },
+    {
+      "slug": "responsive-layout-and-typography",
+      "name": "Responsive layout and typography",
+      "hours": 4,
+      "topics": []
+    }
+  ],
+  "23": [
+    {
+      "slug": "selectors-and-dom-traversal",
+      "name": "Selectors and DOM traversal",
+      "hours": 3,
+      "topics": []
+    },
+    {
+      "slug": "events-effects-and-animation",
+      "name": "Events, effects, and animation",
+      "hours": 3,
+      "topics": []
+    },
+    {
+      "slug": "ajax-and-plugin-patterns",
+      "name": "Ajax and plugin patterns",
+      "hours": 2,
+      "topics": []
+    }
+  ],
+  "24": [
+    {
+      "slug": "grid-containers-and-utilities",
+      "name": "Grid, containers, and utilities",
+      "hours": 3,
+      "topics": []
+    },
+    {
+      "slug": "components-forms-and-navbars",
+      "name": "Components, forms, and navbars",
+      "hours": 3,
+      "topics": []
+    },
+    {
+      "slug": "customization-and-responsive-layout",
+      "name": "Customization and responsive layout",
+      "hours": 2,
+      "topics": []
+    }
+  ],
+  "26": [
+    {
+      "slug": "types-interfaces-and-unions",
+      "name": "Types, interfaces, and unions",
+      "hours": 6,
+      "topics": []
+    },
+    {
+      "slug": "generics-narrowing-and-modules",
+      "name": "Generics, narrowing, and modules",
+      "hours": 6,
+      "topics": []
+    },
+    {
+      "slug": "configuring-the-compiler",
+      "name": "Configuring the compiler",
+      "hours": 6,
+      "topics": []
+    },
+    {
+      "slug": "typing-react-or-node-projects",
+      "name": "Typing React or Node projects",
+      "hours": 6,
+      "topics": []
+    }
+  ],
+  "33": [
+    {
+      "slug": "runtime-modules-and-npm",
+      "name": "Runtime, modules, and npm",
+      "hours": 6,
+      "topics": []
+    },
+    {
+      "slug": "http-servers-and-routing",
+      "name": "HTTP servers and routing",
+      "hours": 6,
+      "topics": []
+    },
+    {
+      "slug": "streams-files-and-processes",
+      "name": "Streams, files, and processes",
+      "hours": 6,
+      "topics": []
+    },
+    {
+      "slug": "errors-config-and-deployment",
+      "name": "Errors, config, and deployment",
+      "hours": 6,
+      "topics": []
+    }
+  ],
+  "41": [
+    {
+      "slug": "components-and-native-views",
+      "name": "Components and native views",
+      "hours": 8,
+      "topics": []
+    },
+    {
+      "slug": "navigation-and-device-apis",
+      "name": "Navigation and device APIs",
+      "hours": 8,
+      "topics": []
+    },
+    {
+      "slug": "lists-forms-and-styling",
+      "name": "Lists, forms, and styling",
+      "hours": 7,
+      "topics": []
+    },
+    {
+      "slug": "build-release-and-debugging",
+      "name": "Build, release, and debugging",
+      "hours": 7,
+      "topics": []
+    }
+  ],
+  "42": [
+    {
+      "slug": "widgets-and-layout",
+      "name": "Widgets and layout",
+      "hours": 7,
+      "topics": []
+    },
+    {
+      "slug": "state-navigation-and-themes",
+      "name": "State, navigation, and themes",
+      "hours": 7,
+      "topics": []
+    },
+    {
+      "slug": "platform-channels-and-plugins",
+      "name": "Platform channels and plugins",
+      "hours": 7,
+      "topics": []
+    },
+    {
+      "slug": "build-test-and-release",
+      "name": "Build, test, and release",
+      "hours": 7,
+      "topics": []
+    }
+  ],
+  "49": [
+    {
+      "slug": "routing-and-middleware",
+      "name": "Routing and middleware",
+      "hours": 6,
+      "topics": []
+    },
+    {
+      "slug": "requests-validation-and-errors",
+      "name": "Requests, validation, and errors",
+      "hours": 5,
+      "topics": []
+    },
+    {
+      "slug": "auth-patterns-and-app-structure",
+      "name": "Auth patterns and app structure",
+      "hours": 5,
+      "topics": []
+    }
+  ],
+  "52": [
+    {
+      "slug": "syntax-types-and-packages",
+      "name": "Syntax, types, and packages",
+      "hours": 9,
+      "topics": []
+    },
+    {
+      "slug": "structs-interfaces-and-errors",
+      "name": "Structs, interfaces, and errors",
+      "hours": 9,
+      "topics": []
+    },
+    {
+      "slug": "concurrency-with-goroutines",
+      "name": "Concurrency with goroutines",
+      "hours": 9,
+      "topics": []
+    },
+    {
+      "slug": "http-services-and-testing",
+      "name": "HTTP services and testing",
+      "hours": 9,
+      "topics": []
+    }
+  ],
+  "53": [
+    {
+      "slug": "themes-templates-and-the-loop",
+      "name": "Themes, templates, and the loop",
+      "hours": 6,
+      "topics": []
+    },
+    {
+      "slug": "plugins-hooks-and-custom-post-types",
+      "name": "Plugins, hooks, and custom post types",
+      "hours": 5,
+      "topics": []
+    },
+    {
+      "slug": "admin-security-and-performance",
+      "name": "Admin, security, and performance",
+      "hours": 5,
+      "topics": []
+    }
+  ],
+  "56": [
+    {
+      "slug": "syntax-types-and-collections",
+      "name": "Syntax, types, and collections",
+      "hours": 10,
+      "topics": []
+    },
+    {
+      "slug": "oop-exceptions-and-generics",
+      "name": "OOP, exceptions, and generics",
+      "hours": 10,
+      "topics": []
+    },
+    {
+      "slug": "the-jvm-builds-and-tests",
+      "name": "The JVM, builds, and tests",
+      "hours": 10,
+      "topics": []
+    },
+    {
+      "slug": "i-o-concurrency-and-libraries",
+      "name": "I/O, concurrency, and libraries",
+      "hours": 10,
+      "topics": []
+    }
+  ],
+  "57": [
+    {
+      "slug": "models-migrations-and-the-admin",
+      "name": "Models, migrations, and the admin",
+      "hours": 7,
+      "topics": []
+    },
+    {
+      "slug": "views-templates-and-forms",
+      "name": "Views, templates, and forms",
+      "hours": 7,
+      "topics": []
+    },
+    {
+      "slug": "auth-class-based-views-and-tests",
+      "name": "Auth, class-based views, and tests",
+      "hours": 7,
+      "topics": []
+    },
+    {
+      "slug": "settings-static-files-and-deployment",
+      "name": "Settings, static files, and deployment",
+      "hours": 7,
+      "topics": []
+    }
+  ],
+  "58": [
+    {
+      "slug": "app-factory-and-routing",
+      "name": "App factory and routing",
+      "hours": 6,
+      "topics": []
+    },
+    {
+      "slug": "templates-forms-and-sessions",
+      "name": "Templates, forms, and sessions",
+      "hours": 5,
+      "topics": []
+    },
+    {
+      "slug": "blueprints-config-and-testing",
+      "name": "Blueprints, config, and testing",
+      "hours": 5,
+      "topics": []
+    }
+  ],
+  "60": [
+    {
+      "slug": "scope-stakeholders-and-plans",
+      "name": "Scope, stakeholders, and plans",
+      "hours": 4,
+      "topics": []
+    },
+    {
+      "slug": "schedules-risks-and-status",
+      "name": "Schedules, risks, and status",
+      "hours": 3,
+      "topics": []
+    },
+    {
+      "slug": "delivery-retrospectives-and-handoff",
+      "name": "Delivery, retrospectives, and handoff",
+      "hours": 3,
+      "topics": []
+    }
+  ],
+  "68": [
+    {
+      "slug": "schemas-keys-and-indexes",
+      "name": "Schemas, keys, and indexes",
+      "hours": 6,
+      "topics": []
+    },
+    {
+      "slug": "t-sql-queries-and-procedures",
+      "name": "T-SQL queries and procedures",
+      "hours": 5,
+      "topics": []
+    },
+    {
+      "slug": "backups-security-and-tuning",
+      "name": "Backups, security, and tuning",
+      "hours": 5,
+      "topics": []
+    }
+  ],
+  "70": [
+    {
+      "slug": "schemas-types-and-resolvers",
+      "name": "Schemas, types, and resolvers",
+      "hours": 6,
+      "topics": []
+    },
+    {
+      "slug": "queries-mutations-and-errors",
+      "name": "Queries, mutations, and errors",
+      "hours": 5,
+      "topics": []
+    },
+    {
+      "slug": "clients-caching-and-schema-design",
+      "name": "Clients, caching, and schema design",
+      "hours": 5,
+      "topics": []
+    }
+  ],
+  "71": [
+    {
+      "slug": "service-boundaries-and-apis",
+      "name": "Service boundaries and APIs",
+      "hours": 7,
+      "topics": []
+    },
+    {
+      "slug": "data-ownership-and-communication",
+      "name": "Data ownership and communication",
+      "hours": 7,
+      "topics": []
+    },
+    {
+      "slug": "deployments-tracing-and-failure",
+      "name": "Deployments, tracing, and failure",
+      "hours": 6,
+      "topics": []
+    }
+  ],
+  "72": [
+    {
+      "slug": "jobs-agents-and-pipelines",
+      "name": "Jobs, agents, and pipelines",
+      "hours": 4,
+      "topics": []
+    },
+    {
+      "slug": "build-steps-and-artifacts",
+      "name": "Build steps and artifacts",
+      "hours": 4,
+      "topics": []
+    },
+    {
+      "slug": "credentials-promotion-and-failure-handling",
+      "name": "Credentials, promotion, and failure handling",
+      "hours": 4,
+      "topics": []
+    }
+  ],
+  "74": [
+    {
+      "slug": "collections-requests-and-environments",
+      "name": "Collections, requests, and environments",
+      "hours": 2,
+      "topics": []
+    },
+    {
+      "slug": "tests-scripts-and-assertions",
+      "name": "Tests, scripts, and assertions",
+      "hours": 2,
+      "topics": []
+    },
+    {
+      "slug": "mock-servers-and-shared-workspaces",
+      "name": "Mock servers and shared workspaces",
+      "hours": 2,
+      "topics": []
+    }
+  ],
+  "75": [
+    {
+      "slug": "syntax-types-and-functions",
+      "name": "Syntax, types, and functions",
+      "hours": 8,
+      "topics": []
+    },
+    {
+      "slug": "data-structures-and-modules",
+      "name": "Data structures and modules",
+      "hours": 8,
+      "topics": []
+    },
+    {
+      "slug": "files-exceptions-and-tests",
+      "name": "Files, exceptions, and tests",
+      "hours": 8,
+      "topics": []
+    },
+    {
+      "slug": "packaging-venv-and-tooling",
+      "name": "Packaging, venv, and tooling",
+      "hours": 8,
+      "topics": []
+    },
+    {
+      "slug": "objects-typing-and-idioms",
+      "name": "Objects, typing, and idioms",
+      "hours": 8,
+      "topics": []
+    }
+  ],
+  "78": [
+    {
+      "slug": "layout-type-and-color",
+      "name": "Layout, type, and color",
+      "hours": 4,
+      "topics": []
+    },
+    {
+      "slug": "hierarchy-components-and-states",
+      "name": "Hierarchy, components, and states",
+      "hours": 4,
+      "topics": []
+    },
+    {
+      "slug": "critique-handoff-and-accessibility",
+      "name": "Critique, handoff, and accessibility",
+      "hours": 4,
+      "topics": []
+    }
+  ],
+  "80": [
+    {
+      "slug": "spring-context-and-configuration",
+      "name": "Spring context and configuration",
+      "hours": 7,
+      "topics": []
+    },
+    {
+      "slug": "rest-controllers-and-validation",
+      "name": "REST controllers and validation",
+      "hours": 7,
+      "topics": []
+    },
+    {
+      "slug": "data-jpa-and-transactions",
+      "name": "Data JPA and transactions",
+      "hours": 7,
+      "topics": []
+    },
+    {
+      "slug": "security-tests-and-actuators",
+      "name": "Security, tests, and actuators",
+      "hours": 7,
+      "topics": []
+    }
+  ],
+  "88": [
+    {
+      "slug": "pods-deployments-and-services",
+      "name": "Pods, deployments, and services",
+      "hours": 8,
+      "topics": []
+    },
+    {
+      "slug": "config-secrets-and-storage",
+      "name": "Config, secrets, and storage",
+      "hours": 8,
+      "topics": []
+    },
+    {
+      "slug": "ingress-probes-and-debugging",
+      "name": "Ingress, probes, and debugging",
+      "hours": 7,
+      "topics": []
+    },
+    {
+      "slug": "helm-resources-and-rollouts",
+      "name": "Helm, resources, and rollouts",
+      "hours": 7,
+      "topics": []
+    }
+  ],
+  "90": [
+    {
+      "slug": "types-memory-and-references",
+      "name": "Types, memory, and references",
+      "hours": 8,
+      "topics": []
+    },
+    {
+      "slug": "classes-raii-and-the-stl",
+      "name": "Classes, RAII, and the STL",
+      "hours": 8,
+      "topics": []
+    },
+    {
+      "slug": "templates-and-error-handling",
+      "name": "Templates and error handling",
+      "hours": 8,
+      "topics": []
+    },
+    {
+      "slug": "build-systems-and-debugging",
+      "name": "Build systems and debugging",
+      "hours": 8,
+      "topics": []
+    },
+    {
+      "slug": "concurrency-and-performance",
+      "name": "Concurrency and performance",
+      "hours": 8,
+      "topics": []
+    }
+  ],
+  "91": [
+    {
+      "slug": "types-linq-and-collections",
+      "name": "Types, LINQ, and collections",
+      "hours": 10,
+      "topics": []
+    },
+    {
+      "slug": "classes-interfaces-and-async",
+      "name": "Classes, interfaces, and async",
+      "hours": 10,
+      "topics": []
+    },
+    {
+      "slug": "the-clr-nuget-and-testing",
+      "name": "The CLR, NuGet, and testing",
+      "hours": 10,
+      "topics": []
+    },
+    {
+      "slug": "asp-net-basics-and-tooling",
+      "name": "ASP.NET basics and tooling",
+      "hours": 10,
+      "topics": []
+    }
+  ],
+  "92": [
+    {
+      "slug": "select-filter-and-sort",
+      "name": "Select, filter, and sort",
+      "hours": 5,
+      "topics": []
+    },
+    {
+      "slug": "joins-grouping-and-subqueries",
+      "name": "Joins, grouping, and subqueries",
+      "hours": 5,
+      "topics": []
+    },
+    {
+      "slug": "indexes-constraints-and-transactions",
+      "name": "Indexes, constraints, and transactions",
+      "hours": 5,
+      "topics": []
+    },
+    {
+      "slug": "modeling-and-query-reading",
+      "name": "Modeling and query reading",
+      "hours": 5,
+      "topics": []
+    }
+  ],
+  "93": [
+    {
+      "slug": "schemas-sql-and-pl-sql",
+      "name": "Schemas, SQL, and PL/SQL",
+      "hours": 7,
+      "topics": []
+    },
+    {
+      "slug": "indexes-partitions-and-plans",
+      "name": "Indexes, partitions, and plans",
+      "hours": 7,
+      "topics": []
+    },
+    {
+      "slug": "users-backups-and-tuning",
+      "name": "Users, backups, and tuning",
+      "hours": 6,
+      "topics": []
+    }
+  ],
+  "95": [
+    {
+      "slug": "handlers-events-and-runtimes",
+      "name": "Handlers, events, and runtimes",
+      "hours": 6,
+      "topics": []
+    },
+    {
+      "slug": "iam-config-and-packaging",
+      "name": "IAM, config, and packaging",
+      "hours": 5,
+      "topics": []
+    },
+    {
+      "slug": "limits-logs-and-cold-starts",
+      "name": "Limits, logs, and cold starts",
+      "hours": 5,
+      "topics": []
+    }
+  ],
+  "96": [
+    {
+      "slug": "buckets-objects-and-keys",
+      "name": "Buckets, objects, and keys",
+      "hours": 3,
+      "topics": []
+    },
+    {
+      "slug": "permissions-encryption-and-lifecycle",
+      "name": "Permissions, encryption, and lifecycle",
+      "hours": 3,
+      "topics": []
+    },
+    {
+      "slug": "uploads-cdn-and-cost",
+      "name": "Uploads, CDN, and cost",
+      "hours": 2,
+      "topics": []
+    }
+  ],
+  "97": [
+    {
+      "slug": "shell-syntax-and-variables",
+      "name": "Shell syntax and variables",
+      "hours": 4,
+      "topics": []
+    },
+    {
+      "slug": "pipes-files-and-permissions",
+      "name": "Pipes, files, and permissions",
+      "hours": 4,
+      "topics": []
+    },
+    {
+      "slug": "scripts-exit-codes-and-cron",
+      "name": "Scripts, exit codes, and cron",
+      "hours": 4,
+      "topics": []
+    }
+  ],
+  "103": [
+    {
+      "slug": "subscriptions-iam-and-regions",
+      "name": "Subscriptions, IAM, and regions",
+      "hours": 8,
+      "topics": []
+    },
+    {
+      "slug": "compute-storage-and-networking",
+      "name": "Compute, storage, and networking",
+      "hours": 8,
+      "topics": []
+    },
+    {
+      "slug": "deployments-cost-and-monitoring",
+      "name": "Deployments, cost, and monitoring",
+      "hours": 8,
+      "topics": []
+    }
+  ],
+  "104": [
+    {
+      "slug": "c-on-the-clr-and-project-files",
+      "name": "C# on the CLR and project files",
+      "hours": 8,
+      "topics": []
+    },
+    {
+      "slug": "asp-net-request-pipeline",
+      "name": "ASP.NET request pipeline",
+      "hours": 8,
+      "topics": []
+    },
+    {
+      "slug": "libraries-config-and-publishing",
+      "name": "Libraries, config, and publishing",
+      "hours": 8,
+      "topics": []
+    }
+  ],
+  "110": [
+    {
+      "slug": "activities-layouts-and-resources",
+      "name": "Activities, layouts, and resources",
+      "hours": 7,
+      "topics": []
+    },
+    {
+      "slug": "recycler-views-and-navigation",
+      "name": "Recycler views and navigation",
+      "hours": 7,
+      "topics": []
+    },
+    {
+      "slug": "networking-storage-and-lifecycle",
+      "name": "Networking, storage, and lifecycle",
+      "hours": 7,
+      "topics": []
+    },
+    {
+      "slug": "gradle-tests-and-release-builds",
+      "name": "Gradle, tests, and release builds",
+      "hours": 7,
+      "topics": []
+    }
+  ],
+  "111": [
+    {
+      "slug": "swiftui-or-uikit-screens",
+      "name": "SwiftUI or UIKit screens",
+      "hours": 8,
+      "topics": []
+    },
+    {
+      "slug": "navigation-state-and-data",
+      "name": "Navigation, state, and data",
+      "hours": 8,
+      "topics": []
+    },
+    {
+      "slug": "networking-storage-and-permissions",
+      "name": "Networking, storage, and permissions",
+      "hours": 7,
+      "topics": []
+    },
+    {
+      "slug": "xcode-tests-and-app-store-builds",
+      "name": "Xcode, tests, and App Store builds",
+      "hours": 7,
+      "topics": []
+    }
+  ],
+  "113": [
+    {
+      "slug": "app-router-and-layouts",
+      "name": "App router and layouts",
+      "hours": 6,
+      "topics": []
+    },
+    {
+      "slug": "server-and-client-components",
+      "name": "Server and client components",
+      "hours": 6,
+      "topics": []
+    },
+    {
+      "slug": "data-fetching-and-route-handlers",
+      "name": "Data fetching and route handlers",
+      "hours": 6,
+      "topics": []
+    },
+    {
+      "slug": "styling-deployment-and-caching",
+      "name": "Styling, deployment, and caching",
+      "hours": 6,
+      "topics": []
+    }
+  ],
+  "118": [
+    {
+      "slug": "frames-auto-layout-and-type",
+      "name": "Frames, auto layout, and type",
+      "hours": 4,
+      "topics": []
+    },
+    {
+      "slug": "components-variants-and-prototypes",
+      "name": "Components, variants, and prototypes",
+      "hours": 4,
+      "topics": []
+    },
+    {
+      "slug": "handoff-inspect-and-libraries",
+      "name": "Handoff, inspect, and libraries",
+      "hours": 4,
+      "topics": []
+    }
+  ],
+  "124": [
+    {
+      "slug": "syntax-null-safety-and-collections",
+      "name": "Syntax, null safety, and collections",
+      "hours": 8,
+      "topics": []
+    },
+    {
+      "slug": "classes-coroutines-and-flows",
+      "name": "Classes, coroutines, and flows",
+      "hours": 8,
+      "topics": []
+    },
+    {
+      "slug": "android-ui-and-architecture",
+      "name": "Android UI and architecture",
+      "hours": 7,
+      "topics": []
+    },
+    {
+      "slug": "gradle-tests-and-interoperability",
+      "name": "Gradle, tests, and interoperability",
+      "hours": 7,
+      "topics": []
+    }
+  ],
+  "129": [
+    {
+      "slug": "utility-classes-and-spacing",
+      "name": "Utility classes and spacing",
+      "hours": 4,
+      "topics": []
+    },
+    {
+      "slug": "layout-color-and-typography",
+      "name": "Layout, color, and typography",
+      "hours": 4,
+      "topics": []
+    },
+    {
+      "slug": "responsive-variants-and-components",
+      "name": "Responsive variants and components",
+      "hours": 4,
+      "topics": []
+    }
+  ],
+  "130": [
+    {
+      "slug": "data-import-and-modeling",
+      "name": "Data import and modeling",
+      "hours": 6,
+      "topics": []
+    },
+    {
+      "slug": "visuals-filters-and-measures",
+      "name": "Visuals, filters, and measures",
+      "hours": 5,
+      "topics": []
+    },
+    {
+      "slug": "reports-refresh-and-sharing",
+      "name": "Reports, refresh, and sharing",
+      "hours": 5,
+      "topics": []
+    }
+  ],
+  "133": [
+    {
+      "slug": "projects-iam-and-regions",
+      "name": "Projects, IAM, and regions",
+      "hours": 8,
+      "topics": []
+    },
+    {
+      "slug": "compute-storage-and-networking",
+      "name": "Compute, storage, and networking",
+      "hours": 8,
+      "topics": []
+    },
+    {
+      "slug": "deployments-billing-and-logging",
+      "name": "Deployments, billing, and logging",
+      "hours": 8,
+      "topics": []
+    }
+  ],
+  "134": [
+    {
+      "slug": "data-sources-and-queries",
+      "name": "Data sources and queries",
+      "hours": 4,
+      "topics": []
+    },
+    {
+      "slug": "dashboards-panels-and-variables",
+      "name": "Dashboards, panels, and variables",
+      "hours": 4,
+      "topics": []
+    },
+    {
+      "slug": "alerts-and-dashboard-hygiene",
+      "name": "Alerts and dashboard hygiene",
+      "hours": 4,
+      "topics": []
+    }
+  ],
+  "139": [
+    {
+      "slug": "auth-firestore-and-rules",
+      "name": "Auth, Firestore, and rules",
+      "hours": 4,
+      "topics": []
+    },
+    {
+      "slug": "storage-functions-and-hosting",
+      "name": "Storage, functions, and hosting",
+      "hours": 4,
+      "topics": []
+    },
+    {
+      "slug": "client-sdks-and-security-rules",
+      "name": "Client SDKs and security rules",
+      "hours": 4,
+      "topics": []
+    }
+  ],
+  "150": [
+    {
+      "slug": "locators-and-browser-drivers",
+      "name": "Locators and browser drivers",
+      "hours": 6,
+      "topics": []
+    },
+    {
+      "slug": "waits-assertions-and-page-objects",
+      "name": "Waits, assertions, and page objects",
+      "hours": 5,
+      "topics": []
+    },
+    {
+      "slug": "suites-reports-and-ci-runs",
+      "name": "Suites, reports, and CI runs",
+      "hours": 5,
+      "topics": []
+    }
+  ],
+  "152": [
+    {
+      "slug": "providers-resources-and-state",
+      "name": "Providers, resources, and state",
+      "hours": 7,
+      "topics": []
+    },
+    {
+      "slug": "variables-modules-and-plans",
+      "name": "Variables, modules, and plans",
+      "hours": 7,
+      "topics": []
+    },
+    {
+      "slug": "workspaces-drift-and-reviews",
+      "name": "Workspaces, drift, and reviews",
+      "hours": 6,
+      "topics": []
+    }
+  ],
+  "156": [
+    {
+      "slug": "project-layout-and-middleware",
+      "name": "Project layout and middleware",
+      "hours": 5,
+      "topics": []
+    },
+    {
+      "slug": "dependency-injection-and-config",
+      "name": "Dependency injection and config",
+      "hours": 5,
+      "topics": []
+    },
+    {
+      "slug": "ef-core-and-minimal-apis",
+      "name": "EF Core and minimal APIs",
+      "hours": 5,
+      "topics": []
+    },
+    {
+      "slug": "publishing-tests-and-hosting",
+      "name": "Publishing, tests, and hosting",
+      "hours": 5,
+      "topics": []
+    }
+  ],
+  "163": [
+    {
+      "slug": "modules-controllers-and-providers",
+      "name": "Modules, controllers, and providers",
+      "hours": 6,
+      "topics": []
+    },
+    {
+      "slug": "pipes-guards-and-validation",
+      "name": "Pipes, guards, and validation",
+      "hours": 6,
+      "topics": []
+    },
+    {
+      "slug": "typeorm-or-prisma-integration",
+      "name": "TypeORM or Prisma integration",
+      "hours": 6,
+      "topics": []
+    },
+    {
+      "slug": "config-tests-and-structure",
+      "name": "Config, tests, and structure",
+      "hours": 6,
+      "topics": []
+    }
+  ],
+  "167": [
+    {
+      "slug": "arrays-dtypes-and-indexing",
+      "name": "Arrays, dtypes, and indexing",
+      "hours": 6,
+      "topics": []
+    },
+    {
+      "slug": "broadcasting-and-vectorized-math",
+      "name": "Broadcasting and vectorized math",
+      "hours": 5,
+      "topics": []
+    },
+    {
+      "slug": "linear-algebra-and-files",
+      "name": "Linear algebra and files",
+      "hours": 5,
+      "topics": []
+    }
+  ],
+  "173": [
+    {
+      "slug": "series-frames-and-indexing",
+      "name": "Series, frames, and indexing",
+      "hours": 6,
+      "topics": []
+    },
+    {
+      "slug": "cleaning-grouping-and-joins",
+      "name": "Cleaning, grouping, and joins",
+      "hours": 5,
+      "topics": []
+    },
+    {
+      "slug": "time-series-and-plotting-handoff",
+      "name": "Time series and plotting handoff",
+      "hours": 5,
+      "topics": []
+    }
+  ],
+  "177": [
+    {
+      "slug": "delivery-flow-and-environments",
+      "name": "Delivery flow and environments",
+      "hours": 6,
+      "topics": []
+    },
+    {
+      "slug": "ci-artifacts-and-rollbacks",
+      "name": "CI, artifacts, and rollbacks",
+      "hours": 5,
+      "topics": []
+    },
+    {
+      "slug": "ownership-incidents-and-toil",
+      "name": "Ownership, incidents, and toil",
+      "hours": 5,
+      "topics": []
+    }
+  ],
+  "179": [
+    {
+      "slug": "ingestion-and-batch-vs-stream",
+      "name": "Ingestion and batch vs stream",
+      "hours": 8,
+      "topics": []
+    },
+    {
+      "slug": "warehouses-models-and-quality",
+      "name": "Warehouses, models, and quality",
+      "hours": 8,
+      "topics": []
+    },
+    {
+      "slug": "orchestration-and-backfills",
+      "name": "Orchestration and backfills",
+      "hours": 7,
+      "topics": []
+    },
+    {
+      "slug": "storage-formats-and-access",
+      "name": "Storage formats and access",
+      "hours": 7,
+      "topics": []
+    }
+  ],
+  "181": [
+    {
+      "slug": "components-templates-and-bindings",
+      "name": "Components, templates, and bindings",
+      "hours": 8,
+      "topics": []
+    },
+    {
+      "slug": "services-di-and-rxjs",
+      "name": "Services, DI, and RxJS",
+      "hours": 8,
+      "topics": []
+    },
+    {
+      "slug": "routing-forms-and-http",
+      "name": "Routing, forms, and HTTP",
+      "hours": 8,
+      "topics": []
+    },
+    {
+      "slug": "modules-tests-and-structure",
+      "name": "Modules, tests, and structure",
+      "hours": 8,
+      "topics": []
+    }
+  ],
+  "186": [
+    {
+      "slug": "language-basics-and-null-safety",
+      "name": "Language basics and null safety",
+      "hours": 6,
+      "topics": []
+    },
+    {
+      "slug": "async-isolates-and-packages",
+      "name": "Async, isolates, and packages",
+      "hours": 6,
+      "topics": []
+    },
+    {
+      "slug": "flutter-widgets-from-dart",
+      "name": "Flutter widgets from Dart",
+      "hours": 6,
+      "topics": []
+    },
+    {
+      "slug": "testing-and-package-layout",
+      "name": "Testing and package layout",
+      "hours": 6,
+      "topics": []
+    }
+  ],
+  "204": [
+    {
+      "slug": "files-users-and-permissions",
+      "name": "Files, users, and permissions",
+      "hours": 4,
+      "topics": []
+    },
+    {
+      "slug": "processes-systemd-and-logs",
+      "name": "Processes, systemd, and logs",
+      "hours": 4,
+      "topics": []
+    },
+    {
+      "slug": "networking-packages-and-shells",
+      "name": "Networking, packages, and shells",
+      "hours": 4,
+      "topics": []
+    },
+    {
+      "slug": "ssh-and-a-small-server",
+      "name": "SSH and a small server",
+      "hours": 4,
+      "topics": []
+    }
+  ],
+  "221": [
+    {
+      "slug": "resources-status-codes-and-verbs",
+      "name": "Resources, status codes, and verbs",
+      "hours": 4,
+      "topics": []
+    },
+    {
+      "slug": "request-and-response-design",
+      "name": "Request and response design",
+      "hours": 4,
+      "topics": []
+    },
+    {
+      "slug": "errors-versioning-and-docs",
+      "name": "Errors, versioning, and docs",
+      "hours": 4,
+      "topics": []
+    }
+  ],
+  "225": [
+    {
+      "slug": "issues-boards-and-workflows",
+      "name": "Issues, boards, and workflows",
+      "hours": 2,
+      "topics": []
+    },
+    {
+      "slug": "search-dashboards-and-reports",
+      "name": "Search, dashboards, and reports",
+      "hours": 2,
+      "topics": []
+    },
+    {
+      "slug": "project-setup-and-hygiene",
+      "name": "Project setup and hygiene",
+      "hours": 2,
+      "topics": []
+    }
+  ],
+  "231": [
+    {
+      "slug": "iterations-backlog-and-increments",
+      "name": "Iterations, backlog, and increments",
+      "hours": 3,
+      "topics": []
+    },
+    {
+      "slug": "planning-review-and-retro",
+      "name": "Planning, review, and retro",
+      "hours": 3,
+      "topics": []
+    },
+    {
+      "slug": "working-agreements-and-metrics",
+      "name": "Working agreements and metrics",
+      "hours": 2,
+      "topics": []
+    }
+  ],
+  "232": [
+    {
+      "slug": "roles-events-and-artifacts",
+      "name": "Roles, events, and artifacts",
+      "hours": 3,
+      "topics": []
+    },
+    {
+      "slug": "sprint-planning-and-the-backlog",
+      "name": "Sprint planning and the backlog",
+      "hours": 3,
+      "topics": []
+    },
+    {
+      "slug": "review-retro-and-impediments",
+      "name": "Review, retro, and impediments",
+      "hours": 2,
+      "topics": []
+    }
+  ],
+  "233": [
+    {
+      "slug": "commits-diffs-and-history",
+      "name": "Commits, diffs, and history",
+      "hours": 3,
+      "topics": []
+    },
+    {
+      "slug": "branches-merge-and-rebase",
+      "name": "Branches, merge, and rebase",
+      "hours": 3,
+      "topics": []
+    },
+    {
+      "slug": "remotes-pull-requests-and-recovery",
+      "name": "Remotes, pull requests, and recovery",
+      "hours": 2,
+      "topics": []
+    }
+  ],
+  "238": [
+    {
+      "slug": "exchanges-queues-and-bindings",
+      "name": "Exchanges, queues, and bindings",
+      "hours": 4,
+      "topics": []
+    },
+    {
+      "slug": "publishers-consumers-and-ack",
+      "name": "Publishers, consumers, and ack",
+      "hours": 4,
+      "topics": []
+    },
+    {
+      "slug": "durability-retries-and-ops",
+      "name": "Durability, retries, and ops",
+      "hours": 4,
+      "topics": []
+    }
+  ],
+  "256": [
+    {
+      "slug": "objects-arrays-and-types",
+      "name": "Objects, arrays, and types",
+      "hours": 2,
+      "topics": []
+    },
+    {
+      "slug": "parsing-encoding-and-files",
+      "name": "Parsing, encoding, and files",
+      "hours": 1,
+      "topics": []
+    },
+    {
+      "slug": "schemas-and-common-pitfalls",
+      "name": "Schemas and common pitfalls",
+      "hours": 1,
+      "topics": []
+    }
+  ],
+  "277": [
+    {
+      "slug": "file-database-and-sql-dialect",
+      "name": "File database and SQL dialect",
+      "hours": 3,
+      "topics": []
+    },
+    {
+      "slug": "indexes-transactions-and-types",
+      "name": "Indexes, transactions, and types",
+      "hours": 3,
+      "topics": []
+    },
+    {
+      "slug": "embedding-backups-and-limits",
+      "name": "Embedding, backups, and limits",
+      "hours": 2,
+      "topics": []
+    }
+  ],
+  "315": [
+    {
+      "slug": "questions-metrics-and-datasets",
+      "name": "Questions, metrics, and datasets",
+      "hours": 5,
+      "topics": []
+    },
+    {
+      "slug": "cleaning-joins-and-summaries",
+      "name": "Cleaning, joins, and summaries",
+      "hours": 5,
+      "topics": []
+    },
+    {
+      "slug": "charts-caveats-and-a-readout",
+      "name": "Charts, caveats, and a readout",
+      "hours": 5,
+      "topics": []
+    },
+    {
+      "slug": "reproducible-notebooks-or-sql",
+      "name": "Reproducible notebooks or SQL",
+      "hours": 5,
+      "topics": []
+    }
+  ],
+  "377": [
+    {
+      "slug": "resources-and-http-methods",
+      "name": "Resources and HTTP methods",
+      "hours": 4,
+      "topics": []
+    },
+    {
+      "slug": "status-codes-pagination-and-errors",
+      "name": "Status codes, pagination, and errors",
+      "hours": 4,
+      "topics": []
+    },
+    {
+      "slug": "auth-versioning-and-examples",
+      "name": "Auth, versioning, and examples",
+      "hours": 4,
+      "topics": []
+    }
+  ],
+  "378": [
+    {
+      "slug": "specs-selectors-and-commands",
+      "name": "Specs, selectors, and commands",
+      "hours": 6,
+      "topics": []
+    },
+    {
+      "slug": "network-stubs-and-fixtures",
+      "name": "Network stubs and fixtures",
+      "hours": 5,
+      "topics": []
+    },
+    {
+      "slug": "ci-runs-and-flake-control",
+      "name": "CI runs and flake control",
+      "hours": 5,
+      "topics": []
+    }
+  ],
+  "385": [
+    {
+      "slug": "data-features-and-splits",
+      "name": "Data, features, and splits",
+      "hours": 8,
+      "topics": []
+    },
+    {
+      "slug": "training-loss-and-evaluation",
+      "name": "Training, loss, and evaluation",
+      "hours": 8,
+      "topics": []
+    },
+    {
+      "slug": "overfitting-baselines-and-error-analysis",
+      "name": "Overfitting, baselines, and error analysis",
+      "hours": 8,
+      "topics": []
+    },
+    {
+      "slug": "a-small-model-end-to-end",
+      "name": "A small model end to end",
+      "hours": 8,
+      "topics": []
+    },
+    {
+      "slug": "reporting-results-honestly",
+      "name": "Reporting results honestly",
+      "hours": 8,
+      "topics": []
+    }
+  ],
+  "386": [
+    {
+      "slug": "test-design-and-oracles",
+      "name": "Test design and oracles",
+      "hours": 4,
+      "topics": []
+    },
+    {
+      "slug": "bugs-severity-and-repro-steps",
+      "name": "Bugs, severity, and repro steps",
+      "hours": 4,
+      "topics": []
+    },
+    {
+      "slug": "regression-scope-and-sign-off",
+      "name": "Regression scope and sign-off",
+      "hours": 4,
+      "topics": []
+    }
+  ],
+  "388": [
+    {
+      "slug": "constraints-navigation-and-touch",
+      "name": "Constraints, navigation, and touch",
+      "hours": 3,
+      "topics": []
+    },
+    {
+      "slug": "offline-permissions-and-performance",
+      "name": "Offline, permissions, and performance",
+      "hours": 3,
+      "topics": []
+    },
+    {
+      "slug": "release-checks-for-small-screens",
+      "name": "Release checks for small screens",
+      "hours": 2,
+      "topics": []
+    }
+  ],
+  "414": [
+    {
+      "slug": "what-to-automate-and-what-not-to",
+      "name": "What to automate and what not to",
+      "hours": 6,
+      "topics": []
+    },
+    {
+      "slug": "stable-selectors-and-waits",
+      "name": "Stable selectors and waits",
+      "hours": 5,
+      "topics": []
+    },
+    {
+      "slug": "suites-data-and-ci-gates",
+      "name": "Suites, data, and CI gates",
+      "hours": 5,
+      "topics": []
+    }
+  ],
+  "430": [
+    {
+      "slug": "path-operations-and-dependency-injection",
+      "name": "Path operations and dependency injection",
+      "hours": 6,
+      "topics": []
+    },
+    {
+      "slug": "pydantic-models-and-validation",
+      "name": "Pydantic models and validation",
+      "hours": 5,
+      "topics": []
+    },
+    {
+      "slug": "auth-errors-and-tests",
+      "name": "Auth, errors, and tests",
+      "hours": 5,
+      "topics": []
+    }
+  ],
+  "452": [
+    {
+      "slug": "test-cases-matchers-and-mocks",
+      "name": "Test cases, matchers, and mocks",
+      "hours": 4,
+      "topics": []
+    },
+    {
+      "slug": "setup-coverage-and-snapshots",
+      "name": "Setup, coverage, and snapshots",
+      "hours": 4,
+      "topics": []
+    },
+    {
+      "slug": "watch-mode-and-ci-config",
+      "name": "Watch mode and CI config",
+      "hours": 4,
+      "topics": []
+    }
+  ],
+  "454": [
+    {
+      "slug": "data-connections-and-extracts",
+      "name": "Data connections and extracts",
+      "hours": 6,
+      "topics": []
+    },
+    {
+      "slug": "worksheets-marks-and-filters",
+      "name": "Worksheets, marks, and filters",
+      "hours": 5,
+      "topics": []
+    },
+    {
+      "slug": "dashboards-stories-and-publishing",
+      "name": "Dashboards, stories, and publishing",
+      "hours": 5,
+      "topics": []
+    }
+  ],
+  "505": [
+    {
+      "slug": "document-key-value-and-column-stores",
+      "name": "Document, key-value, and column stores",
+      "hours": 4,
+      "topics": []
+    },
+    {
+      "slug": "modeling-without-joins",
+      "name": "Modeling without joins",
+      "hours": 3,
+      "topics": []
+    },
+    {
+      "slug": "when-a-relational-database-fits-better",
+      "name": "When a relational database fits better",
+      "hours": 3,
+      "topics": []
+    }
+  ],
+  "521": [
+    {
+      "slug": "locators-assertions-and-fixtures",
+      "name": "Locators, assertions, and fixtures",
+      "hours": 6,
+      "topics": []
+    },
+    {
+      "slug": "traces-screenshots-and-isolation",
+      "name": "Traces, screenshots, and isolation",
+      "hours": 5,
+      "topics": []
+    },
+    {
+      "slug": "projects-parallelism-and-ci",
+      "name": "Projects, parallelism, and CI",
+      "hours": 5,
+      "topics": []
+    }
+  ],
+  "558": [
+    {
+      "slug": "chat-completions-and-messages",
+      "name": "Chat completions and messages",
+      "hours": 4,
+      "topics": []
+    },
+    {
+      "slug": "tokens-tools-and-structured-output",
+      "name": "Tokens, tools, and structured output",
+      "hours": 4,
+      "topics": []
+    },
+    {
+      "slug": "errors-cost-and-a-thin-client",
+      "name": "Errors, cost, and a thin client",
+      "hours": 4,
+      "topics": []
+    }
+  ],
+  "559": [
+    {
+      "slug": "instructions-examples-and-format",
+      "name": "Instructions, examples, and format",
+      "hours": 3,
+      "topics": []
+    },
+    {
+      "slug": "iteration-and-failure-cases",
+      "name": "Iteration and failure cases",
+      "hours": 3,
+      "topics": []
+    },
+    {
+      "slug": "evaluation-of-a-prompt-change",
+      "name": "Evaluation of a prompt change",
+      "hours": 2,
+      "topics": []
+    }
+  ],
+  "612": [
+    {
+      "slug": "models-prompts-and-output-parsers",
+      "name": "Models, prompts, and output parsers",
+      "hours": 5,
+      "topics": []
+    },
+    {
+      "slug": "tools-retrieval-and-memory",
+      "name": "Tools, retrieval, and memory",
+      "hours": 5,
+      "topics": []
+    },
+    {
+      "slug": "chains-agents-and-tracing",
+      "name": "Chains, agents, and tracing",
+      "hours": 5,
+      "topics": []
+    },
+    {
+      "slug": "limits-and-a-small-app",
+      "name": "Limits and a small app",
+      "hours": 5,
+      "topics": []
+    }
+  ],
+  "743": [
+    {
+      "slug": "documents-sheets-and-sharing",
+      "name": "Documents, sheets, and sharing",
+      "hours": 3,
+      "topics": []
+    },
+    {
+      "slug": "mail-calendar-and-teams-basics",
+      "name": "Mail, calendar, and Teams basics",
+      "hours": 3,
+      "topics": []
+    },
+    {
+      "slug": "permissions-and-everyday-admin",
+      "name": "Permissions and everyday admin",
+      "hours": 2,
+      "topics": []
+    }
+  ],
+  "749": [
+    {
+      "slug": "dataverse-and-connectors",
+      "name": "Dataverse and connectors",
+      "hours": 4,
+      "topics": []
+    },
+    {
+      "slug": "canvas-or-model-driven-apps",
+      "name": "Canvas or model-driven apps",
+      "hours": 4,
+      "topics": []
+    },
+    {
+      "slug": "flows-and-environment-hygiene",
+      "name": "Flows and environment hygiene",
+      "hours": 4,
+      "topics": []
+    }
+  ],
+  "1159": [
+    {
+      "slug": "dev-server-and-es-modules",
+      "name": "Dev server and ES modules",
+      "hours": 3,
+      "topics": []
+    },
+    {
+      "slug": "config-plugins-and-assets",
+      "name": "Config, plugins, and assets",
+      "hours": 3,
+      "topics": []
+    },
+    {
+      "slug": "build-output-and-preview",
+      "name": "Build output and preview",
+      "hours": 2,
+      "topics": []
+    }
+  ],
+  "1183": [
+    {
+      "slug": "workflow-files-and-events",
+      "name": "Workflow files and events",
+      "hours": 4,
+      "topics": []
+    },
+    {
+      "slug": "jobs-steps-and-artifacts",
+      "name": "Jobs, steps, and artifacts",
+      "hours": 4,
+      "topics": []
+    },
+    {
+      "slug": "secrets-caches-and-branch-rules",
+      "name": "Secrets, caches, and branch rules",
+      "hours": 4,
+      "topics": []
+    }
+  ],
+  "1203": [
+    {
+      "slug": "claims-signing-and-expiry",
+      "name": "Claims, signing, and expiry",
+      "hours": 3,
+      "topics": []
+    },
+    {
+      "slug": "verification-and-key-storage",
+      "name": "Verification and key storage",
+      "hours": 3,
+      "topics": []
+    },
+    {
+      "slug": "where-not-to-put-a-token",
+      "name": "Where not to put a token",
+      "hours": 2,
+      "topics": []
+    }
+  ],
+  "1226": [
+    {
+      "slug": "inline-suggestions-and-chat",
+      "name": "Inline suggestions and chat",
+      "hours": 2,
+      "topics": []
+    },
+    {
+      "slug": "context-edits-and-reviews",
+      "name": "Context, edits, and reviews",
+      "hours": 2,
+      "topics": []
+    },
+    {
+      "slug": "limits-and-checking-the-output",
+      "name": "Limits and checking the output",
+      "hours": 2,
+      "topics": []
+    }
+  ],
+  "1285": [
+    {
+      "slug": "repos-commits-and-branches",
+      "name": "Repos, commits, and branches",
+      "hours": 4,
+      "topics": []
+    },
+    {
+      "slug": "merge-requests-and-reviews",
+      "name": "Merge requests and reviews",
+      "hours": 3,
+      "topics": []
+    },
+    {
+      "slug": "ci-config-and-project-permissions",
+      "name": "CI config and project permissions",
+      "hours": 3,
+      "topics": []
+    }
+  ],
+  "1319": [
+    {
+      "slug": "chunking-embeddings-and-indexes",
+      "name": "Chunking, embeddings, and indexes",
+      "hours": 6,
+      "topics": []
+    },
+    {
+      "slug": "retrieval-prompts-and-citations",
+      "name": "Retrieval, prompts, and citations",
+      "hours": 5,
+      "topics": []
+    },
+    {
+      "slug": "evaluation-freshness-and-failure",
+      "name": "Evaluation, freshness, and failure",
+      "hours": 5,
+      "topics": []
+    }
+  ],
+  "1336": [
+    {
+      "slug": "model-kinds-and-what-they-return",
+      "name": "Model kinds and what they return",
+      "hours": 4,
+      "topics": []
+    },
+    {
+      "slug": "data-evaluation-and-limits",
+      "name": "Data, evaluation, and limits",
+      "hours": 4,
+      "topics": []
+    },
+    {
+      "slug": "a-small-feature-with-a-fallback",
+      "name": "A small feature with a fallback",
+      "hours": 4,
+      "topics": []
+    }
+  ],
+  "1491": [
+    {
+      "slug": "repos-boards-and-pipelines",
+      "name": "Repos, boards, and pipelines",
+      "hours": 6,
+      "topics": []
+    },
+    {
+      "slug": "build-and-release-stages",
+      "name": "Build and release stages",
+      "hours": 5,
+      "topics": []
+    },
+    {
+      "slug": "permissions-artifacts-and-gates",
+      "name": "Permissions, artifacts, and gates",
+      "hours": 5,
+      "topics": []
+    }
+  ],
+  "1574": [
+    {
+      "slug": "evaluation-sets-and-baselines",
+      "name": "Evaluation sets and baselines",
+      "hours": 6,
+      "topics": []
+    },
+    {
+      "slug": "retrieval-tools-and-tracing",
+      "name": "Retrieval, tools, and tracing",
+      "hours": 6,
+      "topics": []
+    },
+    {
+      "slug": "cost-latency-and-failure-modes",
+      "name": "Cost, latency, and failure modes",
+      "hours": 6,
+      "topics": []
+    },
+    {
+      "slug": "shipping-a-feature-with-a-fallback",
+      "name": "Shipping a feature with a fallback",
+      "hours": 6,
+      "topics": []
+    }
+  ],
+  "1628": [
+    {
+      "slug": "project-context-and-instructions",
+      "name": "Project context and instructions",
+      "hours": 3,
+      "topics": []
+    },
+    {
+      "slug": "edits-commands-and-review",
+      "name": "Edits, commands, and review",
+      "hours": 3,
+      "topics": []
+    },
+    {
+      "slug": "limits-and-checking-the-diff",
+      "name": "Limits and checking the diff",
+      "hours": 2,
+      "topics": []
+    }
+  ]
+}
