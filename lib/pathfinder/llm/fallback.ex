@@ -55,6 +55,11 @@ defmodule Pathfinder.LLM.Fallback do
     {:ok, %{"steps" => steps}}
   end
 
+  def complete(%{purpose: :deepen} = request, _opts) do
+    name = request[:node_name] || "this step"
+    {:ok, %{"detail" => deepen_detail(name), "children" => deepen_children(name)}}
+  end
+
   def complete(%{purpose: :suggest} = request, _opts) do
     ids = request[:skill_ids] || []
 
@@ -67,6 +72,24 @@ defmodule Pathfinder.LLM.Fallback do
   end
 
   def complete(_request, _opts), do: {:error, :unsupported_purpose}
+
+  defp deepen_detail(name) do
+    "Couldn't go deeper with a model, so this is a template for #{name}: terms, one example, and a pitfall. It is not a Grok answer."
+  end
+
+  defp deepen_children(name) do
+    [
+      %{"name" => "#{name}: terms", "summary" => "Name the words people use for #{name}."},
+      %{
+        "name" => "#{name}: example",
+        "summary" => "Walk one small example of #{name} from start to finish."
+      },
+      %{
+        "name" => "#{name}: pitfalls",
+        "summary" => "Notice the usual mistake when learning #{name}."
+      }
+    ]
+  end
 
   defp skip_ids([]), do: []
   defp skip_ids([first | _rest]), do: [first]

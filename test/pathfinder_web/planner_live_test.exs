@@ -118,16 +118,13 @@ defmodule PathfinderWeb.PlannerLiveTest do
     assert html =~ "PF-1"
     assert html =~ "PF-1.1"
     assert html =~ "Document structure &amp; semantic elements"
-    assert html =~ "CSS selectors &amp; cascade"
-    assert has_element?(view, "details#step-21[open]")
-    refute has_element?(view, "details#step-22[open]")
+    assert html =~ ">CSS<"
+    assert has_element?(view, "#toggle-21[aria-expanded='true']")
+    refute has_element?(view, "#toggle-22[aria-expanded='true']")
+    assert has_element?(view, "#wbs-22[data-preds='1.4'][data-start='W2']")
+    assert html =~ "Overview"
+    assert html =~ "Concepts"
     assert has_element?(view, "#wbs-21[data-start='W1'][data-finish='W1']")
-
-    assert has_element?(
-             view,
-             "#wbs-22-css-selectors-and-cascade[data-preds='1.4'][data-start='W2']"
-           )
-
     assert has_element?(view, "#mark-topic-21-document-structure-and-semantic-elements.is-next")
     assert has_element?(view, "#mark-done-22.is-todo")
     refute html =~ "btn btn-primary btn-xs\">\n                  Mark done"
@@ -144,10 +141,64 @@ defmodule PathfinderWeb.PlannerLiveTest do
     html = render(view)
     assert html =~ "Up next: 2.1 CSS selectors &amp; cascade"
     assert html =~ "46 hours left"
-    assert has_element?(view, "details#step-22[open]")
-    refute has_element?(view, "details#step-21[open]")
+    assert has_element?(view, "#toggle-22[aria-expanded='true']")
+    refute has_element?(view, "#toggle-21[aria-expanded='true']")
     assert has_element?(view, "#unmark-21.is-done")
     assert has_element?(view, "#mark-topic-22-css-selectors-and-cascade.is-next")
+  end
+
+  test "expanding a subtopic shows level 3, and go deeper uses a stub", %{conn: conn} do
+    Application.put_env(:pathfinder, :llm_opts,
+      providers: [{:grok, Pathfinder.LLM.Scripted}],
+      provider_opts: %{
+        grok: [
+          respond: fn ->
+            {:ok,
+             %{
+               "detail" =>
+                 "Headings nest without skips. Example: h1 then h2. Pitfall: picking a level for its size.",
+               "children" => [
+                 %{"name" => "Heading order", "summary" => "Use one h1 and do not skip levels."},
+                 %{
+                   "name" => "Sectioning",
+                   "summary" => "section groups a heading and its content."
+                 },
+                 %{
+                   "name" => "Outline tools",
+                   "summary" => "Check the outline in browser devtools."
+                 }
+               ]
+             }}
+          end
+        ]
+      }
+    )
+
+    on_exit(fn -> Application.delete_env(:pathfinder, :llm_opts) end)
+
+    {:ok, view, _html} = live(conn, ~p"/")
+    view |> element("#load-demo") |> render_click()
+    view |> element("#toggle-21-document-structure-and-semantic-elements") |> render_click()
+    html = render(view)
+
+    assert html =~ "PF-1.1.1"
+    assert html =~ "Document skeleton"
+    assert html =~ "Doctype, html, head, and body"
+    assert html =~ "Details"
+    assert has_element?(view, "#wbs-focus")
+
+    view
+    |> element("#toggle-21-document-structure-and-semantic-elements-document-skeleton")
+    |> render_click()
+
+    view
+    |> element("#go-deeper-21-document-structure-and-semantic-elements-document-skeleton")
+    |> render_click()
+
+    html = render_async(view)
+    assert html =~ "Answered by Grok"
+    assert html =~ "Heading order"
+    assert html =~ "PF-1.1.1.1"
   end
 
   test "a target skill can be added without the agent", %{conn: conn} do

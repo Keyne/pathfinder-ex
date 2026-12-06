@@ -55,17 +55,10 @@ defmodule Pathfinder.ScheduleTest do
 
     sheet = Schedule.build(path, graph)
     html = hd(sheet.rows)
-    group = hd(html.children)
-    assert group.summary?
-    assert group.wbs == "1.1"
-
-    assert Enum.map(group.children, &{&1.wbs, &1.predecessors}) == [
-             {"1.1.1", []},
-             {"1.1.2", ["1.1.1"]}
-           ]
-
-    assert group.start_hour == 0
-    assert group.finish_hour == 4
+    assert Enum.map(html.children, & &1.wbs) == ["1.1", "1.2"]
+    refute hd(html.children).summary?
+    assert hd(html.children).predecessors == []
+    assert Enum.at(html.children, 1).predecessors == ["1.1"]
 
     css = Enum.at(sheet.rows, 1)
     assert hd(css.children).predecessors == ["1.2"]

@@ -40,6 +40,23 @@ defmodule Pathfinder.LLM.Prompt do
     """
   end
 
+  @spec deepen(map()) :: String.t()
+  def deepen(node) do
+    """
+    Write the next, more detailed level of one learning step.
+    The parent is already outlined. Go narrower: concepts, one example, and a pitfall.
+    Reply with JSON only:
+    {"detail": "a short paragraph about the parent", "children": [{"name": "short name", "summary": "one sentence"}]}
+    Return 3 to 5 children. Names must be unique and must not be empty.
+    In detail and summary, write words, not numeric skill ids.
+
+    Skill: #{node[:skill]}
+    Path: #{node[:breadcrumb]}
+    Current summary: #{node[:summary]}
+    Depth of the new children: #{node[:depth]}
+    """
+  end
+
   @spec suggest([map()], map()) :: String.t()
   def suggest(steps, context \\ %{}) do
     lines = Enum.map_join(steps, "\n", &step_line/1)

@@ -17,8 +17,23 @@ defmodule Pathfinder.TopicsTest do
       nodes = Topics.tree(id)
       assert length(nodes) in 3..6
       assert Enum.sum(Enum.map(nodes, & &1.hours)) == hours
-      assert Enum.all?(nodes, &(&1.hours > 0 and &1.topics == []))
+      assert is_binary(Topics.skill_summary(id))
+      assert Enum.all?(nodes, &valid_topic?/1)
     end)
+  end
+
+  test "the demo skills include a third level with summaries" do
+    for id <- [21, 22, 9, 75, 92, 57] do
+      nodes = Topics.tree(id)
+
+      assert Enum.all?(nodes, fn node ->
+               node.topics != [] and Enum.all?(node.topics, &valid_topic?/1)
+             end)
+
+      first = hd(hd(nodes).topics)
+      assert first.summary =~ "."
+      assert is_nil(first.hours)
+    end
   end
 
   test "path indexes follow position and renumber when a skill leaves" do
@@ -88,6 +103,10 @@ defmodule Pathfinder.TopicsTest do
     assert scaled.hours == 5
     assert Enum.sum(Enum.map(scaled.topics, & &1.hours)) == 5
     assert Enum.sum(leaf_hours(scaled)) == 5
+  end
+
+  defp valid_topic?(node) do
+    is_binary(node.summary) and node.summary != "" and is_binary(node.name) and node.name != ""
   end
 
   defp with_keys(nodes, prefix) do

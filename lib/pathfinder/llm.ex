@@ -7,7 +7,7 @@ defmodule Pathfinder.LLM do
   the provider is unusable.
   """
 
-  @type purpose :: :resolve_goal | :explain_steps | :suggest
+  @type purpose :: :resolve_goal | :explain_steps | :suggest | :deepen
 
   @type request :: %{
           required(:purpose) => purpose(),

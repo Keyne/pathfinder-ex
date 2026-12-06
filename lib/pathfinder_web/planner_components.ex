@@ -145,6 +145,11 @@ defmodule PathfinderWeb.PlannerComponents do
   attr :path, :map, required: true
   attr :progress, :map, required: true
   attr :explanations, :map, required: true
+  attr :expanded, :any, default: MapSet.new()
+  attr :depths, :map, default: %{}
+  attr :focus, :any, default: nil
+  attr :deepen_provider, :any, default: nil
+  attr :deepen_reason, :string, default: nil
 
   def path(assigns) do
     ~H"""
@@ -159,6 +164,11 @@ defmodule PathfinderWeb.PlannerComponents do
         path={@path}
         progress={@progress}
         explanations={@explanations}
+        expanded={@expanded}
+        depths={@depths}
+        focus={@focus}
+        deepen_provider={@deepen_provider}
+        deepen_reason={@deepen_reason}
       />
     </section>
     """

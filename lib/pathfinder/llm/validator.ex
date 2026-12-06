@@ -10,6 +10,7 @@ defmodule Pathfinder.LLM.Validator do
 
   alias Pathfinder.Catalog
   alias Pathfinder.LLM.Names
+  alias Pathfinder.Topics.Deepen
 
   @confidences ~w(high medium low)
 
@@ -37,6 +38,10 @@ defmodule Pathfinder.LLM.Validator do
       steps when is_list(steps) -> parse_steps(steps, allowed, %{})
       _ -> {:error, :malformed_json}
     end
+  end
+
+  def validate(%{purpose: :deepen}, payload) do
+    Deepen.validate(payload)
   end
 
   def validate(%{purpose: :suggest} = request, payload) when is_map(payload) do

@@ -12,7 +12,7 @@ Open http://localhost:4000. Click **Load demo learner** before you hit record if
 |---|---|---|
 | 0:00–0:15 | Click **Load demo learner**. Point at Ada, the goal, and JavaScript at working level. | "This is Ada. She wants React, and she already works in JavaScript." |
 | 0:15–0:35 | Scroll to **2. Gap analysis**. Show HTML, CSS, and React.js. JavaScript is absent. | "The gap is the goal plus prerequisites, minus skills she already holds." |
-| 0:35–0:55 | Scroll to **3. Learning path**. Point at the sheet: HTML open on `PF-1.1`, the predecessor column, `W1`, and the bars. CSS and React stay collapsed. | "This is the plan as a task sheet. Subtopics are numbered, linked to the step before them, and laid out in weeks." |
+| 0:35–0:55 | Scroll to **3. Learning path**. Point at HTML open, the summary under it, then expand `PF-1.1` so `PF-1.1.1` and its one-line summary appear. CSS and React stay collapsed. | "Each row opens into a shorter, more concrete summary, and the index keeps going: 1, 1.1, 1.1.1." |
 | 0:55–1:15 | Click the circle on `PF-1.1`. Point at **Up next** and the half-filled circle on the next row. Then click the circle on HTML. | "The circle marks one step done. The skill circle finishes every subtopic, and up next moves to CSS." |
 | 1:15–1:35 | Change the goal to "Learn Django", save, and click **Find skills for this goal**. Point at Added and Removed. | "A new goal replans. The diff lists what was added and what left the path." |
 | 1:35–2:05 | Click **Load demo learner** again to restore the React path. In **5. Agent**, click **Ask for skips and order**. | "The agent suggests a skip and a new order. No model is configured, so the deterministic planner answers." |

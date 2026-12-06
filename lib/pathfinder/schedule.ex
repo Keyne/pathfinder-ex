@@ -84,13 +84,7 @@ defmodule Pathfinder.Schedule do
   end
 
   defp collect(nodes, skill_id) do
-    Enum.flat_map(nodes, fn node ->
-      if node.topics == [] do
-        [leaf(node, skill_id)]
-      else
-        collect(node.topics, skill_id)
-      end
-    end)
+    Enum.map(nodes, &leaf(&1, skill_id))
   end
 
   defp leaf(node, skill_id) do
@@ -159,17 +153,11 @@ defmodule Pathfinder.Schedule do
   end
 
   defp skill_row(step, scheduled, per) do
-    children = topic_rows(step.topics, step.skill_id, scheduled, per, 1)
+    children = Enum.map(step.topics, &task_row(&1, step.skill_id, scheduled))
     summary(step.index, step.name, step.hours, step.skill_id, nil, children, per, 0)
   end
 
-  defp topic_rows(nodes, skill_id, scheduled, per, depth) do
-    Enum.map(nodes, fn node ->
-      topic_row(node, skill_id, scheduled, per, depth)
-    end)
-  end
-
-  defp topic_row(%{topics: []} = node, skill_id, scheduled, _per, depth) do
+  defp task_row(node, skill_id, scheduled) do
     timed = Map.fetch!(scheduled, node.index)
 
     %Row{
@@ -177,7 +165,7 @@ defmodule Pathfinder.Schedule do
       name: node.name,
       hours: node.hours,
       summary?: false,
-      depth: depth,
+      depth: 1,
       skill_id: skill_id,
       topic_key: node.key,
       predecessors: timed.predecessors,
@@ -186,11 +174,6 @@ defmodule Pathfinder.Schedule do
       start_week: timed.start_week,
       finish_week: timed.finish_week
     }
-  end
-
-  defp topic_row(node, skill_id, scheduled, per, depth) do
-    children = topic_rows(node.topics, skill_id, scheduled, per, depth + 1)
-    summary(node.index, node.name, node.hours, skill_id, node.key, children, per, depth)
   end
 
   defp summary(wbs, name, hours, skill_id, key, children, per, depth) do

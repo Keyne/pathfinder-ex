@@ -10,16 +10,28 @@ defmodule PathfinderWeb.PlannerSheet do
 
   alias Pathfinder.Graph
   alias Pathfinder.Schedule
+  alias Pathfinder.Topics
 
   attr :path, :map, required: true
   attr :progress, :map, required: true
   attr :explanations, :map, required: true
+  attr :expanded, :any, required: true
+  attr :depths, :map, required: true
+  attr :focus, :any, default: nil
+  attr :deepen_provider, :any, default: nil
+  attr :deepen_reason, :string, default: nil
 
   def sheet(assigns) do
     schedule = Schedule.build(assigns.path, Graph.default())
     assigns = assign(assigns, :schedule, schedule)
 
     ~H"""
+    <.focus_panel
+      focus={@focus}
+      depths={@depths}
+      provider={@deepen_provider}
+      reason={@deepen_reason}
+    />
     <div id="wbs" class="wbs" style={"--wbs-weeks: #{max(@schedule.total_weeks, 1)}"}>
       <div class="wbs-line wbs-head" role="row">
         <span>WBS</span>
@@ -37,6 +49,9 @@ defmodule PathfinderWeb.PlannerSheet do
         schedule={@schedule}
         progress={@progress}
         explanations={@explanations}
+        expanded={@expanded}
+        depths={@depths}
+        path=""
       />
     </div>
     """
@@ -46,45 +61,74 @@ defmodule PathfinderWeb.PlannerSheet do
   attr :schedule, :map, required: true
   attr :progress, :map, required: true
   attr :explanations, :map, required: true
+  attr :expanded, :any, required: true
+  attr :depths, :map, required: true
+  attr :path, :string, required: true
 
   def wbs_node(assigns) do
+    path = row_path(assigns.row, assigns.path)
+    open = open?(assigns.expanded, assigns.row.skill_id, path)
+    copy = node_copy(assigns.row, path, assigns.depths)
+
+    assigns =
+      assigns
+      |> assign(:node_path, path)
+      |> assign(:open, open)
+      |> assign(:copy, copy)
+
     ~H"""
-    <%= if @row.summary? do %>
-      <details
-        id={group_id(@row)}
-        class="wbs-group"
-        open={open?(@progress, @row)}
-      >
-        <.line
-          row={@row}
-          schedule={@schedule}
-          progress={@progress}
-          explanations={@explanations}
-        />
-        <div>
-          <p
-            :for={why <- why(@explanations, @row)}
-            class="wbs-why"
-          >
-            {why}
-          </p>
+    <div id={group_id(@row)} class="wbs-block">
+      <.line
+        row={@row}
+        schedule={@schedule}
+        progress={@progress}
+        explanations={@explanations}
+        path={@node_path}
+        open={@open}
+        level={level_of(@node_path)}
+      />
+      <div :if={@open} class="wbs-reveal">
+        <p class="wbs-blurb">
+          <span class="wbs-level">{level_name(level_of(@node_path))}</span>
+          {@copy.summary}
+        </p>
+        <p :if={@copy.detail} class="wbs-detail">{@copy.detail}</p>
+        <p :for={why <- why(@explanations, @row)} class="wbs-why">{why}</p>
+        <%= if @row.summary? do %>
           <.wbs_node
             :for={child <- @row.children}
             row={child}
             schedule={@schedule}
             progress={@progress}
             explanations={@explanations}
+            expanded={@expanded}
+            depths={@depths}
+            path=""
           />
-        </div>
-      </details>
-    <% else %>
-      <.line
-        row={@row}
-        schedule={@schedule}
-        progress={@progress}
-        explanations={@explanations}
-      />
-    <% end %>
+        <% else %>
+          <.study_node
+            :for={{child, index} <- Enum.with_index(@copy.children, 1)}
+            node={child}
+            index={"#{@row.wbs}.#{index}"}
+            skill_id={@row.skill_id}
+            path={child_path(@node_path, child)}
+            expanded={@expanded}
+            depths={@depths}
+          />
+          <button
+            :if={@copy.children == [] and level_of(@node_path) < 6}
+            type="button"
+            id={deeper_id(@row.skill_id, @node_path)}
+            class="wbs-deeper"
+            phx-click="go_deeper"
+            phx-value-skill={@row.skill_id}
+            phx-value-path={@node_path}
+          >
+            Go deeper
+          </button>
+        <% end %>
+      </div>
+    </div>
     """
   end
 
@@ -92,6 +136,9 @@ defmodule PathfinderWeb.PlannerSheet do
   attr :schedule, :map, required: true
   attr :progress, :map, required: true
   attr :explanations, :map, required: true
+  attr :path, :string, required: true
+  attr :open, :boolean, required: true
+  attr :level, :integer, required: true
 
   def line(assigns) do
     icon = status(assigns.row, assigns.progress)
@@ -101,45 +148,61 @@ defmodule PathfinderWeb.PlannerSheet do
       assigns
       |> assign(:status, icon)
       |> assign(:row_class, row_class(assigns.row, row_state))
+      |> assign(:blurb, topic_blurb(assigns.row))
 
     ~H"""
-    <%= if @row.summary? do %>
-      <summary
-        id={row_id(@row)}
-        class={@row_class}
-        data-preds={pred_text(@row)}
-        data-start={week(@row.start_week)}
-        data-finish={week(@row.finish_week)}
-      >
-        <.cells row={@row} schedule={@schedule} status={@status} />
-      </summary>
-    <% else %>
-      <div
-        id={row_id(@row)}
-        class={@row_class}
-        data-preds={pred_text(@row)}
-        data-start={week(@row.start_week)}
-        data-finish={week(@row.finish_week)}
-      >
-        <.cells row={@row} schedule={@schedule} status={@status} />
-      </div>
-    <% end %>
+    <div
+      id={row_id(@row)}
+      class={@row_class}
+      data-preds={pred_text(@row)}
+      data-start={week(@row.start_week)}
+      data-finish={week(@row.finish_week)}
+    >
+      <.cells
+        row={@row}
+        schedule={@schedule}
+        status={@status}
+        path={@path}
+        open={@open}
+        level={@level}
+        blurb={@blurb}
+      />
+    </div>
     """
   end
 
   attr :row, :map, required: true
   attr :schedule, :map, required: true
   attr :status, :atom, required: true
+  attr :path, :string, required: true
+  attr :open, :boolean, required: true
+  attr :level, :integer, required: true
+  attr :blurb, :string, default: nil
 
   def cells(assigns) do
     ~H"""
     <span class="wbs-id">PF-{@row.wbs}</span>
     <.status_button row={@row} status={@status} />
     <span class="wbs-task" style={"padding-left: #{@row.depth * 12}px"}>
-      <span :if={@row.summary?} class="wbs-caret" aria-hidden="true">▸</span>
-      <span class={[@row.summary? && "font-semibold", @status == :done && "line-through"]}>
-        {@row.name}
+      <button
+        type="button"
+        id={toggle_id(@row.skill_id, @path)}
+        class="wbs-disclosure"
+        phx-click="toggle_node"
+        phx-value-skill={@row.skill_id}
+        phx-value-path={@path}
+        aria-expanded={to_string(@open)}
+      >
+        <span class={["wbs-caret", @open && "is-open"]} aria-hidden="true">▸</span>
+        <span class="sr-only">{if @open, do: "Collapse", else: "Expand"} {@row.name}</span>
+      </button>
+      <span class="wbs-namecol">
+        <span class={[@row.summary? && "font-semibold", @status == :done && "line-through"]}>
+          {@row.name}
+        </span>
+        <span :if={@blurb} class="wbs-mini">{@blurb}</span>
       </span>
+      <span class="wbs-level">{level_name(@level)}</span>
     </span>
     <span class="wbs-num wbs-hours">{@row.hours}</span>
     <span class="wbs-pred">{pred_label(@row)}</span>
@@ -213,6 +276,102 @@ defmodule PathfinderWeb.PlannerSheet do
     """
   end
 
+  attr :focus, :any, default: nil
+  attr :depths, :map, required: true
+  attr :provider, :any, default: nil
+  attr :reason, :string, default: nil
+
+  def focus_panel(assigns) do
+    ~H"""
+    <div :if={@focus} id="wbs-focus" class="wbs-focus">
+      <p class="wbs-crumbs">{@focus.breadcrumb}</p>
+      <p>
+        <span class="wbs-level">{level_name(@focus.level)}</span>
+        {@focus.name}
+      </p>
+      <PathfinderWeb.PlannerComponents.provider_badge
+        :if={@provider}
+        id="deepen-provider"
+        provider={@provider}
+      />
+      <p :if={@reason} id="deepen-reason" class="wbs-blurb">{@reason}</p>
+    </div>
+    """
+  end
+
+  attr :node, :map, required: true
+  attr :index, :string, required: true
+  attr :skill_id, :integer, required: true
+  attr :path, :string, required: true
+  attr :expanded, :any, required: true
+  attr :depths, :map, required: true
+
+  def study_node(assigns) do
+    copy = content_copy(assigns.node, assigns.skill_id, assigns.path, assigns.depths)
+    open = open?(assigns.expanded, assigns.skill_id, assigns.path)
+    assigns = assigns |> assign(:copy, copy) |> assign(:open, open)
+
+    ~H"""
+    <div class="wbs-block" id={study_id(@skill_id, @path)}>
+      <div class="wbs-line">
+        <span class="wbs-id">PF-{@index}</span>
+        <span aria-hidden="true"></span>
+        <span class="wbs-task" style={"padding-left: #{level_of(@path) * 12}px"}>
+          <button
+            type="button"
+            id={toggle_id(@skill_id, @path)}
+            class="wbs-disclosure"
+            phx-click="toggle_node"
+            phx-value-skill={@skill_id}
+            phx-value-path={@path}
+            aria-expanded={to_string(@open)}
+          >
+            <span class={["wbs-caret", @open && "is-open"]} aria-hidden="true">▸</span>
+            <span class="sr-only">{if @open, do: "Collapse", else: "Expand"} {@node.name}</span>
+          </button>
+          <span class="wbs-namecol">
+            <span>{@node.name}</span>
+            <span :if={@node.summary} class="wbs-mini">{@node.summary}</span>
+          </span>
+          <span class="wbs-level">{level_name(level_of(@path))}</span>
+        </span>
+        <span class="wbs-num wbs-hours"></span>
+        <span class="wbs-pred">—</span>
+        <span class="wbs-num"></span>
+        <span class="wbs-num wbs-finish"></span>
+        <span class="wbs-gantt" aria-hidden="true"></span>
+      </div>
+      <div :if={@open} class="wbs-reveal">
+        <p class="wbs-blurb">
+          <span class="wbs-level">{level_name(level_of(@path))}</span>
+          {@copy.summary}
+        </p>
+        <p :if={@copy.detail} class="wbs-detail">{@copy.detail}</p>
+        <.study_node
+          :for={{child, index} <- Enum.with_index(@copy.children, 1)}
+          node={child}
+          index={"#{@index}.#{index}"}
+          skill_id={@skill_id}
+          path={child_path(@path, child)}
+          expanded={@expanded}
+          depths={@depths}
+        />
+        <button
+          :if={@copy.children == [] and level_of(@path) < 6}
+          type="button"
+          id={deeper_id(@skill_id, @path)}
+          class="wbs-deeper"
+          phx-click="go_deeper"
+          phx-value-skill={@skill_id}
+          phx-value-path={@path}
+        >
+          Go deeper
+        </button>
+      </div>
+    </div>
+    """
+  end
+
   defp row_class(row, state) do
     ["wbs-line", row.summary? && "wbs-summary", status_class(state)]
   end
@@ -220,8 +379,9 @@ defmodule PathfinderWeb.PlannerSheet do
   defp row_state(row, progress, :done), do: if(next_leaf?(row, progress), do: :next, else: :done)
   defp row_state(row, progress, _icon), do: if(next_leaf?(row, progress), do: :next, else: :todo)
 
-  defp open?(%{next: %{skill_id: id}}, %{summary?: true, topic_key: nil, skill_id: id}), do: true
-  defp open?(_progress, _row), do: false
+  defp open?(expanded, skill_id, path) do
+    MapSet.member?(expanded || MapSet.new(), "#{skill_id}:#{path}")
+  end
 
   defp status(row, progress) do
     cond do
@@ -311,6 +471,110 @@ defmodule PathfinderWeb.PlannerSheet do
       text -> [text]
     end
   end
+
+  defp topic_blurb(%{topic_key: nil}), do: nil
+
+  defp topic_blurb(row) do
+    case find_topic(row.skill_id, row.topic_key) do
+      nil -> nil
+      node -> node.summary
+    end
+  end
+
+  defp node_copy(%{topic_key: nil, skill_id: id}, _path, depths) do
+    cached = Map.get(depths, {id, ""})
+
+    %{
+      summary: Topics.skill_summary(id),
+      detail: cached_detail(cached) || Topics.skill_detail(id),
+      children: []
+    }
+  end
+
+  defp node_copy(row, path, depths) do
+    node = find_topic(row.skill_id, path)
+    cached = Map.get(depths, {row.skill_id, path})
+
+    %{
+      summary: (node && node.summary) || row.name,
+      detail: cached_detail(cached) || (node && node.detail),
+      children: topic_children(node, cached)
+    }
+  end
+
+  defp content_copy(node, skill_id, path, depths) do
+    cached = Map.get(depths, {skill_id, path})
+
+    %{
+      summary: Map.get(node, :summary),
+      detail: cached_detail(cached) || Map.get(node, :detail),
+      children: topic_children(node, cached)
+    }
+  end
+
+  defp topic_children(%{topics: topics}, _cached) when is_list(topics) and topics != [] do
+    topics
+  end
+
+  defp topic_children(_node, cached), do: cached_children(cached)
+
+  defp cached_children(nil), do: []
+
+  defp cached_children(%{children: children}) when is_list(children) do
+    Enum.map(children, fn child ->
+      %{
+        name: child["name"] || child[:name],
+        summary: child["summary"] || child[:summary],
+        detail: child["detail"] || child[:detail],
+        slug: child["slug"] || child[:slug],
+        topics: []
+      }
+    end)
+  end
+
+  defp cached_detail(%{detail: detail}) when is_binary(detail) and detail != "", do: detail
+  defp cached_detail(_cached), do: nil
+
+  defp find_topic(skill_id, path) do
+    Topics.tree(skill_id)
+    |> walk_slugs(String.split(path, "/", trim: true))
+  end
+
+  defp walk_slugs(nodes, [slug]) do
+    Enum.find(nodes, &(&1.slug == slug))
+  end
+
+  defp walk_slugs(nodes, [slug | rest]) do
+    case Enum.find(nodes, &(&1.slug == slug)) do
+      nil -> nil
+      node -> walk_slugs(node.topics, rest)
+    end
+  end
+
+  defp walk_slugs(_nodes, _), do: nil
+
+  defp child_path(path, child) do
+    slug = Map.get(child, :slug) || Map.get(child, "slug")
+    if path == "", do: slug, else: path <> "/" <> slug
+  end
+
+  defp row_path(%{topic_key: nil}, _parent), do: ""
+  defp row_path(%{topic_key: key}, _parent), do: key
+
+  defp level_of(""), do: 1
+  defp level_of(path), do: length(String.split(path, "/", trim: true)) + 1
+
+  defp level_name(1), do: "Overview"
+  defp level_name(2), do: "Concepts"
+  defp level_name(3), do: "Details"
+  defp level_name(_level), do: "Deep dive"
+
+  defp toggle_id(skill_id, ""), do: "toggle-#{skill_id}"
+  defp toggle_id(skill_id, path), do: "toggle-#{skill_id}-#{dom_path(path)}"
+
+  defp deeper_id(skill_id, path), do: "go-deeper-#{skill_id}-#{dom_path(path)}"
+  defp study_id(skill_id, path), do: "study-#{skill_id}-#{dom_path(path)}"
+  defp dom_path(path), do: String.replace(path, "/", "-")
 
   defp bar_style(row, schedule) do
     bar = Schedule.bar(row, schedule)

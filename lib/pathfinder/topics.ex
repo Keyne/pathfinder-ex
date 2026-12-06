@@ -3,20 +3,22 @@ defmodule Pathfinder.Topics do
   Curated subtopics for each catalog skill.
 
   The tree is loaded from `priv/topics.json`, keyed by skill id. A topic
-  may contain further topics, so a third level can be added without a new
-  shape. The file that ships is two levels deep: skill, then subtopic.
-  Direct subtopic hours sum to the skill's hours in `priv/prereqs.json`.
+  may contain further topics. Demo skills include a third level. Other
+  skills stop at the subtopic. Direct subtopic hours sum to the skill's
+  hours in `priv/prereqs.json`. Deeper nodes are notes and have no hours.
   """
 
   defmodule Node do
     @moduledoc "One node in a skill's topic tree."
 
-    defstruct [:slug, :name, :hours, :key, :index, topics: []]
+    defstruct [:slug, :name, :hours, :summary, :detail, :key, :index, topics: []]
 
     @type t :: %__MODULE__{
             slug: String.t(),
             name: String.t(),
-            hours: non_neg_integer(),
+            hours: non_neg_integer() | nil,
+            summary: String.t() | nil,
+            detail: String.t() | nil,
             key: String.t() | nil,
             index: String.t() | nil,
             topics: [t()]
@@ -29,7 +31,23 @@ defmodule Pathfinder.Topics do
 
   @spec tree(pos_integer()) :: [node_t()]
   def tree(skill_id) when is_integer(skill_id) do
-    Map.get(Table.get(), skill_id, [])
+    Map.get(Table.trees(), skill_id, [])
+  end
+
+  @spec skill_summary(pos_integer()) :: String.t() | nil
+  def skill_summary(skill_id) when is_integer(skill_id) do
+    Table.metas() |> Map.get(skill_id, %{}) |> Map.get(:summary)
+  end
+
+  @spec skill_detail(pos_integer()) :: String.t() | nil
+  def skill_detail(skill_id) when is_integer(skill_id) do
+    Table.metas() |> Map.get(skill_id, %{}) |> Map.get(:detail)
+  end
+
+  @doc "Keys of the schedulable subtopics, the direct children of a skill."
+  @spec task_keys(pos_integer()) :: [String.t()]
+  def task_keys(skill_id) when is_integer(skill_id) do
+    Enum.map(tree(skill_id), & &1.key)
   end
 
   @spec scale([node_t()], non_neg_integer()) :: [node_t()]
@@ -67,17 +85,35 @@ defmodule Pathfinder.Topics do
   end
 
   @doc false
-  @spec parse_map(map(), %{pos_integer() => pos_integer()}) :: %{pos_integer() => [node_t()]}
+  @spec parse_map(map(), %{pos_integer() => pos_integer()}) :: %{
+          trees: %{pos_integer() => [node_t()]},
+          metas: %{pos_integer() => map()}
+        }
   def parse_map(raw, hours_by_id) when is_map(raw) and is_map(hours_by_id) do
-    trees = Map.new(raw, fn {id, nodes} -> {parse_id(id), parse_nodes(nodes, "")} end)
-    :ok = validate_trees(trees, hours_by_id)
-    trees
+    parsed = Map.new(raw, fn {id, entry} -> {parse_id(id), parse_skill(entry)} end)
+    trees = Map.new(parsed, fn {id, {_meta, nodes}} -> {id, nodes} end)
+    metas = Map.new(parsed, fn {id, {meta, _nodes}} -> {id, meta} end)
+    :ok = validate_trees(trees, metas, hours_by_id)
+    %{trees: trees, metas: metas}
+  end
+
+  defp parse_skill(nodes) when is_list(nodes) do
+    {%{summary: nil, detail: nil}, parse_nodes(nodes, "")}
+  end
+
+  defp parse_skill(%{"topics" => topics} = raw) when is_list(topics) do
+    {%{summary: blank_text(raw["summary"]), detail: blank_text(raw["detail"])},
+     parse_nodes(topics, "")}
   end
 
   defp scale_children(%Node{topics: []} = node), do: node
 
-  defp scale_children(%Node{topics: topics, hours: hours} = node) do
-    %{node | topics: scale(topics, hours)}
+  defp scale_children(%Node{topics: topics} = node) do
+    if Enum.all?(topics, &is_nil(&1.hours)) do
+      node
+    else
+      %{node | topics: scale(topics, node.hours)}
+    end
   end
 
   defp distribute([], _target), do: []
@@ -127,11 +163,25 @@ defmodule Pathfinder.Topics do
     %Node{
       slug: slug,
       name: name,
-      hours: hours,
+      hours: blank_hours(hours),
+      summary: blank_text(raw["summary"]),
+      detail: blank_text(raw["detail"]),
       key: key,
       topics: parse_nodes(raw["topics"] || [], key)
     }
   end
+
+  defp blank_hours(hours) when is_integer(hours) and hours > 0, do: hours
+  defp blank_hours(_hours), do: nil
+
+  defp blank_text(text) when is_binary(text) do
+    case String.trim(text) do
+      "" -> nil
+      trimmed -> trimmed
+    end
+  end
+
+  defp blank_text(_text), do: nil
 
   defp join_key("", slug), do: slug
   defp join_key(prefix, slug), do: prefix <> "/" <> slug
@@ -145,9 +195,9 @@ defmodule Pathfinder.Topics do
     end
   end
 
-  defp validate_trees(trees, hours_by_id) do
+  defp validate_trees(trees, metas, hours_by_id) do
     with :ok <- same_ids(trees, hours_by_id),
-         :ok <- each_skill(trees, hours_by_id) do
+         :ok <- each_skill(trees, metas, hours_by_id) do
       :ok
     else
       {:error, reason} ->
@@ -166,24 +216,31 @@ defmodule Pathfinder.Topics do
     end
   end
 
-  defp each_skill(trees, hours_by_id) do
+  defp each_skill(trees, metas, hours_by_id) do
     Enum.reduce_while(trees, :ok, fn {id, nodes}, :ok ->
-      case skill_errors(id, nodes, Map.fetch!(hours_by_id, id)) do
+      case skill_errors(nodes, Map.fetch!(metas, id), Map.fetch!(hours_by_id, id)) do
         [] -> {:cont, :ok}
         errors -> {:halt, {:error, {id, errors}}}
       end
     end)
   end
 
-  defp skill_errors(id, nodes, skill_hours) do
+  defp skill_errors(nodes, meta, skill_hours) do
     []
-    |> count_error(id, nodes)
+    |> count_error(nodes)
     |> sum_error(nodes, skill_hours)
+    |> meta_error(meta)
     |> Enum.reduce(node_errors(nodes), fn error, acc -> [error | acc] end)
   end
 
-  defp count_error(errors, _id, nodes) when length(nodes) in 3..6, do: errors
-  defp count_error(errors, _id, _nodes), do: [:count | errors]
+  defp meta_error(errors, %{summary: summary}) when is_binary(summary) and summary != "" do
+    errors
+  end
+
+  defp meta_error(errors, _meta), do: [:skill_summary | errors]
+
+  defp count_error(errors, nodes) when length(nodes) in 3..6, do: errors
+  defp count_error(errors, _nodes), do: [:count | errors]
 
   defp sum_error(errors, nodes, skill_hours) do
     if Enum.sum(Enum.map(nodes, & &1.hours)) == skill_hours do
@@ -199,21 +256,28 @@ defmodule Pathfinder.Topics do
     |> Enum.uniq()
   end
 
-  defp node_error(%Node{slug: slug, name: name, hours: hours, topics: topics}) do
+  defp node_error(%Node{slug: slug, name: name, hours: hours, summary: summary, topics: topics}) do
     errors =
       []
       |> maybe(:slug, not (is_binary(slug) and slug != ""))
       |> maybe(:name, not (is_binary(name) and name != ""))
-      |> maybe(:hours, not (is_integer(hours) and hours > 0))
+      |> maybe(:summary, not (is_binary(summary) and summary != ""))
+      |> maybe(:hours, not valid_hours?(hours, topics))
 
-    child_sum =
-      if topics != [] and Enum.sum(Enum.map(topics, & &1.hours)) != hours do
-        [:child_sum]
-      else
-        []
-      end
+    errors ++ child_sum(hours, topics) ++ node_errors(topics)
+  end
 
-    errors ++ child_sum ++ node_errors(topics)
+  defp valid_hours?(hours, _topics) when is_integer(hours) and hours > 0, do: true
+  defp valid_hours?(nil, _topics), do: true
+  defp valid_hours?(_hours, _topics), do: false
+
+  defp child_sum(hours, topics) do
+    if topics != [] and Enum.all?(topics, &is_integer(&1.hours)) and
+         Enum.sum(Enum.map(topics, & &1.hours)) != hours do
+      [:child_sum]
+    else
+      []
+    end
   end
 
   defp maybe(errors, _tag, false), do: errors
@@ -234,18 +298,21 @@ defmodule Pathfinder.Topics.Table do
          |> Map.fetch!("skills")
          |> Map.new(fn entry -> {entry["id"], entry["hours"]} end)
 
-  @trees @topics_path
-         |> File.read!()
-         |> Jason.decode!()
-         |> Pathfinder.Topics.parse_map(@hours)
+  @parsed @topics_path
+          |> File.read!()
+          |> Jason.decode!()
+          |> Pathfinder.Topics.parse_map(@hours)
 
-  @spec get() :: %{pos_integer() => [Pathfinder.Topics.node_t()]}
-  def get, do: @trees
+  @spec trees() :: %{pos_integer() => [Pathfinder.Topics.node_t()]}
+  def trees, do: @parsed.trees
+
+  @spec metas() :: %{pos_integer() => map()}
+  def metas, do: @parsed.metas
 
   @spec audit!() :: :ok
   def audit! do
     raw = @topics_path |> File.read!() |> Jason.decode!()
-    _trees = Pathfinder.Topics.parse_map(raw, @hours)
+    _parsed = Pathfinder.Topics.parse_map(raw, @hours)
     :ok
   end
 end

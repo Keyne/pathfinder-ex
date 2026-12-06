@@ -189,3 +189,10 @@ The first command should list the commits for that decision. The second should s
 - **Choice:** `Pathfinder.Schedule` sets predecessors and start and finish weeks. The page is one row per step: a status circle, name, hours, predecessors, weeks, and a bar. A skill row rolls its subtopics up.
 - **Why:** the tree was still a card list. A project sheet shows order and time on one line. Trade-off: weeks assume 10 hours a week, and a known prerequisite is not listed.
 - **Commits:** `833d15d`
+
+### D22. Deeper outline levels are requested, then cached
+
+- **When:** day 4. **Area:** agent setup
+- **Choice:** every node has a summary. Demo skills include a third level in `priv/topics.json`. **Go deeper** uses the existing LLM chain and stores the result in `topic_depths` by skill id and node path. Hours stop at the subtopic.
+- **Why:** opening a row should narrow the subject and add detail. Trade-off: generated levels are not scheduled, and without a key the fallback says it is a template.
+- **Commits:** pending

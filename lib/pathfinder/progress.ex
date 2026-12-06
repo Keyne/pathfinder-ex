@@ -10,7 +10,6 @@ defmodule Pathfinder.Progress do
 
   alias Pathfinder.Path
   alias Pathfinder.Path.Step
-  alias Pathfinder.Topics
   alias Pathfinder.Topics.Node
 
   defstruct steps: [],
@@ -140,33 +139,25 @@ defmodule Pathfinder.Progress do
   defp topic_pairs(steps, skill_id) do
     case Enum.find(steps, &(&1.skill_id == skill_id)) do
       nil -> []
-      step -> Enum.map(Topics.leaf_keys(step.topics), &{skill_id, &1})
+      step -> Enum.map(step.topics, &{skill_id, &1.key})
     end
   end
 
   defp skill_done?(step, done_topics) do
-    keys = Topics.leaf_keys(step.topics)
+    keys = Enum.map(step.topics, & &1.key)
     keys != [] and Enum.all?(keys, &MapSet.member?(done_topics, {step.skill_id, &1}))
   end
 
   defp first_open(steps, done_topics) do
     Enum.find_value(steps, fn step ->
-      Enum.find(leaves(step.topics), fn node ->
+      Enum.find(step.topics, fn node ->
         not MapSet.member?(done_topics, {step.skill_id, node.key})
       end)
     end)
   end
 
-  defp leaves(nodes) do
-    Enum.flat_map(nodes, fn
-      %Node{topics: []} = node -> [node]
-      %Node{topics: children} -> leaves(children)
-    end)
-  end
-
   defp open_hours(step, done_topics) do
     step.topics
-    |> leaves()
     |> Enum.reject(&MapSet.member?(done_topics, {step.skill_id, &1.key}))
     |> Enum.map(& &1.hours)
     |> Enum.sum()

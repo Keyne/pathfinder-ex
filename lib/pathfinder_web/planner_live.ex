@@ -16,6 +16,8 @@ defmodule PathfinderWeb.PlannerLive do
   alias Pathfinder.LLM.Router
   alias Pathfinder.Planning
   alias Pathfinder.Suggestions
+  alias Pathfinder.Topics
+  alias Pathfinder.Topics.Cache
 
   @impl true
   def mount(_params, _session, socket) do
@@ -35,6 +37,12 @@ defmodule PathfinderWeb.PlannerLive do
       |> assign(:fallback_reason, nil)
       |> assign(:answered_by, nil)
       |> assign(:demo_note, nil)
+      |> assign(:expanded, nil)
+      |> assign(:focus, nil)
+      |> assign(:depths, %{})
+      |> assign(:deepen_provider, nil)
+      |> assign(:deepen_reason, nil)
+      |> assign(:deepen_error, nil)
       |> assign_state(learner)
 
     {:ok, socket}
@@ -77,6 +85,11 @@ defmodule PathfinderWeb.PlannerLive do
           path={@path}
           progress={@progress}
           explanations={@explanations}
+          expanded={@expanded}
+          depths={@depths}
+          focus={@focus}
+          deepen_provider={@deepen_provider}
+          deepen_reason={@deepen_reason}
         />
 
         <PathfinderWeb.PlannerComponents.progress
@@ -250,6 +263,41 @@ defmodule PathfinderWeb.PlannerLive do
     end
   end
 
+  def handle_event("toggle_node", %{"skill" => skill, "path" => path}, socket) do
+    {:ok, skill_id} = int(skill)
+    key = node_key(skill_id, path)
+    expanded = socket.assigns.expanded || MapSet.new()
+
+    {expanded, focus} =
+      if MapSet.member?(expanded, key) do
+        {MapSet.delete(expanded, key), nil}
+      else
+        {MapSet.put(expanded, key), focus_for(skill_id, path)}
+      end
+
+    {:noreply, socket |> assign(:expanded, expanded) |> assign(:focus, focus)}
+  end
+
+  def handle_event("go_deeper", %{"skill" => skill, "path" => path}, socket) do
+    {:ok, skill_id} = int(skill)
+
+    cond do
+      busy?(socket) ->
+        {:noreply, socket}
+
+      Cache.get(skill_id, path) ->
+        {:noreply, open_cached(socket, skill_id, path)}
+
+      true ->
+        socket =
+          socket
+          |> assign(:deepen_target, {skill_id, path})
+          |> assign(:deepen_error, nil)
+
+        {:noreply, start_agent(socket, :deepen, deepen_request(skill_id, path))}
+    end
+  end
+
   def handle_event("explain_path", _params, socket) do
     if busy?(socket) or socket.assigns.path.steps == [] do
       {:noreply, empty_or_busy(socket, "Add a path before asking for an explanation.")}
@@ -373,6 +421,27 @@ defmodule PathfinderWeb.PlannerLive do
     |> refresh_review()
   end
 
+  defp apply_agent(socket, :deepen, {:ok, %{provider: provider, data: data} = result}) do
+    {skill_id, path} = socket.assigns.deepen_target
+
+    case Cache.put(skill_id, path, data.detail, data.children, provider) do
+      {:ok, _level} ->
+        socket
+        |> assign(:deepen_provider, provider)
+        |> assign(:deepen_reason, Reason.text(provider, result[:reason]))
+        |> assign(:deepen_error, nil)
+        |> assign(:depths, load_depths(socket))
+        |> open_node(skill_id, path)
+
+      {:error, _changeset} ->
+        assign(socket, :deepen_error, "Couldn't go deeper: the result could not be saved.")
+    end
+  end
+
+  defp apply_agent(socket, :deepen, {:error, reason}) do
+    assign(socket, :deepen_error, "Couldn't go deeper: #{inspect(reason)}.")
+  end
+
   defp apply_agent(socket, _kind, {:error, _reason}) do
     put_flash(socket, :error, "The agent could not finish that request. Nothing was changed.")
   end
@@ -392,6 +461,7 @@ defmodule PathfinderWeb.PlannerLive do
     |> assign(:skill_options, skill_options())
     |> assign(:level_options, level_options())
     |> refresh_review()
+    |> sync_outline()
   end
 
   defp sync_plan(socket, learner) do
@@ -456,7 +526,157 @@ defmodule PathfinderWeb.PlannerLive do
     }
   end
 
+  defp sync_outline(socket) do
+    ids = Enum.map(socket.assigns.path.steps, & &1.skill_id)
+
+    socket
+    |> assign(:depths, Cache.map_for(ids))
+    |> keep_expanded(ids)
+  end
+
+  defp keep_expanded(socket, ids) do
+    same_path = socket.assigns[:path_ids] == ids and match?(%MapSet{}, socket.assigns[:expanded])
+    base = if same_path, do: socket.assigns.expanded, else: MapSet.new()
+    next_id = next_skill_id(socket.assigns.progress)
+
+    open =
+      base
+      |> drop_finished_skills(socket)
+      |> open_next(next_id)
+
+    socket
+    |> assign(:path_ids, ids)
+    |> assign(:expanded, open)
+    |> maybe_clear_focus(same_path)
+  end
+
+  defp next_skill_id(%{next: %{skill_id: id}}), do: id
+  defp next_skill_id(_progress), do: nil
+
+  defp drop_finished_skills(open, socket) do
+    Enum.reduce(socket.assigns.path.steps, open, fn step, acc ->
+      if MapSet.member?(socket.assigns.progress.done, step.skill_id) do
+        MapSet.delete(acc, node_key(step.skill_id, ""))
+      else
+        acc
+      end
+    end)
+  end
+
+  defp open_next(open, nil), do: open
+  defp open_next(open, skill_id), do: MapSet.put(open, node_key(skill_id, ""))
+
+  defp maybe_clear_focus(socket, true), do: socket
+  defp maybe_clear_focus(socket, false), do: assign(socket, :focus, nil)
+
+  defp load_depths(socket) do
+    ids = Enum.map(socket.assigns.path.steps, & &1.skill_id)
+    Cache.map_for(ids)
+  end
+
+  defp open_cached(socket, skill_id, path) do
+    level = Cache.get(skill_id, path)
+
+    socket
+    |> assign(:deepen_provider, level.provider)
+    |> assign(:deepen_reason, Reason.text(provider_atom(level.provider), nil))
+    |> assign(:deepen_error, nil)
+    |> assign(:depths, load_depths(socket))
+    |> open_node(skill_id, path)
+  end
+
+  defp open_node(socket, skill_id, path) do
+    key = node_key(skill_id, path)
+
+    socket
+    |> assign(:expanded, MapSet.put(socket.assigns.expanded || MapSet.new(), key))
+    |> assign(:focus, focus_for(skill_id, path))
+  end
+
+  defp deepen_request(skill_id, path) do
+    node = outline_node(skill_id, path)
+
+    %{
+      purpose: :deepen,
+      prompt:
+        Prompt.deepen(%{
+          skill: Catalog.fetch!(skill_id).name,
+          breadcrumb: breadcrumb(skill_id, path),
+          summary: node.summary || node.name,
+          depth: level_of(path) + 1
+        }),
+      node_name: node.name,
+      depth: level_of(path)
+    }
+  end
+
+  defp focus_for(skill_id, path) do
+    node = outline_node(skill_id, path)
+
+    %{
+      skill_id: skill_id,
+      path: path,
+      name: node.name,
+      breadcrumb: breadcrumb(skill_id, path),
+      level: level_of(path)
+    }
+  end
+
+  defp node_key(skill_id, path), do: "#{skill_id}:#{path}"
+
+  defp level_of(""), do: 1
+  defp level_of(path), do: length(String.split(path, "/", trim: true)) + 1
+
+  defp breadcrumb(skill_id, "") do
+    Catalog.fetch!(skill_id).name
+  end
+
+  defp breadcrumb(skill_id, path) do
+    names =
+      path
+      |> String.split("/", trim: true)
+      |> Enum.reduce({Topics.tree(skill_id), []}, fn slug, {nodes, names} ->
+        case Enum.find(nodes || [], &(&1.slug == slug)) do
+          nil -> {[], names ++ [slug]}
+          node -> {node.topics, names ++ [node.name]}
+        end
+      end)
+      |> elem(1)
+
+    Enum.join([Catalog.fetch!(skill_id).name | names], " / ")
+  end
+
+  defp outline_node(skill_id, "") do
+    %{
+      name: Catalog.fetch!(skill_id).name,
+      summary: Topics.skill_summary(skill_id) || Catalog.fetch!(skill_id).name
+    }
+  end
+
+  defp outline_node(skill_id, path) do
+    slugs = String.split(path, "/", trim: true)
+
+    case walk_topics(Topics.tree(skill_id), slugs) do
+      nil -> %{name: List.last(slugs) || path, summary: path}
+      node -> %{name: node.name, summary: node.summary || node.name}
+    end
+  end
+
+  defp walk_topics(_nodes, []), do: nil
+
+  defp walk_topics(nodes, [slug]) do
+    Enum.find(nodes, &(&1.slug == slug))
+  end
+
+  defp walk_topics(nodes, [slug | rest]) do
+    case Enum.find(nodes, &(&1.slug == slug)) do
+      nil -> nil
+      node -> walk_topics(node.topics, rest)
+    end
+  end
+
   defp status_text(:resolve), do: "Asking the agent to read the goal…"
+  defp status_text(:deepen), do: "Asking the agent for a deeper level…"
   defp status_text(:explain), do: "Asking the agent why each step matters…"
   defp status_text(:suggest), do: "Asking the agent for skips and order…"
 
@@ -474,12 +694,21 @@ defmodule PathfinderWeb.PlannerLive do
   end
 
   defp router_opts(socket) do
-    if socket.assigns.force_fail do
-      [providers: [], fallback_reason: :outage]
-    else
-      []
-    end
+    base =
+      if socket.assigns.force_fail do
+        [providers: [], fallback_reason: :outage]
+      else
+        []
+      end
+
+    Keyword.merge(base, Application.get_env(:pathfinder, :llm_opts, []))
   end
+
+  defp provider_atom("grok"), do: :grok
+  defp provider_atom("ollama"), do: :ollama
+  defp provider_atom("fallback"), do: :fallback
+  defp provider_atom(other) when is_atom(other), do: other
+  defp provider_atom(_other), do: :fallback
 
   defp force_fail_env? do
     System.get_env("LLM_FORCE_FAIL") in ["1", "true", "TRUE", "yes", "on"]

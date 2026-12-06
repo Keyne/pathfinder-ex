@@ -221,7 +221,7 @@ defmodule Pathfinder.Learners do
           {:ok, Learner.t()} | {:error, :unknown_topic | Ecto.Changeset.t()}
   def mark_topic(%Learner{} = learner, skill_id, topic_id) when is_binary(topic_id) do
     cond do
-      topic_id not in Topics.leaf_keys(Topics.tree(skill_id)) ->
+      topic_id not in Topics.task_keys(skill_id) ->
         {:error, :unknown_topic}
 
       whole_skill?(learner, skill_id) ->
@@ -244,7 +244,7 @@ defmodule Pathfinder.Learners do
           {:ok, Learner.t()} | {:error, term()}
   def unmark_topic(%Learner{} = learner, skill_id, topic_id) when is_binary(topic_id) do
     if whole_skill?(learner, skill_id) do
-      keys = Topics.leaf_keys(Topics.tree(skill_id)) -- [topic_id]
+      keys = Topics.task_keys(skill_id) -- [topic_id]
 
       learner
       |> replace_skill_marks(skill_id, keys)
