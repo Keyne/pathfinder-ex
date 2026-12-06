@@ -195,4 +195,4 @@ The first command should list the commits for that decision. The second should s
 - **When:** day 4. **Area:** agent setup
 - **Choice:** every node has a summary. Demo skills include a third level in `priv/topics.json`. **Go deeper** uses the existing LLM chain and stores the result in `topic_depths` by skill id and node path. Hours stop at the subtopic.
 - **Why:** opening a row should narrow the subject and add detail. Trade-off: generated levels are not scheduled, and without a key the fallback says it is a template.
-- **Commits:** pending
+- **Commits:** `7fb4017`
