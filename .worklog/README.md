@@ -149,7 +149,6 @@ The first command should list the commits for that decision. The second should s
 - **Why:** a fake transcript would not be a live call. Trade-off: CI cannot prove Grok itself. Run `export XAI_API_KEY=...` then `mix pathfinder.smoke` locally.
 - **Agent's role:** The brief said not to fake a live result. The agent stopped at instructions when no key was present.
 - **Commits:** `a8ebccd`
-- **Looking back:** Same choice. The key must stay out of the repo.
 
 ### D10. Suggestions are checked against prerequisite edges before they apply
 
@@ -161,7 +160,6 @@ The first command should list the commits for that decision. The second should s
 - **Why:** the graph, not the model, decides what is learnable next. Trade-off: a creative order that is still a valid learning sequence is kept, but only if it respects direct edges.
 - **Agent's role:** The brief required accept or reject with a cited edge. The agent put that rule in a pure module so tests do not need a key.
 - **Commits:** `c1ea200`
-- **Looking back:** Review the wording of the rejection. It has to be readable in the demo video.
 
 ### D11. Show accept or reject, and a switch for an LLM outage
 
@@ -173,14 +171,11 @@ The first command should list the commits for that decision. The second should s
 - **Why:** the video can show the failure path with one click. Trade-off: the deterministic fallback proposes a deliberately illegal order so the refusal is visible without a key.
 - **Agent's role:** The brief asked for a visible outage and for the agent to argue about order. The argument is the graph sentence, so it still appears when the model is skipped.
 - **Commits:** `9e10f75`, `d24c3bd`
-- **Looking back:** The illegal fallback order is for the demo. A real model should usually propose a legal one.
 
 ### D12. Demo learner, async agent calls, and a named fallback
 
 - **When:** day 3
 - **Area:** interface
-- **Context:** The video is three minutes. A frozen page or an unnamed fallback would fail it.
-- **Options considered:** type the scenario live; seed on boot; a button that loads one learner. Block on the HTTP call, or `start_async`.
 - **Choice:** "Load demo learner" sets Ada, goal React, JavaScript already working. Agent calls use `start_async`. The badge stays, and a sentence says why the fallback was used. A partly valid suggestion keeps the known ids.
 - **Why:** the shot list can start on a full path, and a bad model reply does not crash the view. Trade-off: loading the demo replaces the current learner.
 - **Agent's role:** The brief asked for a one-click start and a loading state. The agent used `start_async`.
@@ -190,9 +185,15 @@ The first command should list the commits for that decision. The second should s
 
 - **When:** day 3
 - **Area:** tooling
-- **Context:** Format and Credo already run. Dialyzer would check the specs.
-- **Options considered:** add Dialyzer to GitHub Actions; leave specs as documentation.
 - **Choice:** no Dialyzer job. `mix format --check-formatted` stays. Public planning and LLM functions keep `@spec`.
 - **Why:** a PLT build dominates CI time. Trade-off: a wrong spec can still pass.
 - **Agent's role:** The brief allowed Dialyzer if it was cheap. The agent judged it was not.
 - **Commits:** `dcd0d2b`
+
+### D14. Session logs sit next to the decision log
+
+- **When:** day 4
+- **Area:** agent setup
+- **Choice:** `.worklog/sessions/`, not the repo root and not omitted. A second pass redacts leftover home paths, subscription ids, a numeric user id, and the Phoenix dev signing secrets.
+- **Why:** reviewers look beside this file. The transcripts were copied, not rewritten. See `.worklog/sessions/README.md`.
+- **Commits:** `b1eb1ca`

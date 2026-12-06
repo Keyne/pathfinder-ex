@@ -85,4 +85,4 @@ flowchart LR
 
 ## Agentic tools
 
-Conventions for coding agents are in [AGENTS.md](AGENTS.md). Decisions D1–D13 and why they were made are in [.worklog/README.md](.worklog/README.md). Commit messages carry `Decision: Dn` trailers. Do not squash or rebase that history.
+Conventions for coding agents are in [AGENTS.md](AGENTS.md). Decisions D1–D14 and why they were made are in [.worklog/README.md](.worklog/README.md). Sanitized session logs for days 1–3 are in [.worklog/sessions/](.worklog/sessions/). Commit messages carry `Decision: Dn` trailers. Do not squash or rebase that history.
