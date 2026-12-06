@@ -79,15 +79,12 @@ defmodule Pathfinder.LLM.Fallback do
 
   defp deepen_children(name) do
     [
-      %{"name" => "#{name}: terms", "summary" => "Name the words people use for #{name}."},
+      %{"name" => "Terms", "summary" => "Name the words people use for #{name}."},
       %{
-        "name" => "#{name}: example",
+        "name" => "Example",
         "summary" => "Walk one small example of #{name} from start to finish."
       },
-      %{
-        "name" => "#{name}: pitfalls",
-        "summary" => "Notice the usual mistake when learning #{name}."
-      }
+      %{"name" => "Pitfalls", "summary" => "Notice the usual mistake when learning #{name}."}
     ]
   end
 

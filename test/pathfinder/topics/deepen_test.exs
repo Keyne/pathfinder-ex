@@ -60,6 +60,7 @@ defmodule Pathfinder.Topics.DeepenTest do
 
     assert {:ok, payload} = Fallback.complete(request, [])
     assert payload["detail"] =~ "template"
+    assert Enum.map(payload["children"], & &1["name"]) == ["Terms", "Example", "Pitfalls"]
   end
 
   defp router(responses) do

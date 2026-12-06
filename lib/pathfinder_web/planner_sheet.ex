@@ -313,10 +313,10 @@ defmodule PathfinderWeb.PlannerSheet do
 
     ~H"""
     <div class="wbs-block" id={study_id(@skill_id, @path)}>
-      <div class="wbs-line">
+      <div class="wbs-line wbs-study">
         <span class="wbs-id">PF-{@index}</span>
         <span aria-hidden="true"></span>
-        <span class="wbs-task" style={"padding-left: #{level_of(@path) * 12}px"}>
+        <span class="wbs-task" style={"padding-left: #{study_indent(@path)}px"}>
           <button
             type="button"
             id={toggle_id(@skill_id, @path)}
@@ -335,11 +335,6 @@ defmodule PathfinderWeb.PlannerSheet do
           </span>
           <span class="wbs-level">{level_name(level_of(@path))}</span>
         </span>
-        <span class="wbs-num wbs-hours"></span>
-        <span class="wbs-pred">—</span>
-        <span class="wbs-num"></span>
-        <span class="wbs-num wbs-finish"></span>
-        <span class="wbs-gantt" aria-hidden="true"></span>
       </div>
       <div :if={@open} class="wbs-reveal">
         <p class="wbs-blurb">
@@ -563,6 +558,11 @@ defmodule PathfinderWeb.PlannerSheet do
 
   defp level_of(""), do: 1
   defp level_of(path), do: length(String.split(path, "/", trim: true)) + 1
+
+  defp study_indent(path) do
+    extra = min(max(level_of(path) - 2, 0), 3) * 6
+    12 + extra
+  end
 
   defp level_name(1), do: "Overview"
   defp level_name(2), do: "Concepts"

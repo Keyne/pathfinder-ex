@@ -196,6 +196,10 @@
   gap: 0.3rem;
 }
 
+.wbs-study .wbs-task {
+  grid-column: 3 / 8;
+}
+
 .wbs-task > span:last-child {
   overflow: hidden;
   text-overflow: ellipsis;
@@ -227,6 +231,12 @@
   display: flex;
   min-width: 0;
   flex-direction: column;
+}
+
+.wbs-namecol > span:first-child {
+  overflow: hidden;
+  text-overflow: ellipsis;
+  white-space: nowrap;
 }
 
 .wbs-level {
