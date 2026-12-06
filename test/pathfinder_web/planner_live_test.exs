@@ -84,7 +84,9 @@ defmodule PathfinderWeb.PlannerLiveTest do
 
     view |> element("#accept-skip-21") |> render_click()
     refute has_element?(view, "#step-21")
-    assert render(view) =~ "HTML · working"
+    held = view |> element("#held-skills") |> render()
+    assert held =~ "HTML · working"
+    refute held =~ "0 years"
     refute has_element?(view, "#order-suggestion")
     assert render(view) =~ "proposed order was dropped"
   end
@@ -100,8 +102,12 @@ defmodule PathfinderWeb.PlannerLiveTest do
     assert has_element?(view, "#step-22")
     assert has_element?(view, "#step-9")
     refute has_element?(view, "#step-7")
-    assert html =~ "hours"
-    assert html =~ "weeks"
+    assert html =~ "56 hours total · 56 hours left · about 6 weeks left"
+
+    view |> element("#mark-done-22") |> render_click()
+    path = view |> element("#path-total") |> render()
+    assert path =~ "56 hours total · 40 hours left · about 4 weeks left"
+    assert view |> element("#progress") |> render() =~ "40 hours left · about 4 weeks"
   end
 
   test "a target skill can be added without the agent", %{conn: conn} do

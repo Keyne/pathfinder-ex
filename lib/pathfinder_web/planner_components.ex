@@ -55,11 +55,7 @@ defmodule PathfinderWeb.PlannerComponents do
           <p :if={@learner.skills == []} class="text-sm opacity-70">No skills yet.</p>
           <ul class="mt-2 space-y-2">
             <li :for={skill <- @learner.skills} class="flex items-center justify-between gap-3">
-              <span>
-                {Catalog.fetch!(skill.skill_id).name} · {level_name(skill.level)} · {years_label(
-                  skill.years
-                )}
-              </span>
+              <span>{held_label(skill)}</span>
               <button
                 id={"remove-skill-#{skill.skill_id}"}
                 type="button"
@@ -157,9 +153,7 @@ defmodule PathfinderWeb.PlannerComponents do
         <p :if={@path.steps == []} id="path-empty" class="text-sm opacity-70">
           No steps yet. Add a target skill, or load the demo learner.
         </p>
-        <p id="path-total" class="text-sm">
-          {@path.total_hours} hours total · {remaining_hours(@path, @progress)} hours left · about {@path.weeks_at_ten_hours} weeks at 10 hours a week
-        </p>
+        <p id="path-total" class="text-sm">{path_summary(@path, @progress)}</p>
         <ol class="space-y-3">
           <li :for={{step, index} <- Enum.with_index(@path.steps, 1)} id={"step-#{step.skill_id}"}>
             <div class="flex flex-wrap items-baseline justify-between gap-2">
@@ -369,6 +363,13 @@ defmodule PathfinderWeb.PlannerComponents do
     """
   end
 
+  defp path_summary(path, progress) do
+    left = remaining_hours(path, progress)
+    weeks = weeks_left(path, progress)
+
+    "#{path.total_hours} hours total · #{left} hours left · about #{weeks} weeks left at 10 hours a week"
+  end
+
   defp weeks_left(path, progress) do
     hours = remaining_hours(path, progress)
     if hours == 0, do: 0, else: div(hours + 9, 10)
@@ -406,6 +407,17 @@ defmodule PathfinderWeb.PlannerComponents do
   defp names(ids) do
     Enum.map_join(ids, ", ", &Catalog.fetch!(&1).name)
   end
+
+  defp held_label(skill) do
+    name = Catalog.fetch!(skill.skill_id).name
+
+    [name, level_name(skill.level), years_suffix(skill.years)]
+    |> Enum.reject(&is_nil/1)
+    |> Enum.join(" · ")
+  end
+
+  defp years_suffix(0), do: nil
+  defp years_suffix(years), do: years_label(years)
 
   defp years_label(1), do: "1 year"
   defp years_label(years), do: "#{years} years"
