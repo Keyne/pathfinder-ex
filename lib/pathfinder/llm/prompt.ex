@@ -37,21 +37,78 @@ defmodule Pathfinder.LLM.Prompt do
     """
   end
 
-  @spec suggest([map()]) :: String.t()
-  def suggest(steps) do
+  @spec suggest([map()], map()) :: String.t()
+  def suggest(steps, context \\ %{}) do
     lines = Enum.map_join(steps, "\n", fn step -> "#{step.skill_id} #{step.name}" end)
 
     """
-    Suggest skips or a new order for this learning path.
-    Reply with JSON: {"skip": [], "order": [], "note": "short reason"}
-    skip lists skill ids that could be skipped.
-    order, when not empty, lists every step id in the suggested order.
-    Use only the ids listed here. Return empty arrays if you would not change the plan.
+    You advise a learner on this path. Use the profile.
+    Do not stay silent when a step is likely already covered.
 
-    Steps:
+    Learner: #{context_name(context)}
+    Goal: #{context_goal(context)}
+    #{held_block(context)}
+
+    Current path, in the planner's order:
     #{lines}
+
+    Skip a step when the profile makes it likely the learner already covers it,
+    even if that skill is not listed as held.
+    Several years of a later skill usually cover its basics.
+    For example, three years of JavaScript usually covers HTML and CSS,
+    so those are skip candidates for a React path.
+    Each skip needs a confidence of high, medium, or low,
+    and a one-sentence reason tied to this profile.
+    If nothing in the profile supports a skip, return an empty skip list
+    and say why in the note.
+
+    Always return your preferred order of every step id above, once each,
+    even when you agree with the current order.
+    order_reason must argue for that order in one or two sentences.
+    If you keep the current order, say why it is the right one.
+    A skip does not remove that id from order.
+    The planner marks a skip as known on its own.
+
+    Reply with JSON only:
+    {"skip":[{"skill_id":21,"confidence":"high","reason":"one sentence"}],
+    "order":[21,22],"order_reason":"why this order","note":"short summary"}
+    Use only the step ids listed above.
+    The planner rejects an order that puts a skill ahead of a prerequisite
+    it still requires, and it cites that edge.
+    Prefer an order the prerequisites allow, and still argue for it.
     """
   end
+
+  defp context_name(%{name: name}) when is_binary(name) and name != "", do: name
+  defp context_name(_context), do: "Learner"
+
+  defp context_goal(%{goal: goal}) when is_binary(goal) and goal != "", do: goal
+  defp context_goal(_context), do: "(none)"
+
+  defp held_block(%{held: held}) when is_list(held) and held != [] do
+    lines =
+      held
+      |> Enum.sort_by(& &1.name)
+      |> Enum.map_join("\n", &held_line/1)
+
+    "Skills already held:\n#{lines}"
+  end
+
+  defp held_block(_context), do: "Skills already held: none."
+
+  defp held_line(skill) do
+    "- #{skill.name}, #{level_name(skill.level)}, #{years_phrase(skill.years)}"
+  end
+
+  defp years_phrase(1), do: "1 year"
+  defp years_phrase(years), do: "#{years} years"
+
+  defp level_name(0), do: "none"
+  defp level_name(1), do: "beginner"
+  defp level_name(2), do: "working"
+  defp level_name(3), do: "proficient"
+  defp level_name(4), do: "expert"
+  defp level_name(_level), do: "unknown"
 
   defp catalog do
     Catalog.skills()

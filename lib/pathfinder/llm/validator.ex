@@ -3,10 +3,14 @@ defmodule Pathfinder.LLM.Validator do
   Checks provider JSON against the skill catalog.
 
   Unknown skill ids are rejected. Explain and suggest answers must
-  also stay inside the skill ids on the current path.
+  also stay inside the skill ids on the current path. A skip may be
+  an id or an object with skill_id, confidence, and reason. Ids that
+  are not on the path are still dropped.
   """
 
   alias Pathfinder.Catalog
+
+  @confidences ~w(high medium low)
 
   @spec validate(Pathfinder.LLM.request(), term()) :: {:ok, map()} | {:error, term()}
   def validate(%{purpose: :resolve_goal}, payload) when is_map(payload) do
@@ -37,9 +41,9 @@ defmodule Pathfinder.LLM.Validator do
   def validate(%{purpose: :suggest} = request, payload) when is_map(payload) do
     allowed = MapSet.new(request[:skill_ids] || [])
 
-    with {:ok, skip} <- coerce_ids(payload["skip"] || []),
+    with {:ok, skips} <- parse_skip_list(payload["skip"] || []),
          {:ok, order} <- coerce_ids(payload["order"] || []) do
-      partition_suggestion(skip, order, allowed, note(payload))
+      partition_suggestion(skips, order, allowed, note(payload), order_reason(payload))
     end
   end
 
@@ -73,21 +77,93 @@ defmodule Pathfinder.LLM.Validator do
     end
   end
 
-  defp partition_suggestion(skip, order, allowed, note) do
-    {skip_ok, skip_bad} = Enum.split_with(skip, &keep_id?(&1, allowed))
+  defp partition_suggestion(skips, order, allowed, note, order_reason) do
+    {skip_ok, skip_bad} = Enum.split_with(skips, &keep_id?(&1.id, allowed))
     {order_ok, order_bad} = Enum.split_with(order, &keep_id?(&1, allowed))
-    dropped = Enum.uniq(skip_bad ++ order_bad)
+    kept = Enum.uniq_by(skip_ok, & &1.id)
+    dropped = Enum.uniq(Enum.map(skip_bad, & &1.id) ++ order_bad)
 
-    if skip_ok == [] and order_ok == [] and dropped != [] do
+    if kept == [] and order_ok == [] and dropped != [] do
       {:error, {:unknown_skills, dropped}}
     else
-      {:ok,
-       %{
-         skip: Enum.uniq(skip_ok),
-         order: Enum.uniq(order_ok),
-         note: note,
-         dropped: dropped
-       }}
+      {:ok, suggestion_data(kept, order_ok, note, order_reason, dropped)}
+    end
+  end
+
+  defp suggestion_data(skips, order, note, order_reason, dropped) do
+    %{
+      skip: Enum.map(skips, & &1.id),
+      skip_reasons: Map.new(skips, &{&1.id, %{confidence: &1.confidence, reason: &1.reason}}),
+      order: Enum.uniq(order),
+      order_reason: order_reason,
+      note: note,
+      dropped: dropped
+    }
+  end
+
+  defp parse_skip_list(items) when is_list(items) do
+    items
+    |> Enum.reduce_while({:ok, []}, &accumulate_skip/2)
+    |> reverse_skips()
+  end
+
+  defp parse_skip_list(_items), do: {:error, :malformed_json}
+
+  defp accumulate_skip(item, {:ok, acc}) do
+    case parse_skip_item(item) do
+      {:ok, skip} -> {:cont, {:ok, [skip | acc]}}
+      :error -> {:halt, {:error, :malformed_json}}
+    end
+  end
+
+  defp reverse_skips({:ok, acc}), do: {:ok, Enum.reverse(acc)}
+  defp reverse_skips(error), do: error
+
+  defp parse_skip_item(%{"skill_id" => id} = item) do
+    with {:ok, number} <- coerce_id(id),
+         {:ok, confidence} <- optional_confidence(item["confidence"]),
+         {:ok, reason} <- optional_text(item["reason"]) do
+      {:ok, %{id: number, confidence: confidence, reason: reason}}
+    else
+      :error -> :error
+    end
+  end
+
+  defp parse_skip_item(item) when is_map(item), do: :error
+
+  defp parse_skip_item(item) do
+    case coerce_id(item) do
+      {:ok, number} -> {:ok, %{id: number, confidence: nil, reason: nil}}
+      :error -> :error
+    end
+  end
+
+  defp optional_confidence(nil), do: {:ok, nil}
+
+  defp optional_confidence(value) when is_binary(value) do
+    case String.downcase(String.trim(value)) do
+      level when level in @confidences -> {:ok, level}
+      _other -> {:ok, nil}
+    end
+  end
+
+  defp optional_confidence(_value), do: :error
+
+  defp optional_text(nil), do: {:ok, nil}
+
+  defp optional_text(text) when is_binary(text) do
+    case String.trim(text) do
+      "" -> {:ok, nil}
+      trimmed -> {:ok, trimmed}
+    end
+  end
+
+  defp optional_text(_text), do: :error
+
+  defp order_reason(payload) do
+    case optional_text(payload["order_reason"]) do
+      {:ok, text} -> text
+      :error -> nil
     end
   end
 

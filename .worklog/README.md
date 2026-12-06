@@ -160,4 +160,11 @@ The first command should list the commits for that decision. The second should s
 - **When:** day 4. **Area:** agent setup
 - **Choice:** `XAI_TIMEOUT_MS` defaults to 20000 in runtime config, `.env.example`, and `Pathfinder.LLM.Grok`. Ollama stays at 8 seconds.
 - **Why:** a live `grok-4` call takes several seconds. Eight seconds was long enough to time out mid-demo and open the circuit. Trade-off: a dead Grok call now waits longer before the fallback answers.
+- **Commits:** `700bf4a`
+
+### D18. The advisor must engage, and the graph still decides
+
+- **When:** day 4. **Area:** agent setup
+- **Choice:** the suggest prompt includes held skills and asks for skips with a confidence and a reason, plus a full order and `order_reason` even when the order matches. The page shows that argument. `Suggestions` still refuses an illegal order and cites the edge.
+- **Why:** live `grok-4` returned only "Current order is logical." The old prompt said to return empty arrays when nothing should change. Trade-off: this environment has no key, so the new shape is tested with a stub. A live check still has to be run locally.
 - **Commits:** pending

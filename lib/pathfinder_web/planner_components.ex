@@ -284,6 +284,12 @@ defmodule PathfinderWeb.PlannerComponents do
             class="rounded-box bg-base-100 p-3"
           >
             <p class="font-medium">Skip {skip.name}</p>
+            <p
+              :for={line <- model_skip_lines(@suggestion, skip.skill_id)}
+              id={"skip-why-#{skip.skill_id}"}
+            >
+              {line}
+            </p>
             <p>{skip.reason}</p>
             <p
               :for={reason <- skip_result(@skip_results, skip.skill_id)}
@@ -319,6 +325,7 @@ defmodule PathfinderWeb.PlannerComponents do
             class="rounded-box bg-base-100 p-3"
           >
             <p class="font-medium">Proposed order: {names(@review.order.order)}</p>
+            <p :if={order_argument(@suggestion)} id="order-argument">{order_argument(@suggestion)}</p>
             <p id="order-reason">{@review.order.reason}</p>
             <div class="mt-2">
               <button
@@ -374,6 +381,33 @@ defmodule PathfinderWeb.PlannerComponents do
     hours = remaining_hours(path, progress)
     if hours == 0, do: 0, else: div(hours + 9, 10)
   end
+
+  defp model_skip_lines(suggestion, skill_id) do
+    suggestion
+    |> skip_detail(skill_id)
+    |> detail_lines()
+  end
+
+  defp skip_detail(%{skip_reasons: reasons}, skill_id) when is_map(reasons) do
+    Map.get(reasons, skill_id)
+  end
+
+  defp skip_detail(_suggestion, _skill_id), do: nil
+
+  defp detail_lines(%{reason: reason} = detail) when is_binary(reason) and reason != "" do
+    [confidence_prefix(detail.confidence) <> reason]
+  end
+
+  defp detail_lines(_detail), do: []
+
+  defp confidence_prefix(level) when level in ["high", "medium", "low"] do
+    "#{level} confidence. "
+  end
+
+  defp confidence_prefix(_level), do: ""
+
+  defp order_argument(%{order_reason: reason}) when is_binary(reason) and reason != "", do: reason
+  defp order_argument(_suggestion), do: nil
 
   defp skip_result(results, skill_id) do
     case Map.get(results, skill_id) do
