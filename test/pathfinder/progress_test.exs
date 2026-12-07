@@ -63,7 +63,7 @@ defmodule Pathfinder.ProgressTest do
     first = hd(html.topics)
 
     assert progress.next_topic.index == "1.1"
-    assert progress.next_topic.name == "Document structure & semantic elements"
+    assert progress.next_topic.name == "Document structure and metadata"
 
     marked = Progress.mark_topic(progress, 21, first.key)
     refute MapSet.member?(marked.done, 21)
@@ -74,7 +74,7 @@ defmodule Pathfinder.ProgressTest do
     assert MapSet.member?(finished.done, 21)
     assert finished.next.skill_id == 22
     assert finished.next_topic.index == "2.1"
-    assert finished.next_topic.name == "CSS selectors & cascade"
+    assert finished.next_topic.name == "Selectors and the cascade"
 
     reopened = Progress.unmark_topic(finished, 21, first.key)
     refute MapSet.member?(reopened.done, 21)

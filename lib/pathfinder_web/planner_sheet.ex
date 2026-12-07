@@ -24,7 +24,14 @@ defmodule PathfinderWeb.PlannerSheet do
 
   def sheet(assigns) do
     schedule = Schedule.build(assigns.path, Graph.default())
-    assigns = assign(assigns, :schedule, schedule)
+    weeks = max(schedule.total_weeks, 1)
+
+    assigns =
+      assigns
+      |> assign(:schedule, schedule)
+      |> assign(:weeks, weeks)
+      |> assign(:now, current_week(schedule, assigns.progress))
+      |> assign(:groups, week_groups(weeks))
 
     ~H"""
     <.focus_panel
@@ -33,27 +40,51 @@ defmodule PathfinderWeb.PlannerSheet do
       provider={shown_provider(@focus, @depths)}
       reason={shown_reason(@focus, @depths, @deepen_path, @deepen_reason)}
     />
-    <div id="wbs" class="wbs" style={"--wbs-weeks: #{max(@schedule.total_weeks, 1)}"}>
-      <div class="wbs-line wbs-head" role="row">
-        <span>WBS</span>
-        <span aria-hidden="true"></span>
-        <span>Task</span>
-        <span class="wbs-num wbs-hours">h</span>
-        <span class="wbs-pred">Pred</span>
-        <span class="wbs-num">Start</span>
-        <span class="wbs-num wbs-finish">Finish</span>
-        <span class="wbs-gantt">Timeline</span>
+    <div id="wbs-scroll" class="wbs-scroll">
+      <div
+        id="wbs"
+        class="wbs"
+        style={"--wbs-weeks: #{@weeks}; --wbs-now: #{@now}"}
+      >
+        <div class="wbs-line wbs-head" role="row">
+          <span class="wbs-c1"></span>
+          <span class="wbs-c2" aria-hidden="true"></span>
+          <span class="wbs-c3"></span>
+          <span class="wbs-c4"></span>
+          <span class="wbs-c5"></span>
+          <span class="wbs-c6"></span>
+          <span class="wbs-c7"></span>
+          <span class="wbs-gantt wbs-scale">
+            <span class="wbs-scale-top">
+              <span :for={group <- @groups} style={"flex: #{group.span}"}>{group.label}</span>
+            </span>
+          </span>
+        </div>
+        <div class="wbs-line wbs-head" role="row">
+          <span class="wbs-c1">WBS</span>
+          <span class="wbs-c2" aria-hidden="true"></span>
+          <span class="wbs-c3">Task</span>
+          <span class="wbs-c4 wbs-num wbs-hours">h</span>
+          <span class="wbs-c5 wbs-pred">Pred</span>
+          <span class="wbs-c6 wbs-num">Start</span>
+          <span class="wbs-c7 wbs-num wbs-finish">Finish</span>
+          <span class="wbs-gantt wbs-scale">
+            <span class="wbs-scale-bottom">
+              <span :for={week <- 1..@weeks} class={week == @now && "is-now"}>W{week}</span>
+            </span>
+          </span>
+        </div>
+        <.wbs_node
+          :for={row <- @schedule.rows}
+          row={row}
+          schedule={@schedule}
+          progress={@progress}
+          explanations={@explanations}
+          expanded={@expanded}
+          depths={@depths}
+          path=""
+        />
       </div>
-      <.wbs_node
-        :for={row <- @schedule.rows}
-        row={row}
-        schedule={@schedule}
-        progress={@progress}
-        explanations={@explanations}
-        expanded={@expanded}
-        depths={@depths}
-        path=""
-      />
     </div>
     """
   end
@@ -94,6 +125,20 @@ defmodule PathfinderWeb.PlannerSheet do
           {@copy.summary}
         </p>
         <.wiki_strip links={@copy.links} name={@row.name} />
+        <p :if={@copy.sources != []} class="wbs-sources">
+          Based on
+          <span :for={source <- @copy.sources} class="wbs-source">
+            <a
+              :if={source.url}
+              href={source.url}
+              target="_blank"
+              rel="noopener noreferrer"
+            >
+              {source.title}
+            </a>
+            <span :if={!source.url}>{source.title}</span>
+          </span>
+        </p>
         <p :if={@copy.detail} class="wbs-detail">{@copy.detail}</p>
         <p :for={why <- why(@explanations, @row)} class="wbs-why">{why}</p>
         <%= if @row.summary? do %>
@@ -186,9 +231,9 @@ defmodule PathfinderWeb.PlannerSheet do
 
   def cells(assigns) do
     ~H"""
-    <span class="wbs-id">PF-{@row.wbs}</span>
-    <.status_button row={@row} status={@status} />
-    <span class="wbs-task" style={"padding-left: #{@row.depth * 12}px"}>
+    <span class="wbs-id wbs-c1">PF-{@row.wbs}</span>
+    <span class="wbs-c2"><.status_button row={@row} status={@status} /></span>
+    <span class="wbs-task wbs-c3" style={"padding-left: #{@row.depth * 12}px"}>
       <button
         type="button"
         id={toggle_id(@row.skill_id, @path)}
@@ -210,11 +255,16 @@ defmodule PathfinderWeb.PlannerSheet do
       </span>
       <span class="wbs-level">{level_name(@level)}</span>
     </span>
-    <span class="wbs-num wbs-hours">{@row.hours}</span>
-    <span class="wbs-pred">{pred_label(@row)}</span>
-    <span class="wbs-num">{week(@row.start_week)}</span>
-    <span class="wbs-num wbs-finish">{week(@row.finish_week)}</span>
+    <span class="wbs-num wbs-hours wbs-c4">{@row.hours}</span>
+    <span class="wbs-pred wbs-c5">{pred_label(@row)}</span>
+    <span class="wbs-num wbs-c6">{week(@row.start_week)}</span>
+    <span class="wbs-num wbs-finish wbs-c7">{week(@row.finish_week)}</span>
     <span class="wbs-gantt" aria-hidden="true">
+      <span
+        :if={@row.predecessors != []}
+        class="wbs-link"
+        style={link_style(@row, @schedule)}
+      ></span>
       <span
         class={["wbs-bar", bar_class(@row, @status)]}
         style={bar_style(@row, @schedule)}
@@ -321,9 +371,9 @@ defmodule PathfinderWeb.PlannerSheet do
     ~H"""
     <div class="wbs-block" id={study_id(@skill_id, @path)}>
       <div class="wbs-line wbs-study">
-        <span class="wbs-id">PF-{@index}</span>
-        <span aria-hidden="true"></span>
-        <span class="wbs-task" style={"padding-left: #{study_indent(@path)}px"}>
+        <span class="wbs-id wbs-c1">PF-{@index}</span>
+        <span class="wbs-c2" aria-hidden="true"></span>
+        <span class="wbs-task wbs-c3" style={"padding-left: #{study_indent(@path)}px"}>
           <button
             type="button"
             id={toggle_id(@skill_id, @path)}
@@ -343,6 +393,11 @@ defmodule PathfinderWeb.PlannerSheet do
           </span>
           <span class="wbs-level">{level_name(level_of(@path))}</span>
         </span>
+        <span class="wbs-c4"></span>
+        <span class="wbs-c5"></span>
+        <span class="wbs-c6"></span>
+        <span class="wbs-c7"></span>
+        <span class="wbs-gantt" aria-hidden="true"></span>
       </div>
       <div :if={@open} class="wbs-reveal">
         <p class="wbs-blurb">
@@ -616,6 +671,7 @@ defmodule PathfinderWeb.PlannerSheet do
       summary: Topics.skill_summary(id),
       detail: cached_detail(cached) || Topics.skill_detail(id),
       links: Topics.skill_links(id),
+      sources: Topics.skill_sources(id),
       children: []
     }
   end
@@ -628,6 +684,7 @@ defmodule PathfinderWeb.PlannerSheet do
       summary: (node && node.summary) || row.name,
       detail: cached_detail(cached) || (node && node.detail),
       links: node_links(node),
+      sources: [],
       children: topic_children(node, cached)
     }
   end
@@ -711,6 +768,31 @@ defmodule PathfinderWeb.PlannerSheet do
   defp deeper_id(skill_id, path), do: "go-deeper-#{skill_id}-#{dom_path(path)}"
   defp study_id(skill_id, path), do: "study-#{skill_id}-#{dom_path(path)}"
   defp dom_path(path), do: String.replace(path, "/", "-")
+
+  defp current_week(schedule, %{next_topic: %{index: index}}) when is_binary(index) do
+    find_week(schedule.rows, index) || 1
+  end
+
+  defp current_week(_schedule, _progress), do: 1
+
+  defp find_week(rows, index) do
+    Enum.find_value(rows, fn row ->
+      if row.wbs == index, do: row.start_week, else: find_week(row.children, index)
+    end)
+  end
+
+  defp week_groups(total) do
+    1..max(total, 1)
+    |> Enum.chunk_every(4)
+    |> Enum.map(fn weeks ->
+      %{label: "W#{hd(weeks)}–#{List.last(weeks)}", span: length(weeks)}
+    end)
+  end
+
+  defp link_style(row, schedule) do
+    bar = Schedule.bar(row, schedule)
+    "left:0;width:#{fmt(bar.left)}%"
+  end
 
   defp bar_style(row, schedule) do
     bar = Schedule.bar(row, schedule)

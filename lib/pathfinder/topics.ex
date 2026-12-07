@@ -3,9 +3,9 @@ defmodule Pathfinder.Topics do
   Curated subtopics for each catalog skill.
 
   The tree is loaded from `priv/topics.json`, keyed by skill id. A topic
-  may contain further topics. Demo skills include a third level. Other
-  skills stop at the subtopic. Direct subtopic hours sum to the skill's
-  hours in `priv/prereqs.json`. Deeper nodes are notes and have no hours.
+  may contain further topics. Major skills carry a book-sized first level.
+  Direct subtopic hours sum to the skill's hours in `priv/prereqs.json`.
+  Deeper nodes are notes and have no hours.
   """
 
   defmodule Node do
@@ -53,6 +53,12 @@ defmodule Pathfinder.Topics do
     Table.metas() |> Map.get(skill_id, %{}) |> Map.get(:links, [])
   end
 
+  @doc "Books, specs, and docs the skill outline was drawn from."
+  @spec skill_sources(pos_integer()) :: [map()]
+  def skill_sources(skill_id) when is_integer(skill_id) do
+    Table.metas() |> Map.get(skill_id, %{}) |> Map.get(:sources, [])
+  end
+
   @doc "Keys of the schedulable subtopics, the direct children of a skill."
   @spec task_keys(pos_integer()) :: [String.t()]
   def task_keys(skill_id) when is_integer(skill_id) do
@@ -84,8 +90,8 @@ defmodule Pathfinder.Topics do
   @doc """
   Checks the loaded tree against prerequisite hours.
 
-  Every catalog skill in the graph has three to six direct subtopics,
-  and those hours sum to the skill.
+  Every catalog skill in the graph has between three and sixteen direct
+  subtopics, and those hours sum to the skill.
   """
   @spec audit() :: :ok
   def audit do
@@ -107,14 +113,15 @@ defmodule Pathfinder.Topics do
   end
 
   defp parse_skill(nodes) when is_list(nodes) do
-    {%{summary: nil, detail: nil, links: []}, parse_nodes(nodes, "")}
+    {%{summary: nil, detail: nil, links: [], sources: []}, parse_nodes(nodes, "")}
   end
 
   defp parse_skill(%{"topics" => topics} = raw) when is_list(topics) do
     {%{
        summary: blank_text(raw["summary"]),
        detail: blank_text(raw["detail"]),
-       links: parse_links(raw["links"])
+       links: parse_links(raw["links"]),
+       sources: parse_sources(raw["sources"])
      }, parse_nodes(topics, "")}
   end
 
@@ -212,6 +219,42 @@ defmodule Pathfinder.Topics do
 
   defp parse_links(_list), do: []
 
+  defp parse_sources(list) when is_list(list) do
+    Enum.flat_map(list, fn
+      %{"title" => title, "kind" => kind} = raw
+      when is_binary(title) and kind in ["book", "docs", "spec", "course"] ->
+        case String.trim(title) do
+          "" ->
+            []
+
+          title ->
+            [
+              %{
+                title: title,
+                kind: kind,
+                url: http_url(raw["url"]),
+                isbn: blank_text(raw["isbn"])
+              }
+            ]
+        end
+
+      _other ->
+        []
+    end)
+  end
+
+  defp parse_sources(_list), do: []
+
+  defp http_url(url) when is_binary(url) do
+    trimmed = String.trim(url)
+
+    if String.starts_with?(trimmed, "https://") or String.starts_with?(trimmed, "http://") do
+      trimmed
+    end
+  end
+
+  defp http_url(_url), do: nil
+
   defp join_key("", slug), do: slug
   defp join_key(prefix, slug), do: prefix <> "/" <> slug
 
@@ -268,7 +311,7 @@ defmodule Pathfinder.Topics do
 
   defp meta_error(errors, _meta), do: [:skill_summary | errors]
 
-  defp count_error(errors, nodes) when length(nodes) in 3..6, do: errors
+  defp count_error(errors, nodes) when length(nodes) in 3..16, do: errors
   defp count_error(errors, _nodes), do: [:count | errors]
 
   defp sum_error(errors, nodes, skill_hours) do

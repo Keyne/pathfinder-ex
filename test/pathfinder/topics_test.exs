@@ -15,7 +15,7 @@ defmodule Pathfinder.TopicsTest do
 
     Enum.each(graph.hours, fn {id, hours} ->
       nodes = Topics.tree(id)
-      assert length(nodes) in 3..6
+      assert length(nodes) in 3..16
       assert Enum.sum(Enum.map(nodes, & &1.hours)) == hours
       assert is_binary(Topics.skill_summary(id))
       assert Enum.all?(nodes, &valid_topic?/1)
@@ -49,9 +49,22 @@ defmodule Pathfinder.TopicsTest do
 
     css = Topics.tree(22)
     selectors = hd(css)
-    assert selectors.name == "CSS selectors & cascade"
-    assert selectors.summary =~ "cascade"
-    refute selectors.summary =~ "CSS selectors & cascade in CSS"
+    assert selectors.name == "Selectors and the cascade"
+    assert selectors.summary =~ "Specificity"
+    refute selectors.summary =~ "the terms"
+  end
+
+  test "the demo path skills follow a book-sized outline" do
+    for id <- [21, 22, 7, 9, 57] do
+      nodes = Topics.tree(id)
+      assert length(nodes) in 8..15
+      assert Enum.all?(nodes, &(length(&1.topics) in 2..6))
+      assert Topics.skill_sources(id) != []
+      assert Enum.all?(Topics.skill_sources(id), &(&1.kind in ["book", "docs", "spec", "course"]))
+    end
+
+    assert Graph.default().hours[21] == 24
+    assert Graph.default().hours[22] == 24
   end
 
   test "the demo skills include a third level with summaries" do
@@ -76,14 +89,15 @@ defmodule Pathfinder.TopicsTest do
     assert html.index == "1"
     assert html.name == "HTML"
     assert hd(html.topics).index == "1.1"
-    assert hd(html.topics).name == "Document structure & semantic elements"
-    assert Enum.at(html.topics, 1).name == "Forms & inputs"
+    assert hd(html.topics).name == "Document structure and metadata"
+    assert Enum.at(html.topics, 1).name == "Text and semantics"
+    assert length(html.topics) >= 8
     assert Enum.sum(Enum.map(html.topics, & &1.hours)) == html.hours
 
     css = Enum.find(path.steps, &(&1.skill_id == 22))
     assert css.index == "2"
     assert hd(css.topics).index == "2.1"
-    assert hd(css.topics).name == "CSS selectors & cascade"
+    assert hd(css.topics).name == "Selectors and the cascade"
 
     {:ok, skipped} = Suggestions.apply_skip(target!(9), Enum.map(path.steps, & &1.skill_id), 21)
     again = Path.build(skipped, graph)

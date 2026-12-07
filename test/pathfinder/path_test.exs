@@ -13,8 +13,8 @@ defmodule Pathfinder.PathTest do
     path = Path.build(target!(9), graph)
     assert Enum.map(path.steps, & &1.skill_id) == [21, 22, 7, 9]
     assert Enum.map(path.steps, & &1.name) == ["HTML", "CSS", "JavaScript", "React.js"]
-    assert path.total_hours == 10 + 16 + 40 + 30
-    assert path.weeks_at_ten_hours == 10
+    assert path.total_hours == 24 + 24 + 40 + 30
+    assert path.weeks_at_ten_hours == 12
   end
 
   test "a beginner level cuts the hours, and experience cuts them further", %{graph: graph} do
@@ -22,7 +22,7 @@ defmodule Pathfinder.PathTest do
     path = Path.build(beginner, graph)
     js = Enum.find(path.steps, &(&1.skill_id == 7))
     assert js.hours == 20
-    assert path.total_hours == 10 + 16 + 20 + 30
+    assert path.total_hours == 24 + 24 + 20 + 30
 
     {:ok, experienced} = Profile.put_skill(target!(9), 7, 1, 2)
     path = Path.build(experienced, graph)
@@ -35,7 +35,7 @@ defmodule Pathfinder.PathTest do
     path = Path.build(profile, graph)
 
     assert Enum.map(path.steps, & &1.skill_id) == [21, 22, 9]
-    assert path.total_hours == 10 + 16 + 30
+    assert path.total_hours == 24 + 24 + 30
   end
 
   test "a valid custom order replaces the default tie break", %{graph: graph} do

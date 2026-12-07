@@ -180,20 +180,20 @@ The first command should list the commits for that decision. The second should s
 ### D21. The path is a task sheet with a week schedule
 
 - **Choice:** `Pathfinder.Schedule` sets predecessors and start and finish weeks. The page is one row per step: a status circle, name, hours, predecessors, weeks, and a bar. A skill row rolls its subtopics up.
-- **Why:** the tree was still a card list. A project sheet shows order and time on one line. Trade-off: weeks assume 10 hours a week, and a known prerequisite is not listed.
 - **Commits:** `833d15d`
 ### D22. Deeper outline levels are requested, then cached
 
 - **Choice:** every node has a summary. Demo skills include a third level in `priv/topics.json`. **Go deeper** uses the existing LLM chain and stores the result in `topic_depths` by skill id and node path. The next prompt and breadcrumb read that cache. A child that repeats an ancestor or sibling is dropped. Hours stop at the subtopic.
-- **Why:** opening a row should narrow the subject and add detail. Trade-off: generated levels are not scheduled, and without a key the fallback says it is a template.
 - **Commits:** `7fb4017`, `9b83c5f`
 ### D23. The status circle is not the row toggle
 
 - **Choice:** the circle marks the subtopic or the skill and does not open or close the row. The provider badge is shown only when the focused node's text came from the cache. Templated summaries in `priv/topics.json` were rewritten as specific sentences.
-- **Why:** the circle click never reached the server, and static outline text carried an "Answered by Grok" label.
 - **Commits:** `831622c`
 ### D24. Wikipedia links sit under each outline node
-- **When:** day 4. **Area:** interface
 - **Choice:** each node lists 2–4 English Wikipedia articles, broad first, with a local W mark. Generated titles are resolved with a short timeout and cached; a miss or the fallback is one search link. The REST summary API dropped 404s and disambiguation pages.
-- **Why:** the outline named a subject and did not point at a source. Trade-off: the icon stays local, so the CSP header is unchanged.
 - **Commits:** `c072a64`
+### D25. A full-width dark project sheet, and a wider demo outline
+- **When:** day 4. **Area:** interface
+- **Choice:** the page uses the window width on a near-black theme. The path is a frozen task grid plus a scrolling week timeline, with summary brackets and a link into each bar. HTML is 24 hours and CSS is 24. Those two, plus JavaScript, React.js, and Django, follow book and spec outlines and name their sources. The other skills keep their shorter trees.
+- **Why:** 10 hours of HTML could not cover the living standard. A centered column hid the timeline.
+- **Commits:** `pending`

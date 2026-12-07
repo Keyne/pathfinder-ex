@@ -17,30 +17,31 @@ defmodule Pathfinder.ScheduleTest do
     path = Path.build(profile, graph)
     sheet = Schedule.build(path, graph)
 
-    assert sheet.total_hours == 56
-    assert sheet.total_weeks == 6
+    assert sheet.total_hours == 78
+    assert sheet.total_weeks == 8
     assert Enum.map(sheet.rows, & &1.wbs) == ["1", "2", "3"]
 
     html = hd(sheet.rows)
     assert html.summary?
     assert html.predecessors == []
     assert html.start_week == 1
-    assert html.finish_week == 1
-    assert Enum.map(html.children, & &1.wbs) == ["1.1", "1.2", "1.3", "1.4"]
-    assert Enum.map(html.children, & &1.predecessors) == [[], ["1.1"], ["1.2"], ["1.3"]]
+    assert html.finish_hour == 24
+    assert length(html.children) >= 8
+    assert hd(html.children).predecessors == []
+    assert Enum.at(html.children, 1).predecessors == ["1.1"]
     assert hd(html.children).start_hour == 0
-    assert List.last(html.children).finish_hour == 10
+    last_html = List.last(html.children)
+    assert last_html.finish_hour == 24
 
     css = Enum.at(sheet.rows, 1)
-    assert hd(css.children).predecessors == ["1.4"]
-    assert hd(css.children).start_week == 2
-    assert List.last(css.children).finish_hour == 26
-    assert css.finish_week == 3
+    assert hd(css.children).predecessors == [last_html.wbs]
+    assert hd(css.children).start_hour == 24
+    assert css.finish_hour == 48
 
     react = Enum.at(sheet.rows, 2)
-    assert hd(react.children).predecessors == ["1.4", "2.4"]
-    assert react.start_hour == 26
-    assert react.finish_week == 6
+    assert hd(react.children).predecessors == [last_html.wbs, List.last(css.children).wbs]
+    assert react.start_hour == 48
+    assert react.finish_week == 8
     refute Enum.any?(sheet.rows, &(&1.skill_id == 7))
   end
 

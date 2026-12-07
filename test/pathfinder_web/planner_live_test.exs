@@ -13,7 +13,7 @@ defmodule PathfinderWeb.PlannerLiveTest do
     view |> element("#resolve-goal") |> render_click()
     html = render_async(view)
     assert html =~ "Fell back to the deterministic planner"
-    assert html =~ "96 hours"
+    assert html =~ "118 hours"
     assert has_element?(view, "#step-21")
     assert has_element?(view, "#step-22")
     assert has_element?(view, "#step-7")
@@ -24,7 +24,7 @@ defmodule PathfinderWeb.PlannerLiveTest do
     assert html =~ "Added"
 
     view |> element("#mark-done-21") |> render_click()
-    assert has_element?(view, "#up-next", "CSS")
+    assert has_element?(view, "#up-next", "Selectors and the cascade")
 
     view
     |> form("#add-skill", skill: %{skill_id: "7", level: "2", years: "1"})
@@ -102,12 +102,12 @@ defmodule PathfinderWeb.PlannerLiveTest do
     assert has_element?(view, "#step-22")
     assert has_element?(view, "#step-9")
     refute has_element?(view, "#step-7")
-    assert html =~ "56 hours total · 56 hours left · about 6 weeks left"
+    assert html =~ "78 hours total · 78 hours left · about 8 weeks left"
 
     view |> element("#mark-done-22") |> render_click()
     path = view |> element("#path-total") |> render()
-    assert path =~ "56 hours total · 40 hours left · about 4 weeks left"
-    assert view |> element("#progress") |> render() =~ "40 hours left · about 4 weeks"
+    assert path =~ "78 hours total · 54 hours left · about 6 weeks left"
+    assert view |> element("#progress") |> render() =~ "54 hours left · about 6 weeks"
   end
 
   test "the learning path is a task sheet and the status circle toggles done", %{conn: conn} do
@@ -117,63 +117,63 @@ defmodule PathfinderWeb.PlannerLiveTest do
 
     assert html =~ "PF-1"
     assert html =~ "PF-1.1"
-    assert html =~ "Document structure &amp; semantic elements"
+    assert html =~ "Document structure and metadata"
     assert html =~ ">CSS<"
     assert has_element?(view, "#toggle-21[aria-expanded='true']")
     refute has_element?(view, "#toggle-22[aria-expanded='true']")
-    assert has_element?(view, "#wbs-22[data-preds='1.4'][data-start='W2']")
+    assert has_element?(view, "#wbs-22[data-preds='1.13'][data-start='W3']")
     assert html =~ "Overview"
     assert html =~ "Concepts"
-    assert has_element?(view, "#wbs-21[data-start='W1'][data-finish='W1']")
-    assert has_element?(view, "#mark-topic-21-document-structure-and-semantic-elements.is-next")
+    assert has_element?(view, "#wbs-21[data-start='W1'][data-finish='W3']")
+    assert has_element?(view, "#mark-topic-21-document-structure-and-metadata.is-next")
     assert has_element?(view, "#mark-done-22.is-todo")
     refute html =~ "btn btn-primary btn-xs\">\n                  Mark done"
 
-    view |> element("#mark-topic-21-document-structure-and-semantic-elements") |> render_click()
+    view |> element("#mark-topic-21-document-structure-and-metadata") |> render_click()
     html = render(view)
-    assert html =~ "Up next: 1.2 Forms &amp; inputs"
-    assert html =~ "54 hours left"
-    assert has_element?(view, "#unmark-topic-21-document-structure-and-semantic-elements.is-done")
-    assert has_element?(view, "#wbs-21-forms-and-inputs.is-next")
+    assert html =~ "Up next: 1.2 Text and semantics"
+    assert html =~ "76 hours left"
+    assert has_element?(view, "#unmark-topic-21-document-structure-and-metadata.is-done")
+    assert has_element?(view, "#wbs-21-text-and-semantics.is-next")
     assert has_element?(view, "#mark-done-21.is-next")
 
     view |> element("#mark-done-21") |> render_click()
     html = render(view)
-    assert html =~ "Up next: 2.1 CSS selectors &amp; cascade"
-    assert html =~ "46 hours left"
+    assert html =~ "Up next: 2.1 Selectors and the cascade"
+    assert html =~ "54 hours left"
     assert has_element?(view, "#toggle-21[aria-expanded='true']")
     refute has_element?(view, "#toggle-22[aria-expanded='true']")
     assert has_element?(view, "#unmark-21.is-done")
 
     view |> element("#toggle-22") |> render_click()
-    assert has_element?(view, "#mark-topic-22-css-selectors-and-cascade.is-next")
+    assert has_element?(view, "#mark-topic-22-selectors-and-the-cascade.is-next")
   end
 
   test "the status circle itself marks a subtopic and leaves the row closed", %{conn: conn} do
     {:ok, view, _html} = live(conn, ~p"/")
     view |> element("#load-demo") |> render_click()
 
-    circle = "#wbs-21-document-structure-and-semantic-elements button.wbs-status"
+    circle = "#wbs-21-document-structure-and-metadata button.wbs-status"
     html = view |> element(circle) |> render()
     assert html =~ "phx-click=\"mark_topic\""
-    assert html =~ "phx-value-topic=\"document-structure-and-semantic-elements\""
+    assert html =~ "phx-value-topic=\"document-structure-and-metadata\""
     refute html =~ "stopPropagation"
     refute html =~ "onclick"
 
     assert has_element?(
              view,
-             "#toggle-21-document-structure-and-semantic-elements[aria-expanded='false']"
+             "#toggle-21-document-structure-and-metadata[aria-expanded='false']"
            )
 
     view |> element(circle) |> render_click()
     html = render(view)
-    assert html =~ "Up next: 1.2 Forms &amp; inputs"
-    assert html =~ "54 hours left"
-    assert has_element?(view, "#unmark-topic-21-document-structure-and-semantic-elements.is-done")
+    assert html =~ "Up next: 1.2 Text and semantics"
+    assert html =~ "76 hours left"
+    assert has_element?(view, "#unmark-topic-21-document-structure-and-metadata.is-done")
 
     assert has_element?(
              view,
-             "#toggle-21-document-structure-and-semantic-elements[aria-expanded='false']"
+             "#toggle-21-document-structure-and-metadata[aria-expanded='false']"
            )
 
     assert has_element?(view, "#toggle-21[aria-expanded='true']")
@@ -181,23 +181,23 @@ defmodule PathfinderWeb.PlannerLiveTest do
     mark =
       Pathfinder.Repo.get_by!(Pathfinder.Learners.ProgressMark,
         skill_id: 21,
-        topic_id: "document-structure-and-semantic-elements"
+        topic_id: "document-structure-and-metadata"
       )
 
-    assert mark.topic_id == "document-structure-and-semantic-elements"
+    assert mark.topic_id == "document-structure-and-metadata"
 
-    forms = "#wbs-21-forms-and-inputs button.wbs-status"
+    forms = "#wbs-21-text-and-semantics button.wbs-status"
     view |> element(forms) |> render_click()
-    assert render(view) =~ "Up next: 1.3 Media, links, and accessibility"
+    assert render(view) =~ "Up next: 1.3 Links and navigation"
 
     assert has_element?(
              view,
-             "#toggle-21-forms-and-inputs[aria-expanded='false']"
+             "#toggle-21-text-and-semantics[aria-expanded='false']"
            )
 
     view |> element("#wbs-21 button.wbs-status") |> render_click()
     html = render(view)
-    assert html =~ "Up next: 2.1 CSS selectors &amp; cascade"
+    assert html =~ "Up next: 2.1 Selectors and the cascade"
     assert has_element?(view, "#toggle-21[aria-expanded='true']")
     assert has_element?(view, "#unmark-21.is-done")
 
@@ -238,21 +238,21 @@ defmodule PathfinderWeb.PlannerLiveTest do
 
     {:ok, view, _html} = live(conn, ~p"/")
     view |> element("#load-demo") |> render_click()
-    view |> element("#toggle-21-document-structure-and-semantic-elements") |> render_click()
+    view |> element("#toggle-21-document-structure-and-metadata") |> render_click()
     html = render(view)
 
     assert html =~ "PF-1.1.1"
-    assert html =~ "Document skeleton"
-    assert html =~ "Doctype, html, head, and body"
+    assert html =~ "Doctype and the root element"
+    assert html =~ "The doctype selects standards mode"
     assert html =~ "Details"
     assert has_element?(view, "#wbs-focus")
 
     view
-    |> element("#toggle-21-document-structure-and-semantic-elements-document-skeleton")
+    |> element("#toggle-21-document-structure-and-metadata-doctype-and-the-root-element")
     |> render_click()
 
     view
-    |> element("#go-deeper-21-document-structure-and-semantic-elements-document-skeleton")
+    |> element("#go-deeper-21-document-structure-and-metadata-doctype-and-the-root-element")
     |> render_click()
 
     html = render_async(view)
@@ -265,12 +265,12 @@ defmodule PathfinderWeb.PlannerLiveTest do
     refute html =~ "upload.wikimedia.org"
 
     view
-    |> element("#toggle-21-document-structure-and-semantic-elements-headings-and-outline")
+    |> element("#toggle-21-document-structure-and-metadata-head-and-the-document-title")
     |> render_click()
 
     static = render(view)
     refute static =~ "Answered by Grok"
-    assert static =~ "One h1, then headings that nest without skipped levels."
+    assert static =~ "head holds metadata"
   end
 
   test "a second deepen uses the generated name, not its slug", %{conn: conn} do
@@ -320,32 +320,32 @@ defmodule PathfinderWeb.PlannerLiveTest do
 
     {:ok, view, _html} = live(conn, ~p"/")
     view |> element("#load-demo") |> render_click()
-    view |> element("#toggle-21-document-structure-and-semantic-elements") |> render_click()
+    view |> element("#toggle-21-document-structure-and-metadata") |> render_click()
 
     view
-    |> element("#toggle-21-document-structure-and-semantic-elements-document-skeleton")
+    |> element("#toggle-21-document-structure-and-metadata-doctype-and-the-root-element")
     |> render_click()
 
     view
-    |> element("#go-deeper-21-document-structure-and-semantic-elements-document-skeleton")
+    |> element("#go-deeper-21-document-structure-and-metadata-doctype-and-the-root-element")
     |> render_click()
 
     render_async(view)
     assert_receive {:prompt, _first}
 
     generated =
-      "#toggle-21-document-structure-and-semantic-elements-document-skeleton-doctype-declaration"
+      "#toggle-21-document-structure-and-metadata-doctype-and-the-root-element-doctype-declaration"
 
     view |> element(generated) |> render_click()
     focus = view |> element("#wbs-focus") |> render()
     assert focus =~ "Doctype Declaration"
     assert focus =~ summary
     refute focus =~ "doctype-declaration"
-    refute focus =~ "document-skeleton/doctype-declaration"
+    refute focus =~ "doctype-and-the-root-element/doctype-declaration"
 
     view
     |> element(
-      "#go-deeper-21-document-structure-and-semantic-elements-document-skeleton-doctype-declaration"
+      "#go-deeper-21-document-structure-and-metadata-doctype-and-the-root-element-doctype-declaration"
     )
     |> render_click()
 
@@ -355,7 +355,7 @@ defmodule PathfinderWeb.PlannerLiveTest do
     assert second =~ summary
     assert second =~ "Missing Doctype Pitfall"
     refute second =~ "doctype-declaration"
-    refute second =~ "document-skeleton/doctype-declaration"
+    refute second =~ "doctype-and-the-root-element/doctype-declaration"
     assert render(view) =~ "Public identifier"
     refute render(view) =~ "This repeats a sibling."
   end

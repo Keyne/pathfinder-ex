@@ -16,3 +16,9 @@ Each outline node should show a few Wikipedia links, with an icon, the way a lin
 ## Check
 
 `mix test`, `mix credo --strict`, and `mix format --check-formatted`.
+
+## Later the same branch
+
+The demo-path outlines (HTML, CSS, JavaScript, React.js, Django) were widened to match MDN, the HTML living standard, the CSS specifications, react.dev Learn, the JavaScript guide, and the Django tutorial and topics. HTML went from 10 hours to 24, and CSS from 16 to 24, so the hours can cover that scope. Each of those skills lists its sources on the row.
+
+The planner page then dropped the centered max width. The default theme is a near-black sheet. The learning path keeps the task columns fixed and scrolls a week timeline: a two-tier week header, vertical gridlines, the current week highlighted, bracket bars on parent rows, and a connector into each task bar. The status circle still marks a row done.

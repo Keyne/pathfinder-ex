@@ -23,15 +23,15 @@
   on Elixir colors. Build your own at: https://daisyui.com/theme-generator/ */
 @plugin "daisyui/packages/bundle/daisyui-theme" {
   name: "dark";
-  default: false;
+  default: true;
   prefersdark: true;
   color-scheme: "dark";
-  --color-base-100: oklch(30.33% 0.016 252.42);
-  --color-base-200: oklch(25.26% 0.014 253.1);
-  --color-base-300: oklch(20.15% 0.012 254.09);
-  --color-base-content: oklch(97.807% 0.029 256.847);
-  --color-primary: oklch(58% 0.233 277.117);
-  --color-primary-content: oklch(96% 0.018 272.314);
+  --color-base-100: oklch(16% 0.012 265);
+  --color-base-200: oklch(20% 0.014 265);
+  --color-base-300: oklch(26% 0.016 265);
+  --color-base-content: oklch(90% 0.012 265);
+  --color-primary: oklch(68% 0.14 265);
+  --color-primary-content: oklch(16% 0.02 265);
   --color-secondary: oklch(58% 0.233 277.117);
   --color-secondary-content: oklch(96% 0.018 272.314);
   --color-accent: oklch(60% 0.25 292.717);
@@ -58,7 +58,7 @@
 
 @plugin "daisyui/packages/bundle/daisyui-theme" {
   name: "light";
-  default: true;
+  default: false;
   prefersdark: false;
   color-scheme: "light";
   --color-base-100: oklch(98% 0 0);
@@ -120,20 +120,78 @@
   padding: 1rem 0.75rem 0.35rem;
 }
 
+.wbs-scroll {
+  overflow-x: auto;
+  width: 100%;
+  border: 1px solid color-mix(in oklch, var(--color-base-content) 16%, transparent);
+  border-radius: 0.5rem;
+  background: var(--color-base-100);
+}
+
 .wbs {
-  --wbs-line: color-mix(in oklch, var(--color-base-content) 10%, transparent);
+  --wbs-line: color-mix(in oklch, var(--color-base-content) 14%, transparent);
+  --wbs-bg: var(--color-base-100);
+  --wbs-week: 2.6rem;
+  display: grid;
+  grid-template-columns:
+    4.2rem 1.6rem 22rem 2.4rem 4.4rem 3rem 3.2rem
+    minmax(calc(var(--wbs-weeks) * var(--wbs-week)), 1fr);
+  min-width: calc(40.8rem + var(--wbs-weeks) * var(--wbs-week));
   font-size: 0.8125rem;
+}
+
+.wbs-block,
+.wbs-reveal {
+  display: contents;
+}
+
+.wbs-reveal > p,
+.wbs-reveal > .wiki-row,
+.wbs-reveal > .wbs-sources,
+.wbs-reveal > .wbs-deeper {
+  grid-column: 1 / 8;
+  padding: 0.15rem 0.75rem 0.3rem 6.2rem;
 }
 
 .wbs-line {
   display: grid;
-  grid-template-columns: 5.4rem 1.4rem minmax(0, 1fr) 2.7rem 5.4rem 2.6rem 3.6rem minmax(5.5rem, 8.5rem);
-  gap: 0.35rem;
+  grid-column: 1 / -1;
+  grid-template-columns: subgrid;
   align-items: center;
-  min-height: 1.85rem;
-  padding: 0.15rem 0.35rem;
+  min-height: 2.05rem;
   border-bottom: 1px solid var(--wbs-line);
   color: var(--color-base-content);
+}
+
+.wbs-c1,
+.wbs-c2,
+.wbs-c3,
+.wbs-c4,
+.wbs-c5,
+.wbs-c6,
+.wbs-c7 {
+  position: sticky;
+  z-index: 2;
+  background: var(--wbs-bg);
+}
+
+.wbs-c1 { left: 0; }
+.wbs-c2 { left: 4.2rem; }
+.wbs-c3 { left: 5.8rem; }
+.wbs-c4 { left: 27.8rem; }
+.wbs-c5 { left: 30.2rem; }
+.wbs-c6 { left: 34.6rem; }
+.wbs-c7 { left: 37.6rem; }
+
+.wbs-head .wbs-c1,
+.wbs-head .wbs-c2,
+.wbs-head .wbs-c3,
+.wbs-head .wbs-c4,
+.wbs-head .wbs-c5,
+.wbs-head .wbs-c6,
+.wbs-head .wbs-c7 {
+  z-index: 4;
+  background: var(--color-base-200);
 }
 
 .wbs-head {
@@ -197,7 +255,7 @@
 }
 
 .wbs-study .wbs-task {
-  grid-column: 3 / 8;
+  min-width: 0;
 }
 
 .wbs-task > span:last-child {
@@ -299,6 +357,9 @@
 
 .wiki-row.is-compact {
   margin-top: 0.12rem;
+  flex-wrap: nowrap;
+  max-height: 1.15rem;
+  overflow: hidden;
 }
 
 .wiki-card {
@@ -354,6 +415,22 @@
   font-weight: 400;
 }
 
+.wbs-sources {
+  margin: 0.15rem 0 0.3rem;
+  color: color-mix(in oklch, var(--color-base-content) 55%, transparent);
+  font-size: 0.7rem;
+}
+
+.wbs-source {
+  margin-left: 0.35rem;
+}
+
+.wbs-source a {
+  color: inherit;
+  text-decoration: underline;
+  text-underline-offset: 0.12em;
+}
+
 .wbs-deeper {
   margin-top: 0.35rem;
   padding: 0.15rem 0.45rem;
@@ -399,7 +476,8 @@
 }
 
 .wbs-line.is-next {
-  background: color-mix(in oklch, var(--color-primary) 10%, transparent);
+  --wbs-bg: color-mix(in oklch, var(--color-primary) 16%, var(--color-base-100));
+  background: var(--wbs-bg);
 }
 
 .wbs-line.is-done {
@@ -408,16 +486,49 @@
 
 .wbs-gantt {
   position: relative;
-  height: 0.7rem;
-  border-radius: 999px;
-  background-color: color-mix(in oklch, var(--color-base-content) 6%, transparent);
-  background-image: repeating-linear-gradient(
-    to right,
-    transparent,
-    transparent calc(100% / var(--wbs-weeks) - 1px),
-    color-mix(in oklch, var(--color-base-content) 12%, transparent) calc(100% / var(--wbs-weeks) - 1px),
-    color-mix(in oklch, var(--color-base-content) 12%, transparent) calc(100% / var(--wbs-weeks))
-  );
+  height: 100%;
+  min-height: 1.4rem;
+  background-color: transparent;
+  background-image:
+    linear-gradient(
+      to right,
+      transparent calc((var(--wbs-now, 1) - 1) * 100% / var(--wbs-weeks)),
+      color-mix(in oklch, var(--color-primary) 18%, transparent) calc((var(--wbs-now, 1) - 1) * 100% / var(--wbs-weeks)),
+      color-mix(in oklch, var(--color-primary) 18%, transparent) calc(var(--wbs-now, 1) * 100% / var(--wbs-weeks)),
+      transparent calc(var(--wbs-now, 1) * 100% / var(--wbs-weeks))
+    ),
+    repeating-linear-gradient(
+      to right,
+      transparent,
+      transparent calc(100% / var(--wbs-weeks) - 1px),
+      var(--wbs-line) calc(100% / var(--wbs-weeks) - 1px),
+      var(--wbs-line) calc(100% / var(--wbs-weeks))
+    );
+}
+
+.wbs-scale {
+  display: flex;
+  height: 100%;
+  flex-direction: column;
+  justify-content: flex-end;
+}
+
+.wbs-scale-top,
+.wbs-scale-bottom {
+  display: flex;
+  min-height: 1rem;
+}
+
+.wbs-scale-top span,
+.wbs-scale-bottom span {
+  flex: 1;
+  border-left: 1px solid var(--wbs-line);
+  text-align: center;
+}
+
+.wbs-scale-bottom .is-now {
+  background: color-mix(in oklch, var(--color-primary) 28%, transparent);
+  color: var(--color-base-content);
 }
 
 .wbs-head .wbs-gantt {
@@ -435,10 +546,40 @@
 }
 
 .wbs-bar.is-summary {
-  top: 0.2rem;
-  height: 0.28rem;
-  border-radius: 2px;
-  background: color-mix(in oklch, var(--color-base-content) 55%, transparent);
+  top: 0.28rem;
+  height: 0.42rem;
+  border-radius: 1px 1px 0 0;
+  background: color-mix(in oklch, var(--color-base-content) 72%, transparent);
+}
+
+.wbs-bar.is-summary::before,
+.wbs-bar.is-summary::after {
+  content: "";
+  position: absolute;
+  bottom: -0.28rem;
+  border-top: 0.28rem solid color-mix(in oklch, var(--color-base-content) 72%, transparent);
+  border-left: 0.28rem solid transparent;
+  border-right: 0.28rem solid transparent;
+}
+
+.wbs-bar.is-summary::before { left: 0; }
+.wbs-bar.is-summary::after { right: 0; }
+
+.wbs-link {
+  position: absolute;
+  top: 50%;
+  height: 0;
+  border-top: 1px solid color-mix(in oklch, var(--color-primary) 80%, white);
+}
+
+.wbs-link::after {
+  content: "";
+  position: absolute;
+  right: -1px;
+  top: -3px;
+  border-width: 3px 0 3px 5px;
+  border-style: solid;
+  border-color: transparent transparent transparent color-mix(in oklch, var(--color-primary) 80%, white);
 }
 
 .wbs-bar.is-next {
@@ -450,12 +591,3 @@
   opacity: 0.35;
 }
 
-@media (max-width: 760px) {
-  .wbs-gantt {
-    display: none;
-  }
-
-  .wbs-line {
-    grid-template-columns: 3.6rem 1.3rem minmax(0, 1fr) 2.4rem 4.4rem 2.3rem 3.2rem;
-  }
-}
