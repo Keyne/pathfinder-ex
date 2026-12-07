@@ -196,4 +196,4 @@ The first command should list the commits for that decision. The second should s
 - **When:** day 4. **Area:** interface
 - **Choice:** the page uses the window width on a near-black theme. The path is a frozen task grid plus a scrolling week timeline, with summary brackets and a link into each bar. HTML is 24 hours and CSS is 24. Those two, plus JavaScript, React.js, and Django, follow book and spec outlines and name their sources. The other skills keep their shorter trees.
 - **Why:** 10 hours of HTML could not cover the living standard. A centered column hid the timeline.
-- **Commits:** `pending`
+- **Commits:** `466dc09`
