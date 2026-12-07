@@ -14,7 +14,12 @@ defmodule Pathfinder.Topics.Deepen do
   @summary_max 240
   @detail_max 600
 
-  @type child :: %{name: String.t(), summary: String.t(), slug: String.t()}
+  @type child :: %{
+          name: String.t(),
+          summary: String.t(),
+          slug: String.t(),
+          wikipedia: [String.t()]
+        }
   @type level :: %{detail: String.t(), children: [child()]}
 
   @spec max_depth() :: 6
@@ -78,16 +83,39 @@ defmodule Pathfinder.Topics.Deepen do
     |> MapSet.new(&(&1 |> String.trim() |> String.downcase()))
   end
 
-  defp clean_child(%{"name" => name, "summary" => summary})
+  defp clean_child(%{"name" => name, "summary" => summary} = child)
        when is_binary(name) and is_binary(summary) do
     case {clip(name, @name_max), clip(summary, @summary_max)} do
-      {nil, _} -> []
-      {_, nil} -> []
-      {name, summary} -> [%{name: name, summary: summary, slug: slug(name)}]
+      {nil, _} ->
+        []
+
+      {_, nil} ->
+        []
+
+      {name, summary} ->
+        [%{name: name, summary: summary, slug: slug(name), wikipedia: wiki_titles(child)}]
     end
   end
 
   defp clean_child(_child), do: []
+
+  defp wiki_titles(%{"wikipedia" => titles}) when is_list(titles) do
+    titles
+    |> Enum.flat_map(&wiki_title/1)
+    |> Enum.uniq_by(&String.downcase/1)
+    |> Enum.take(4)
+  end
+
+  defp wiki_titles(_child), do: []
+
+  defp wiki_title(title) when is_binary(title) do
+    case title |> String.trim() |> String.slice(0, 120) do
+      "" -> []
+      text -> [text]
+    end
+  end
+
+  defp wiki_title(_title), do: []
 
   defp uniq_names(children) do
     {kept, _seen} =

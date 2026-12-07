@@ -259,6 +259,10 @@ defmodule PathfinderWeb.PlannerLiveTest do
     assert html =~ "Answered by Grok"
     assert html =~ "Heading order"
     assert html =~ "PF-1.1.1.1"
+    assert html =~ "Search Wikipedia for Heading order"
+    assert html =~ "noopener noreferrer"
+    assert html =~ "target=\"_blank\""
+    refute html =~ "upload.wikimedia.org"
 
     view
     |> element("#toggle-21-document-structure-and-semantic-elements-headings-and-outline")

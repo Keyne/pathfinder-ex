@@ -11,7 +11,9 @@ defmodule Pathfinder.Topics do
   defmodule Node do
     @moduledoc "One node in a skill's topic tree."
 
-    defstruct [:slug, :name, :hours, :summary, :detail, :key, :index, topics: []]
+    defstruct [:slug, :name, :hours, :summary, :detail, :key, :index, topics: [], links: []]
+
+    @type link :: %{title: String.t(), url: String.t()}
 
     @type t :: %__MODULE__{
             slug: String.t(),
@@ -21,7 +23,8 @@ defmodule Pathfinder.Topics do
             detail: String.t() | nil,
             key: String.t() | nil,
             index: String.t() | nil,
-            topics: [t()]
+            topics: [t()],
+            links: [link()]
           }
   end
 
@@ -42,6 +45,12 @@ defmodule Pathfinder.Topics do
   @spec skill_detail(pos_integer()) :: String.t() | nil
   def skill_detail(skill_id) when is_integer(skill_id) do
     Table.metas() |> Map.get(skill_id, %{}) |> Map.get(:detail)
+  end
+
+  @doc "Wikipedia articles for the skill itself, broad article first."
+  @spec skill_links(pos_integer()) :: [Node.link()]
+  def skill_links(skill_id) when is_integer(skill_id) do
+    Table.metas() |> Map.get(skill_id, %{}) |> Map.get(:links, [])
   end
 
   @doc "Keys of the schedulable subtopics, the direct children of a skill."
@@ -98,12 +107,15 @@ defmodule Pathfinder.Topics do
   end
 
   defp parse_skill(nodes) when is_list(nodes) do
-    {%{summary: nil, detail: nil}, parse_nodes(nodes, "")}
+    {%{summary: nil, detail: nil, links: []}, parse_nodes(nodes, "")}
   end
 
   defp parse_skill(%{"topics" => topics} = raw) when is_list(topics) do
-    {%{summary: blank_text(raw["summary"]), detail: blank_text(raw["detail"])},
-     parse_nodes(topics, "")}
+    {%{
+       summary: blank_text(raw["summary"]),
+       detail: blank_text(raw["detail"]),
+       links: parse_links(raw["links"])
+     }, parse_nodes(topics, "")}
   end
 
   defp scale_children(%Node{topics: []} = node), do: node
@@ -167,6 +179,7 @@ defmodule Pathfinder.Topics do
       summary: blank_text(raw["summary"]),
       detail: blank_text(raw["detail"]),
       key: key,
+      links: parse_links(raw["links"]),
       topics: parse_nodes(raw["topics"] || [], key)
     }
   end
@@ -182,6 +195,22 @@ defmodule Pathfinder.Topics do
   end
 
   defp blank_text(_text), do: nil
+
+  defp parse_links(list) when is_list(list) do
+    Enum.flat_map(list, fn
+      %{"title" => title, "url" => url} when is_binary(title) and is_binary(url) ->
+        case {String.trim(title), String.trim(url)} do
+          {"", _} -> []
+          {_, ""} -> []
+          {title, url} -> [%{title: title, url: url}]
+        end
+
+      _other ->
+        []
+    end)
+  end
+
+  defp parse_links(_list), do: []
 
   defp join_key("", slug), do: slug
   defp join_key(prefix, slug), do: prefix <> "/" <> slug

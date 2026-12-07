@@ -14,7 +14,6 @@ Every decision must be traceable in your commits. Follow these three rules:
 
    ```
    Add retry wrapper for outbound HTTP calls
-
    Decision: D4
    ```
 
@@ -175,25 +174,26 @@ The first command should list the commits for that decision. The second should s
 - **Commits:** `3d28160`
 ### D20. Agent sentences use skill names
 
-- **When:** day 4. **Area:** agent setup
 - **Choice:** prompts say to write names in prose and keep ids in JSON. `Pathfinder.LLM.Names` rewrites a bare catalog id in that prose. A count such as "10 hours" or "3 years" is left alone.
 - **Why:** a live Grok summary said "Skips for 21 and 22". Validation still uses the ids.
 - **Commits:** `48bfcf5`
 ### D21. The path is a task sheet with a week schedule
 
-- **When:** day 4. **Area:** interface
 - **Choice:** `Pathfinder.Schedule` sets predecessors and start and finish weeks. The page is one row per step: a status circle, name, hours, predecessors, weeks, and a bar. A skill row rolls its subtopics up.
 - **Why:** the tree was still a card list. A project sheet shows order and time on one line. Trade-off: weeks assume 10 hours a week, and a known prerequisite is not listed.
 - **Commits:** `833d15d`
 ### D22. Deeper outline levels are requested, then cached
 
-- **When:** day 4. **Area:** agent setup
 - **Choice:** every node has a summary. Demo skills include a third level in `priv/topics.json`. **Go deeper** uses the existing LLM chain and stores the result in `topic_depths` by skill id and node path. The next prompt and breadcrumb read that cache. A child that repeats an ancestor or sibling is dropped. Hours stop at the subtopic.
 - **Why:** opening a row should narrow the subject and add detail. Trade-off: generated levels are not scheduled, and without a key the fallback says it is a template.
 - **Commits:** `7fb4017`, `9b83c5f`
 ### D23. The status circle is not the row toggle
 
-- **When:** day 4. **Area:** interface
 - **Choice:** the circle marks the subtopic or the skill and does not open or close the row. The provider badge is shown only when the focused node's text came from the cache. Templated summaries in `priv/topics.json` were rewritten as specific sentences.
 - **Why:** the circle click never reached the server, and static outline text carried an "Answered by Grok" label.
 - **Commits:** `831622c`
+### D24. Wikipedia links sit under each outline node
+- **When:** day 4. **Area:** interface
+- **Choice:** each node lists 2–4 English Wikipedia articles, broad first, with a local W mark. Generated titles are resolved with a short timeout and cached; a miss or the fallback is one search link. The REST summary API dropped 404s and disambiguation pages.
+- **Why:** the outline named a subject and did not point at a source. Trade-off: the icon stays local, so the CSP header is unchanged.
+- **Commits:** `pending`

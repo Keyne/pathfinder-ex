@@ -46,9 +46,11 @@ defmodule Pathfinder.LLM.Prompt do
     Write the next, more detailed level of one learning step.
     The parent is already outlined. Go narrower: concepts, one example, and a pitfall.
     Reply with JSON only:
-    {"detail": "a short paragraph about the parent", "children": [{"name": "short name", "summary": "one sentence"}]}
+    {"detail": "a short paragraph about the parent", "children": [{"name": "short name", "summary": "one sentence", "wikipedia": ["Broad article", "Specific article"]}]}
     Return 3 to 5 children. Names must be unique and must not be empty.
     Do not repeat an ancestor topic or a sibling topic.
+    For each child, wikipedia is 2 to 4 English Wikipedia article titles.
+    Put the broad article first and the narrower ones after it. Titles only, not URLs.
     In detail and summary, write words, not numeric skill ids.
 
     Skill: #{node[:skill]}

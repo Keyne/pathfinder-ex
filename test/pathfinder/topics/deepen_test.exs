@@ -28,6 +28,23 @@ defmodule Pathfinder.Topics.DeepenTest do
     assert length(children) == 4
     assert Enum.map(children, & &1.name) |> Enum.take(2) == ["Terms", String.slice(long, 0, 80)]
     assert hd(children).slug == "terms"
+    assert hd(children).wikipedia == []
+
+    assert {:ok, %{children: [with_wiki | _]}} =
+             Deepen.validate(%{
+               "detail" => "A closer look at the cascade.",
+               "children" => [
+                 %{
+                   "name" => "Specificity",
+                   "summary" => "A class beats an element.",
+                   "wikipedia" => ["CSS", " css ", "Specificity (CSS)", "", 3, "Cascade"]
+                 },
+                 %{"name" => "Source order", "summary" => "The later rule wins a tie."},
+                 %{"name" => "Importance", "summary" => "Important is a last resort."}
+               ]
+             })
+
+    assert with_wiki.wikipedia == ["CSS", "Specificity (CSS)", "Cascade"]
 
     assert {:error, :too_few} =
              Deepen.validate(%{

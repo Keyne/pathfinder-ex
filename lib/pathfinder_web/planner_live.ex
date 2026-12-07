@@ -18,6 +18,7 @@ defmodule PathfinderWeb.PlannerLive do
   alias Pathfinder.Suggestions
   alias Pathfinder.Topics
   alias Pathfinder.Topics.Cache
+  alias Pathfinder.Wikipedia
 
   @impl true
   def mount(_params, _session, socket) do
@@ -424,7 +425,9 @@ defmodule PathfinderWeb.PlannerLive do
   defp apply_agent(socket, :deepen, {:ok, %{provider: provider, data: data} = result}) do
     {skill_id, path} = socket.assigns.deepen_target
 
-    case Cache.put(skill_id, path, data.detail, data.children, provider) do
+    children = attach_links(data.children, provider)
+
+    case Cache.put(skill_id, path, data.detail, children, provider) do
       {:ok, _level} ->
         socket
         |> assign(:deepen_reason, Reason.text(provider, result[:reason]))
@@ -444,6 +447,18 @@ defmodule PathfinderWeb.PlannerLive do
 
   defp apply_agent(socket, _kind, {:error, _reason}) do
     put_flash(socket, :error, "The agent could not finish that request. Nothing was changed.")
+  end
+
+  defp attach_links(children, :fallback) do
+    Enum.map(children, &Map.put(&1, :links, [Wikipedia.search_link(&1.name)]))
+  end
+
+  defp attach_links(children, _provider) do
+    Enum.map(children, fn child ->
+      resolved = Wikipedia.resolve_titles(child.wikipedia || [])
+      links = if resolved == [], do: [Wikipedia.search_link(child.name)], else: resolved
+      Map.put(child, :links, links)
+    end)
   end
 
   defp assign_progress(socket, learner) do
@@ -635,6 +650,7 @@ defmodule PathfinderWeb.PlannerLive do
       path: path,
       name: node.name,
       summary: node.summary,
+      links: node.links,
       breadcrumb: breadcrumb(skill_id, path),
       level: level_of(path)
     }
@@ -687,7 +703,8 @@ defmodule PathfinderWeb.PlannerLive do
   defp outline_node(skill_id, "") do
     %{
       name: Catalog.fetch!(skill_id).name,
-      summary: Topics.skill_summary(skill_id) || Catalog.fetch!(skill_id).name
+      summary: Topics.skill_summary(skill_id) || Catalog.fetch!(skill_id).name,
+      links: Topics.skill_links(skill_id)
     }
   end
 
@@ -696,8 +713,15 @@ defmodule PathfinderWeb.PlannerLive do
     slug = path |> String.split("/") |> List.last()
 
     case lookup_child(skill_id, parent, slug) do
-      nil -> %{name: slug, summary: path}
-      node -> %{name: field(node, :name), summary: field(node, :summary) || field(node, :name)}
+      nil ->
+        %{name: slug, summary: path, links: []}
+
+      node ->
+        %{
+          name: field(node, :name),
+          summary: field(node, :summary) || field(node, :name),
+          links: link_list(field(node, :links))
+        }
     end
   end
 
@@ -751,6 +775,9 @@ defmodule PathfinderWeb.PlannerLive do
   defp field(node, key) when is_map(node) do
     Map.get(node, key) || Map.get(node, Atom.to_string(key))
   end
+
+  defp link_list(links) when is_list(links), do: links
+  defp link_list(_links), do: []
 
   defp walk_topics(_nodes, []), do: nil
 

@@ -11,6 +11,7 @@ defmodule PathfinderWeb.PlannerSheet do
   alias Pathfinder.Graph
   alias Pathfinder.Schedule
   alias Pathfinder.Topics
+  alias Pathfinder.Wikipedia
 
   attr :path, :map, required: true
   attr :progress, :map, required: true
@@ -92,6 +93,7 @@ defmodule PathfinderWeb.PlannerSheet do
           <span class="wbs-level">{level_name(level_of(@node_path))}</span>
           {@copy.summary}
         </p>
+        <.wiki_strip links={@copy.links} name={@row.name} />
         <p :if={@copy.detail} class="wbs-detail">{@copy.detail}</p>
         <p :for={why <- why(@explanations, @row)} class="wbs-why">{why}</p>
         <%= if @row.summary? do %>
@@ -149,6 +151,7 @@ defmodule PathfinderWeb.PlannerSheet do
       |> assign(:status, icon)
       |> assign(:row_class, row_class(assigns.row, row_state))
       |> assign(:blurb, topic_blurb(assigns.row))
+      |> assign(:links, row_links(assigns.row))
 
     ~H"""
     <div
@@ -166,6 +169,7 @@ defmodule PathfinderWeb.PlannerSheet do
         open={@open}
         level={@level}
         blurb={@blurb}
+        links={@links}
       />
     </div>
     """
@@ -178,6 +182,7 @@ defmodule PathfinderWeb.PlannerSheet do
   attr :open, :boolean, required: true
   attr :level, :integer, required: true
   attr :blurb, :string, default: nil
+  attr :links, :list, default: []
 
   def cells(assigns) do
     ~H"""
@@ -201,6 +206,7 @@ defmodule PathfinderWeb.PlannerSheet do
           {@row.name}
         </span>
         <span :if={@blurb} class="wbs-mini">{@blurb}</span>
+        <.wiki_strip :if={not @open} links={@links} name={@row.name} compact />
       </span>
       <span class="wbs-level">{level_name(@level)}</span>
     </span>
@@ -289,6 +295,7 @@ defmodule PathfinderWeb.PlannerSheet do
         {@focus.name}
       </p>
       <p :if={@focus.summary} class="wbs-blurb">{@focus.summary}</p>
+      <.wiki_strip links={@focus.links} name={@focus.name} />
       <PathfinderWeb.PlannerComponents.provider_badge
         :if={@provider}
         id="deepen-provider"
@@ -332,6 +339,7 @@ defmodule PathfinderWeb.PlannerSheet do
           <span class="wbs-namecol">
             <span>{@node.name}</span>
             <span :if={@node.summary} class="wbs-mini">{@node.summary}</span>
+            <.wiki_strip :if={not @open} links={node_links(@node)} name={@node.name} compact />
           </span>
           <span class="wbs-level">{level_name(level_of(@path))}</span>
         </span>
@@ -341,6 +349,7 @@ defmodule PathfinderWeb.PlannerSheet do
           <span class="wbs-level">{level_name(level_of(@path))}</span>
           {@copy.summary}
         </p>
+        <.wiki_strip links={node_links(@node)} name={@node.name} />
         <p :if={@copy.detail} class="wbs-detail">{@copy.detail}</p>
         <.study_node
           :for={{child, index} <- Enum.with_index(@copy.children, 1)}
@@ -400,6 +409,96 @@ defmodule PathfinderWeb.PlannerSheet do
         children != [] or (is_binary(detail) and detail != "")
     end
   end
+
+  attr :links, :list, default: []
+  attr :name, :string, required: true
+  attr :compact, :boolean, default: false
+
+  def wiki_strip(assigns) do
+    assigns = assign(assigns, :shown, shown_links(assigns.links, assigns.name))
+
+    ~H"""
+    <span class={["wiki-row", @compact && "is-compact"]} aria-label="Wikipedia">
+      <a
+        :for={link <- @shown}
+        class="wiki-card"
+        href={link.url}
+        target="_blank"
+        rel="noopener noreferrer"
+      >
+        <.wiki_mark />
+        <span class="wiki-copy">
+          <span class="wiki-title">{link.title}</span>
+          <span :if={not @compact && link.extract} class="wiki-extract">{link.extract}</span>
+        </span>
+      </a>
+    </span>
+    """
+  end
+
+  def wiki_mark(assigns) do
+    ~H"""
+    <svg class="wiki-mark" viewBox="0 0 16 16" aria-hidden="true">
+      <circle cx="8" cy="8" r="6.2" fill="none" stroke="currentColor" stroke-width="1.2"></circle>
+      <path
+        d="M3.3 5.4 L5.3 11 L8 6.5 L10.7 11 L12.7 5.4"
+        fill="none"
+        stroke="currentColor"
+        stroke-width="1.2"
+        stroke-linecap="round"
+        stroke-linejoin="round"
+      >
+      </path>
+    </svg>
+    """
+  end
+
+  defp shown_links(links, name) do
+    case Enum.filter(link_list(links), &wikipedia_link?/1) do
+      [] -> [Wikipedia.search_link(name)]
+      kept -> kept
+    end
+  end
+
+  defp wikipedia_link?(%{url: url}) when is_binary(url) do
+    String.starts_with?(url, "https://en.wikipedia.org/wiki/")
+  end
+
+  defp wikipedia_link?(%{"url" => url}) when is_binary(url) do
+    String.starts_with?(url, "https://en.wikipedia.org/wiki/")
+  end
+
+  defp wikipedia_link?(_link), do: false
+
+  defp row_links(%{topic_key: nil, skill_id: id}), do: Topics.skill_links(id)
+
+  defp row_links(row) do
+    case find_topic(row.skill_id, row.topic_key) do
+      nil -> []
+      node -> node.links
+    end
+  end
+
+  defp node_links(nil), do: []
+
+  defp node_links(node) do
+    link_list(Map.get(node, :links) || Map.get(node, "links"))
+  end
+
+  defp link_list(links) when is_list(links) do
+    Enum.flat_map(links, fn
+      %{title: title, url: url} = link when is_binary(title) and is_binary(url) ->
+        [%{title: title, url: url, extract: Map.get(link, :extract)}]
+
+      %{"title" => title, "url" => url} = link when is_binary(title) and is_binary(url) ->
+        [%{title: title, url: url, extract: link["extract"]}]
+
+      _other ->
+        []
+    end)
+  end
+
+  defp link_list(_links), do: []
 
   defp row_class(row, state) do
     ["wbs-line", row.summary? && "wbs-summary", status_class(state)]
@@ -516,6 +615,7 @@ defmodule PathfinderWeb.PlannerSheet do
     %{
       summary: Topics.skill_summary(id),
       detail: cached_detail(cached) || Topics.skill_detail(id),
+      links: Topics.skill_links(id),
       children: []
     }
   end
@@ -527,6 +627,7 @@ defmodule PathfinderWeb.PlannerSheet do
     %{
       summary: (node && node.summary) || row.name,
       detail: cached_detail(cached) || (node && node.detail),
+      links: node_links(node),
       children: topic_children(node, cached)
     }
   end
@@ -556,6 +657,7 @@ defmodule PathfinderWeb.PlannerSheet do
         summary: child["summary"] || child[:summary],
         detail: child["detail"] || child[:detail],
         slug: child["slug"] || child[:slug],
+        links: link_list(child["links"] || child[:links]),
         topics: []
       }
     end)

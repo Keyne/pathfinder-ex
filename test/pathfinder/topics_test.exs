@@ -22,6 +22,15 @@ defmodule Pathfinder.TopicsTest do
     end)
   end
 
+  test "every node links to English Wikipedia, broad article first" do
+    graph = Graph.default()
+
+    Enum.each(graph.hours, fn {id, _hours} ->
+      assert_wiki(Topics.skill_links(id))
+      Enum.each(Topics.tree(id), &assert_node_wiki/1)
+    end)
+  end
+
   test "subtopic summaries are specific, not a shared template" do
     banned = [
       "the terms, one small example",
@@ -126,6 +135,20 @@ defmodule Pathfinder.TopicsTest do
     assert scaled.hours == 5
     assert Enum.sum(Enum.map(scaled.topics, & &1.hours)) == 5
     assert Enum.sum(leaf_hours(scaled)) == 5
+  end
+
+  defp assert_node_wiki(node) do
+    assert_wiki(node.links)
+    Enum.each(node.topics, &assert_node_wiki/1)
+  end
+
+  defp assert_wiki(links) do
+    assert length(links) in 2..4
+
+    Enum.each(links, fn link ->
+      assert is_binary(link.title) and link.title != ""
+      assert link.url =~ ~r/^https:\/\/en\.wikipedia\.org\/wiki\/[^#?\s]+$/
+    end)
   end
 
   defp assert_node_copy(node, banned) do

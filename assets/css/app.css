@@ -290,6 +290,70 @@
   font-size: 0.72rem;
 }
 
+.wiki-row {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 0.3rem;
+  margin: 0.28rem 0 0.1rem;
+}
+
+.wiki-row.is-compact {
+  margin-top: 0.12rem;
+}
+
+.wiki-card {
+  display: inline-flex;
+  align-items: flex-start;
+  gap: 0.35rem;
+  max-width: 18rem;
+  padding: 0.22rem 0.45rem;
+  border: 1px solid color-mix(in oklch, var(--color-base-content) 14%, transparent);
+  border-radius: 0.45rem;
+  background: color-mix(in oklch, var(--color-base-content) 3%, transparent);
+  color: inherit;
+  font-size: 0.72rem;
+  line-height: 1.25;
+  text-decoration: none;
+}
+
+.wiki-row.is-compact .wiki-card {
+  align-items: center;
+  max-width: 14rem;
+  padding: 0.08rem 0.4rem;
+  border-radius: 999px;
+}
+
+.wiki-card:hover {
+  border-color: color-mix(in oklch, var(--color-primary) 45%, transparent);
+  color: var(--color-primary);
+}
+
+.wiki-mark {
+  width: 0.85rem;
+  height: 0.85rem;
+  flex: none;
+  margin-top: 0.05rem;
+}
+
+.wiki-copy {
+  display: flex;
+  min-width: 0;
+  flex-direction: column;
+}
+
+.wiki-title {
+  overflow: hidden;
+  font-weight: 600;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+}
+
+.wiki-extract {
+  color: color-mix(in oklch, var(--color-base-content) 62%, transparent);
+  font-size: 0.68rem;
+  font-weight: 400;
+}
+
 .wbs-deeper {
   margin-top: 0.35rem;
   padding: 0.15rem 0.45rem;
