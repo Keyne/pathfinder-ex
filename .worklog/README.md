@@ -196,4 +196,4 @@ The first command should list the commits for that decision. The second should s
 - **When:** day 4. **Area:** interface
 - **Choice:** the circle marks the subtopic or the skill and does not open or close the row. The provider badge is shown only when the focused node's text came from the cache. Templated summaries in `priv/topics.json` were rewritten as specific sentences.
 - **Why:** the circle click never reached the server, and static outline text carried an "Answered by Grok" label.
-- **Commits:** `pending`
+- **Commits:** `831622c`
