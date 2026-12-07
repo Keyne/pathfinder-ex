@@ -44,6 +44,7 @@ defmodule PathfinderWeb.PlannerLive do
       |> assign(:deepen_reason, nil)
       |> assign(:deepen_path, nil)
       |> assign(:deepen_error, nil)
+      |> assign(:deepen_inflight, MapSet.new())
       |> assign_state(learner)
 
     {:ok, socket}
@@ -91,6 +92,8 @@ defmodule PathfinderWeb.PlannerLive do
           focus={@focus}
           deepen_reason={@deepen_reason}
           deepen_path={@deepen_path}
+          deepen_inflight={@deepen_inflight}
+          deepen_error={@deepen_error}
         />
 
         <PathfinderWeb.PlannerComponents.progress
@@ -279,23 +282,20 @@ defmodule PathfinderWeb.PlannerLive do
     {:noreply, socket |> assign(:expanded, expanded) |> assign(:focus, focus)}
   end
 
-  def handle_event("go_deeper", %{"skill" => skill, "path" => path}, socket) do
+  def handle_event("go_deeper", %{"skill" => skill, "path" => path} = params, socket) do
     {:ok, skill_id} = int(skill)
+    key = {skill_id, path}
+    retry? = params["retry"] == "1"
 
     cond do
-      busy?(socket) ->
+      inflight?(socket, key) ->
         {:noreply, socket}
 
-      Cache.get(skill_id, path) ->
+      not retry? && Cache.get(skill_id, path) ->
         {:noreply, open_cached(socket, skill_id, path)}
 
       true ->
-        socket =
-          socket
-          |> assign(:deepen_target, {skill_id, path})
-          |> assign(:deepen_error, nil)
-
-        {:noreply, start_agent(socket, :deepen, deepen_request(skill_id, path))}
+        {:noreply, start_deepen(socket, skill_id, path)}
     end
   end
 
@@ -374,6 +374,57 @@ defmodule PathfinderWeb.PlannerLive do
     {:noreply, socket}
   end
 
+  def handle_async({:deepen, skill_id, path}, {:ok, result}, socket) do
+    socket =
+      socket
+      |> drop_inflight({skill_id, path})
+      |> assign(:deepen_target, {skill_id, path})
+
+    {:noreply, apply_agent(socket, :deepen, result)}
+  end
+
+  def handle_async({:deepen, skill_id, path}, {:exit, reason}, socket) do
+    socket =
+      socket
+      |> drop_inflight({skill_id, path})
+      |> assign(:deepen_error, %{
+        skill_id: skill_id,
+        path: path,
+        text: "Couldn't go deeper: #{inspect(reason)}."
+      })
+
+    {:noreply, socket}
+  end
+
+  defp start_deepen(socket, skill_id, path) do
+    key = {skill_id, path}
+    opts = router_opts(socket)
+    request = deepen_request(skill_id, path)
+
+    socket
+    |> assign(:deepen_inflight, MapSet.put(socket.assigns.deepen_inflight, key))
+    |> assign(:deepen_target, key)
+    |> assign(:deepen_error, nil)
+    |> start_async({:deepen, skill_id, path}, fn -> run_deepen(request, opts) end)
+  end
+
+  defp run_deepen(request, opts) do
+    case Router.complete(request, opts) do
+      {:ok, %{data: data} = result} ->
+        children = attach_links(data.children, result.provider)
+        {:ok, %{result | data: %{data | children: children}}}
+
+      {:error, reason} ->
+        {:error, reason}
+    end
+  end
+
+  defp inflight?(socket, key), do: MapSet.member?(socket.assigns.deepen_inflight, key)
+
+  defp drop_inflight(socket, key) do
+    assign(socket, :deepen_inflight, MapSet.delete(socket.assigns.deepen_inflight, key))
+  end
+
   defp start_agent(socket, kind, request) do
     opts = router_opts(socket)
 
@@ -425,28 +476,55 @@ defmodule PathfinderWeb.PlannerLive do
   defp apply_agent(socket, :deepen, {:ok, %{provider: provider, data: data} = result}) do
     {skill_id, path} = socket.assigns.deepen_target
 
-    children = attach_links(data.children, provider)
+    children = data.children
+    note = Reason.text(provider, result[:reason])
 
     case Cache.put(skill_id, path, data.detail, children, provider) do
       {:ok, _level} ->
         socket
-        |> assign(:deepen_reason, Reason.text(provider, result[:reason]))
+        |> assign(:deepen_reason, note)
         |> assign(:deepen_path, {skill_id, path})
-        |> assign(:deepen_error, nil)
+        |> assign(:deepen_error, error_note(skill_id, path, note))
         |> assign(:depths, load_depths(socket))
         |> open_node(skill_id, path)
+        |> push_event("deepen-landed", %{id: landed_id(skill_id, path, children)})
 
       {:error, _changeset} ->
-        assign(socket, :deepen_error, "Couldn't go deeper: the result could not be saved.")
+        assign(socket, :deepen_error, %{
+          skill_id: skill_id,
+          path: path,
+          text: "Couldn't go deeper: the result could not be saved."
+        })
     end
   end
 
   defp apply_agent(socket, :deepen, {:error, reason}) do
-    assign(socket, :deepen_error, "Couldn't go deeper: #{inspect(reason)}.")
+    {skill_id, path} = socket.assigns.deepen_target
+
+    assign(socket, :deepen_error, %{
+      skill_id: skill_id,
+      path: path,
+      text: "Couldn't go deeper: #{inspect(reason)}."
+    })
   end
 
   defp apply_agent(socket, _kind, {:error, _reason}) do
     put_flash(socket, :error, "The agent could not finish that request. Nothing was changed.")
+  end
+
+  defp error_note(_skill_id, _path, nil), do: nil
+
+  defp error_note(skill_id, path, text) do
+    %{skill_id: skill_id, path: path, text: text}
+  end
+
+  defp landed_id(skill_id, path, [%{slug: slug} | _]) do
+    child = if path == "", do: slug, else: path <> "/" <> slug
+    "study-#{skill_id}-#{String.replace(child, "/", "-")}"
+  end
+
+  defp landed_id(skill_id, path, _children) do
+    "go-deeper-#{skill_id}-#{String.replace(path, "/", "-")}"
   end
 
   defp attach_links(children, :fallback) do

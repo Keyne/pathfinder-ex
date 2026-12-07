@@ -182,7 +182,6 @@ The first command should list the commits for that decision. The second should s
 - **Choice:** `Pathfinder.Schedule` sets predecessors and start and finish weeks. The page is one row per step: a status circle, name, hours, predecessors, weeks, and a bar. A skill row rolls its subtopics up.
 - **Commits:** `833d15d`
 ### D22. Deeper outline levels are requested, then cached
-
 - **Choice:** every node has a summary. Demo skills include a third level in `priv/topics.json`. **Go deeper** uses the existing LLM chain and stores the result in `topic_depths` by skill id and node path. The next prompt and breadcrumb read that cache. A child that repeats an ancestor or sibling is dropped. Hours stop at the subtopic.
 - **Commits:** `7fb4017`, `9b83c5f`
 ### D23. The status circle is not the row toggle
@@ -193,7 +192,8 @@ The first command should list the commits for that decision. The second should s
 - **Choice:** each node lists 2–4 English Wikipedia articles, broad first, with a local W mark. Generated titles are resolved with a short timeout and cached; a miss or the fallback is one search link. The REST summary API dropped 404s and disambiguation pages.
 - **Commits:** `c072a64`
 ### D25. A full-width dark project sheet, and a wider demo outline
-- **When:** day 4. **Area:** interface
 - **Choice:** the page uses the window width on a near-black theme. The path is a frozen task grid plus a scrolling week timeline, with summary brackets and a link into each bar. HTML is 24 hours and CSS is 24. Those two, plus JavaScript, React.js, and Django, follow book and spec outlines and name their sources. The other skills keep their shorter trees.
-- **Why:** 10 hours of HTML could not cover the living standard. A centered column hid the timeline.
 - **Commits:** `466dc09`
+### D26. Go deeper shows that it is working
+- **Choice:** the button says Asking Grok at once, a second click on the same node is ignored, and the call stays off the LiveView process. The children scroll into view. A failure keeps the fallback text and a Retry button.
+- **Commits:** `pending`

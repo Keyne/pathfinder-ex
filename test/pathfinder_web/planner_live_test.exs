@@ -207,6 +207,74 @@ defmodule PathfinderWeb.PlannerLiveTest do
     assert whole.topic_id == ""
   end
 
+  test "go deeper shows a loading state and ignores a second click", %{conn: conn} do
+    parent = self()
+
+    Application.put_env(:pathfinder, :llm_opts,
+      providers: [{:grok, Pathfinder.LLM.Scripted}],
+      provider_opts: %{
+        grok: [
+          respond: fn ->
+            send(parent, {:called, self()})
+
+            receive do
+              :finish ->
+                {:ok,
+                 %{
+                   "detail" => "A closer look at the doctype.",
+                   "children" => [
+                     %{
+                       "name" => "Standards mode",
+                       "summary" => "The doctype selects standards mode."
+                     },
+                     %{
+                       "name" => "Quirks mode",
+                       "summary" => "A missing doctype leaves quirks mode."
+                     },
+                     %{"name" => "The html element", "summary" => "lang belongs on the root."}
+                   ]
+                 }}
+            after
+              15_000 -> {:error, :timeout}
+            end
+          end
+        ]
+      }
+    )
+
+    on_exit(fn -> Application.delete_env(:pathfinder, :llm_opts) end)
+
+    {:ok, view, _html} = live(conn, ~p"/")
+    view |> element("#load-demo") |> render_click()
+    view |> element("#toggle-21-document-structure-and-metadata") |> render_click()
+
+    view
+    |> element("#toggle-21-document-structure-and-metadata-doctype-and-the-root-element")
+    |> render_click()
+
+    button = "#go-deeper-21-document-structure-and-metadata-doctype-and-the-root-element"
+    view |> element(button) |> render_click()
+    assert_receive {:called, pid}
+
+    html = render(view)
+    assert html =~ "Asking Grok"
+    assert html =~ "wbs-skeleton"
+    assert html =~ "phx-hook=\"Elapsed\""
+
+    render_click(view, "go_deeper", %{
+      "skill" => "21",
+      "path" => "document-structure-and-metadata/doctype-and-the-root-element"
+    })
+
+    refute_receive {:called, _pid}, 50
+
+    send(pid, :finish)
+    html = render_async(view)
+    assert html =~ "Standards mode"
+    assert html =~ "Quirks mode"
+    refute html =~ "Asking Grok"
+  end
+
   test "expanding a subtopic shows level 3, and go deeper uses a stub", %{conn: conn} do
     Application.put_env(:pathfinder, :llm_opts,
       providers: [{:grok, Pathfinder.LLM.Scripted}],

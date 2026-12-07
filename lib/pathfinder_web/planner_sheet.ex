@@ -21,6 +21,8 @@ defmodule PathfinderWeb.PlannerSheet do
   attr :focus, :any, default: nil
   attr :deepen_reason, :string, default: nil
   attr :deepen_path, :any, default: nil
+  attr :deepen_inflight, :any, default: MapSet.new()
+  attr :deepen_error, :any, default: nil
 
   def sheet(assigns) do
     schedule = Schedule.build(assigns.path, Graph.default())
@@ -40,7 +42,7 @@ defmodule PathfinderWeb.PlannerSheet do
       provider={shown_provider(@focus, @depths)}
       reason={shown_reason(@focus, @depths, @deepen_path, @deepen_reason)}
     />
-    <div id="wbs-scroll" class="wbs-scroll">
+    <div id="wbs-scroll" class="wbs-scroll" phx-hook="DeepenLanded">
       <div
         id="wbs"
         class="wbs"
@@ -83,6 +85,8 @@ defmodule PathfinderWeb.PlannerSheet do
           expanded={@expanded}
           depths={@depths}
           path=""
+          deepen_inflight={@deepen_inflight}
+          deepen_error={@deepen_error}
         />
       </div>
     </div>
@@ -96,6 +100,8 @@ defmodule PathfinderWeb.PlannerSheet do
   attr :expanded, :any, required: true
   attr :depths, :map, required: true
   attr :path, :string, required: true
+  attr :deepen_inflight, :any, default: MapSet.new()
+  attr :deepen_error, :any, default: nil
 
   def wbs_node(assigns) do
     path = row_path(assigns.row, assigns.path)
@@ -151,6 +157,8 @@ defmodule PathfinderWeb.PlannerSheet do
             expanded={@expanded}
             depths={@depths}
             path=""
+            deepen_inflight={@deepen_inflight}
+            deepen_error={@deepen_error}
           />
         <% else %>
           <.study_node
@@ -161,18 +169,16 @@ defmodule PathfinderWeb.PlannerSheet do
             path={child_path(@node_path, child)}
             expanded={@expanded}
             depths={@depths}
+            deepen_inflight={@deepen_inflight}
+            deepen_error={@deepen_error}
           />
-          <button
-            :if={@copy.children == [] and level_of(@node_path) < 6}
-            type="button"
-            id={deeper_id(@row.skill_id, @node_path)}
-            class="wbs-deeper"
-            phx-click="go_deeper"
-            phx-value-skill={@row.skill_id}
-            phx-value-path={@node_path}
-          >
-            Go deeper
-          </button>
+          <.deeper_control
+            skill_id={@row.skill_id}
+            path={@node_path}
+            has_children={@copy.children != []}
+            inflight={@deepen_inflight}
+            error={@deepen_error}
+          />
         <% end %>
       </div>
     </div>
@@ -362,6 +368,8 @@ defmodule PathfinderWeb.PlannerSheet do
   attr :path, :string, required: true
   attr :expanded, :any, required: true
   attr :depths, :map, required: true
+  attr :deepen_inflight, :any, default: MapSet.new()
+  attr :deepen_error, :any, default: nil
 
   def study_node(assigns) do
     copy = content_copy(assigns.node, assigns.skill_id, assigns.path, assigns.depths)
@@ -414,22 +422,90 @@ defmodule PathfinderWeb.PlannerSheet do
           path={child_path(@path, child)}
           expanded={@expanded}
           depths={@depths}
+          deepen_inflight={@deepen_inflight}
+          deepen_error={@deepen_error}
         />
-        <button
-          :if={@copy.children == [] and level_of(@path) < 6}
-          type="button"
-          id={deeper_id(@skill_id, @path)}
-          class="wbs-deeper"
-          phx-click="go_deeper"
-          phx-value-skill={@skill_id}
-          phx-value-path={@path}
-        >
-          Go deeper
-        </button>
+        <.deeper_control
+          skill_id={@skill_id}
+          path={@path}
+          has_children={@copy.children != []}
+          inflight={@deepen_inflight}
+          error={@deepen_error}
+        />
       </div>
     </div>
     """
   end
+
+  attr :skill_id, :integer, required: true
+  attr :path, :string, required: true
+  attr :has_children, :boolean, required: true
+  attr :inflight, :any, required: true
+  attr :error, :any, default: nil
+
+  def deeper_control(assigns) do
+    pending = pending?(assigns.inflight, assigns.skill_id, assigns.path)
+    message = error_text(assigns.error, assigns.skill_id, assigns.path)
+
+    assigns =
+      assigns
+      |> assign(:pending, pending)
+      |> assign(:message, message)
+      |> assign(:button_id, deeper_id(assigns.skill_id, assigns.path))
+
+    ~H"""
+    <button
+      :if={not @has_children and level_of(@path) < 6 and not @pending}
+      type="button"
+      id={@button_id}
+      class="wbs-deeper"
+      phx-click="go_deeper"
+      phx-value-skill={@skill_id}
+      phx-value-path={@path}
+      phx-disable-with="Asking Grok…"
+    >
+      Go deeper
+    </button>
+    <button
+      :if={@pending}
+      type="button"
+      id={@button_id}
+      class="wbs-deeper is-waiting"
+      disabled
+      aria-busy="true"
+    >
+      <span class="wbs-spin" aria-hidden="true"></span>
+      Asking Grok… <span id={"elapsed-#{@button_id}"} phx-hook="Elapsed" class="wbs-elapsed"></span>
+    </button>
+    <div :if={@pending} class="wbs-skeleton" aria-hidden="true">
+      <span></span><span></span><span></span>
+    </div>
+    <p :if={@message} id={"deepen-error-#{@button_id}"} class="wbs-deeper-error">
+      {@message}
+      <button
+        type="button"
+        class="wbs-deeper"
+        phx-click="go_deeper"
+        phx-value-skill={@skill_id}
+        phx-value-path={@path}
+        phx-value-retry="1"
+      >
+        Retry
+      </button>
+    </p>
+    """
+  end
+
+  defp pending?(inflight, skill_id, path) do
+    MapSet.member?(inflight || MapSet.new(), {skill_id, path})
+  end
+
+  defp error_text(%{skill_id: skill_id, path: path, text: text}, skill_id, path)
+       when is_binary(text) and text != "" do
+    text
+  end
+
+  defp error_text(_error, _skill_id, _path), do: nil
 
   defp shown_provider(nil, _depths), do: nil
 

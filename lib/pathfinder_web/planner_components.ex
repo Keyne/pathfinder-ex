@@ -150,6 +150,8 @@ defmodule PathfinderWeb.PlannerComponents do
   attr :focus, :any, default: nil
   attr :deepen_reason, :string, default: nil
   attr :deepen_path, :any, default: nil
+  attr :deepen_inflight, :any, default: MapSet.new()
+  attr :deepen_error, :any, default: nil
 
   def path(assigns) do
     ~H"""
@@ -169,6 +171,8 @@ defmodule PathfinderWeb.PlannerComponents do
         focus={@focus}
         deepen_reason={@deepen_reason}
         deepen_path={@deepen_path}
+        deepen_inflight={@deepen_inflight}
+        deepen_error={@deepen_error}
       />
     </section>
     """

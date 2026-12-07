@@ -22,3 +22,7 @@ Each outline node should show a few Wikipedia links, with an icon, the way a lin
 The demo-path outlines (HTML, CSS, JavaScript, React.js, Django) were widened to match MDN, the HTML living standard, the CSS specifications, react.dev Learn, the JavaScript guide, and the Django tutorial and topics. HTML went from 10 hours to 24, and CSS from 16 to 24, so the hours can cover that scope. Each of those skills lists its sources on the row.
 
 The planner page then dropped the centered max width. The default theme is a near-black sheet. The learning path keeps the task columns fixed and scrolls a week timeline: a two-tier week header, vertical gridlines, the current week highlighted, bracket bars on parent rows, and a connector into each task bar. The status circle still marks a row done.
+
+## Go deeper felt dead
+
+A live click reached the server and Grok answered 15 to 25 seconds later, but the button never changed, so it was clicked again. The button now says Asking Grok immediately, shows a skeleton, and ignores another click on the same node until that call finishes. The work stays in `start_async`. When the children arrive they are scrolled into view. A failure keeps the existing fallback and offers Retry.
