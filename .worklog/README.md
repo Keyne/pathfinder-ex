@@ -196,4 +196,4 @@ The first command should list the commits for that decision. The second should s
 - **When:** day 4. **Area:** interface
 - **Choice:** each node lists 2–4 English Wikipedia articles, broad first, with a local W mark. Generated titles are resolved with a short timeout and cached; a miss or the fallback is one search link. The REST summary API dropped 404s and disambiguation pages.
 - **Why:** the outline named a subject and did not point at a source. Trade-off: the icon stays local, so the CSP header is unchanged.
-- **Commits:** `pending`
+- **Commits:** `c072a64`
