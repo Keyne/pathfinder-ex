@@ -81,14 +81,14 @@
     {
       "id": 21,
       "requires": [],
-      "hours": 10
+      "hours": 24
     },
     {
       "id": 22,
       "requires": [
         21
       ],
-      "hours": 16
+      "hours": 24
     },
     {
       "id": 23,

@@ -7,7 +7,9 @@ defmodule Pathfinder.LLM.Scripted do
   def configured?(opts), do: Keyword.get(opts, :configured, true)
 
   @impl true
-  def complete(_request, opts) do
-    opts |> Keyword.fetch!(:respond) |> then(& &1.())
+  def complete(request, opts) do
+    respond = Keyword.fetch!(opts, :respond)
+
+    if is_function(respond, 1), do: respond.(request), else: respond.()
   end
 end

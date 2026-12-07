@@ -26,7 +26,7 @@ defmodule Pathfinder.Planning do
     %{
       learner: learner,
       path: path,
-      progress: Progress.from_path(path, Learners.done_ids(learner)),
+      progress: Progress.from_path(path, Learners.progress_keys(learner)),
       gap_skills: gap_skills(path)
     }
   end

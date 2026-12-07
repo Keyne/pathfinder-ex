@@ -15,11 +15,12 @@ defmodule Pathfinder.Path do
   alias Pathfinder.Graph
   alias Pathfinder.Profile
   alias Pathfinder.Suggestions
+  alias Pathfinder.Topics
 
   defmodule Step do
     @moduledoc "One skill on the path, with the hours left for this learner."
 
-    defstruct [:skill_id, :name, :hours, :base_hours, :level, :years]
+    defstruct [:skill_id, :name, :hours, :base_hours, :level, :years, :index, topics: []]
 
     @type t :: %__MODULE__{
             skill_id: Catalog.id(),
@@ -27,7 +28,9 @@ defmodule Pathfinder.Path do
             hours: non_neg_integer(),
             base_hours: pos_integer(),
             level: non_neg_integer(),
-            years: non_neg_integer()
+            years: non_neg_integer(),
+            index: String.t() | nil,
+            topics: [Topics.Node.t()]
           }
   end
 
@@ -46,7 +49,7 @@ defmodule Pathfinder.Path do
     gap = Gap.analyze(profile, graph)
     {:ok, topo} = Graph.topo_sort(graph, gap.missing)
     ids = chosen_order(graph, topo, Keyword.get(opts, :order))
-    steps = Enum.map(ids, &step(profile, graph, &1))
+    steps = ids |> Enum.map(&step(profile, graph, &1)) |> index_steps()
     total = steps |> Enum.map(& &1.hours) |> Enum.sum()
 
     %__MODULE__{steps: steps, total_hours: total, weeks_at_ten_hours: weeks(total)}
@@ -61,18 +64,29 @@ defmodule Pathfinder.Path do
 
   defp chosen_order(_graph, topo, _order), do: topo
 
+  defp index_steps(steps) do
+    steps
+    |> Enum.with_index(1)
+    |> Enum.map(fn {step, number} ->
+      prefix = Integer.to_string(number)
+      %{step | index: prefix, topics: Topics.index(step.topics, prefix)}
+    end)
+  end
+
   defp step(profile, graph, id) do
     base = Graph.hours(graph, id)
     level = Profile.level(profile, id)
     years = Profile.years(profile, id)
+    hours = estimate(base, level, years)
 
     %Step{
       skill_id: id,
       name: Catalog.fetch!(id).name,
       base_hours: base,
-      hours: estimate(base, level, years),
+      hours: hours,
       level: level,
-      years: years
+      years: years,
+      topics: id |> Topics.tree() |> Topics.scale(hours)
     }
   end
 

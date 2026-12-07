@@ -13,7 +13,8 @@ defmodule Pathfinder.LLM.Prompt do
     """
     Map the learning goal to skill ids from the catalog.
     Reply with JSON: {"skill_ids": [1, 2], "note": "short reason"}
-    Use only catalog ids. Pick the skills the goal needs.
+    Use only catalog ids inside skill_ids. Pick the skills the goal needs.
+    In note, write skill names and never a numeric id.
     Do not add prerequisites. The planner adds those.
 
     Catalog:
@@ -25,21 +26,51 @@ defmodule Pathfinder.LLM.Prompt do
 
   @spec explain([map()]) :: String.t()
   def explain(steps) do
-    lines = Enum.map_join(steps, "\n", fn step -> "#{step.skill_id} #{step.name}" end)
+    lines = Enum.map_join(steps, "\n", &step_line/1)
 
     """
     Explain why each step on this learning path matters, in one sentence.
     Reply with JSON: {"steps": [{"skill_id": 1, "why": "one sentence"}]}
-    Use only the ids listed here.
+    Use only the json ids listed here, and only inside skill_id.
+    In why, write skill names and never a numeric id.
+    You may mention a subtopic by name. Do not invent new skills.
 
     Steps:
     #{lines}
     """
   end
 
+  @spec deepen(map()) :: String.t()
+  def deepen(node) do
+    """
+    Write the next, more detailed level of one learning step.
+    The parent is already outlined. Go narrower: concepts, one example, and a pitfall.
+    Reply with JSON only:
+    {"detail": "a short paragraph about the parent", "children": [{"name": "short name", "summary": "one sentence", "wikipedia": ["Broad article", "Specific article"]}]}
+    Return 3 to 5 children. Names must be unique and must not be empty.
+    Do not repeat an ancestor topic or a sibling topic.
+    For each child, wikipedia is 2 to 4 English Wikipedia article titles.
+    Put the broad article first and the narrower ones after it. Titles only, not URLs.
+    In detail and summary, write words, not numeric skill ids.
+
+    Skill: #{node[:skill]}
+    Path: #{node[:breadcrumb]}
+    Current summary: #{node[:summary]}
+    Depth of the new children: #{node[:depth]}
+    Ancestors: #{name_list(node[:ancestors])}
+    Siblings: #{name_list(node[:siblings])}
+    """
+  end
+
+  defp name_list(names) when is_list(names) and names != [] do
+    Enum.join(names, ", ")
+  end
+
+  defp name_list(_names), do: "(none)"
+
   @spec suggest([map()], map()) :: String.t()
   def suggest(steps, context \\ %{}) do
-    lines = Enum.map_join(steps, "\n", fn step -> "#{step.skill_id} #{step.name}" end)
+    lines = Enum.map_join(steps, "\n", &step_line/1)
 
     """
     You advise a learner on this path. Use the profile.
@@ -68,6 +99,10 @@ defmodule Pathfinder.LLM.Prompt do
     If you keep the current order, say why it is the right one.
     A skip does not remove that id from order.
     The planner marks a skip as known on its own.
+    In note, order_reason, and reason, write skill names.
+    Never write a numeric skill id in those sentences.
+    Ids belong only in skill_id and order.
+    You may mention a subtopic by name. Skips and order stay at skill level.
 
     Reply with JSON only:
     {"skip":[{"skill_id":21,"confidence":"high","reason":"one sentence"}],
@@ -77,6 +112,18 @@ defmodule Pathfinder.LLM.Prompt do
     it still requires, and it cites that edge.
     Prefer an order the prerequisites allow, and still argue for it.
     """
+  end
+
+  defp step_line(step) do
+    line = "- #{step.name} (json id #{step.skill_id})"
+    topics = step_topics(step)
+    if topics == "", do: line, else: line <> ". Subtopics: " <> topics
+  end
+
+  defp step_topics(step) do
+    step
+    |> Map.get(:topics, [])
+    |> Enum.map_join(", ", & &1.name)
   end
 
   defp context_name(%{name: name}) when is_binary(name) and name != "", do: name

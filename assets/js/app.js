@@ -25,11 +25,39 @@ import {LiveSocket} from "phoenix_live_view"
 import {hooks as colocatedHooks} from "phoenix-colocated/pathfinder"
 import topbar from "../vendor/topbar"
 
+const Hooks = {
+  Elapsed: {
+    mounted() {
+      const started = Date.now()
+      const tick = () => {
+        const seconds = Math.floor((Date.now() - started) / 1000)
+        this.el.textContent = seconds < 1 ? "" : `${seconds}s`
+      }
+      tick()
+      this.timer = setInterval(tick, 1000)
+    },
+    destroyed() {
+      clearInterval(this.timer)
+    }
+  },
+  DeepenLanded: {
+    mounted() {
+      this.handleEvent("deepen-landed", ({id}) => {
+        const el = document.getElementById(id)
+        if (!el) return
+        el.classList.add("wbs-fresh")
+        el.scrollIntoView({behavior: "smooth", block: "center"})
+        setTimeout(() => el.classList.remove("wbs-fresh"), 1800)
+      })
+    }
+  }
+}
+
 const csrfToken = document.querySelector("meta[name='csrf-token']").getAttribute("content")
 const liveSocket = new LiveSocket("/live", Socket, {
   longPollFallbackMs: 2500,
   params: {_csrf_token: csrfToken},
-  hooks: {...colocatedHooks},
+  hooks: {...colocatedHooks, ...Hooks},
 })
 
 // Show progress bar on live navigation and form submits

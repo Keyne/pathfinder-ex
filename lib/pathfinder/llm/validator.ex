@@ -9,6 +9,8 @@ defmodule Pathfinder.LLM.Validator do
   """
 
   alias Pathfinder.Catalog
+  alias Pathfinder.LLM.Names
+  alias Pathfinder.Topics.Deepen
 
   @confidences ~w(high medium low)
 
@@ -36,6 +38,10 @@ defmodule Pathfinder.LLM.Validator do
       steps when is_list(steps) -> parse_steps(steps, allowed, %{})
       _ -> {:error, :malformed_json}
     end
+  end
+
+  def validate(%{purpose: :deepen} = request, payload) do
+    Deepen.validate(payload, forbidden: request[:forbidden] || [])
   end
 
   def validate(%{purpose: :suggest} = request, payload) when is_map(payload) do
@@ -93,12 +99,16 @@ defmodule Pathfinder.LLM.Validator do
   defp suggestion_data(skips, order, note, order_reason, dropped) do
     %{
       skip: Enum.map(skips, & &1.id),
-      skip_reasons: Map.new(skips, &{&1.id, %{confidence: &1.confidence, reason: &1.reason}}),
+      skip_reasons: Map.new(skips, &skip_reason/1),
       order: Enum.uniq(order),
-      order_reason: order_reason,
-      note: note,
+      order_reason: Names.expand(order_reason),
+      note: Names.expand(note),
       dropped: dropped
     }
+  end
+
+  defp skip_reason(skip) do
+    {skip.id, %{confidence: skip.confidence, reason: Names.expand(skip.reason)}}
   end
 
   defp parse_skip_list(items) when is_list(items) do
@@ -202,7 +212,7 @@ defmodule Pathfinder.LLM.Validator do
   defp coerce_why(why) when is_binary(why) do
     case String.trim(why) do
       "" -> :error
-      text -> {:ok, text}
+      text -> {:ok, Names.expand(text)}
     end
   end
 
@@ -215,6 +225,6 @@ defmodule Pathfinder.LLM.Validator do
     end
   end
 
-  defp note(%{"note" => text}) when is_binary(text), do: text
+  defp note(%{"note" => text}) when is_binary(text), do: Names.expand(text)
   defp note(_payload), do: nil
 end

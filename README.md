@@ -10,11 +10,11 @@ Pathfinder turns a free-text goal into a skill gap and a learning path, using th
 |---|---|---|
 | Skill profile | Name, goal, skills with level and years | `Pathfinder.Learners`, `Pathfinder.Profile` |
 | Gap analysis | Missing skills, including prerequisites, editable | `Pathfinder.Gap` |
-| Learning path | Order, hours per step, total hours and weeks | `Pathfinder.Path`, `Pathfinder.Graph` |
+| Learning path | WBS sheet: index, status, hours, predecessors, weeks, and a bar | `Pathfinder.Schedule`, `Pathfinder.Path` |
 | Progress and re-plan | Mark done, up next, added/removed diff | `Pathfinder.Progress`, `Pathfinder.Planning` |
 | Agent | Goal to skills, explanations, skips and order | `Pathfinder.LLM`, `Pathfinder.Suggestions` |
 
-`parent_id` in `skills.json` is a taxonomy category. Learning edges and base hours are in `priv/prereqs.json`.
+`parent_id` in `skills.json` is a taxonomy category. Learning edges and base hours are in `priv/prereqs.json`. Subtopics are in `priv/topics.json`. A skill has between three and sixteen direct subtopics, and those hours sum to the skill. HTML is 24 hours and CSS is 24 hours so the outline can cover a book-sized first pass. The file is recursive. The path still orders skills by prerequisite edges. Section 3 is a task sheet: one row per step, with a WBS index (`PF-1`, `PF-1.1`), a status circle, hours, predecessors, start and finish weeks, and a compact bar. Inside a skill each subtopic follows the previous one. The first subtopic of a skill starts after the last subtopic of each prerequisite still on the path. A known prerequisite is omitted. Weeks assume 10 hours a week. Indexes renumber when the path changes. Clicking the circle marks that step done or undoes it. A skill is done when every subtopic is. **Up next** names the next subtopic. Opening a row shows its summary and its children. HTML, CSS, React.js, Python, SQL, and Django include a third level. **Go deeper** asks the same LLM chain for the next level and caches it by skill id and node path. Deeper rows have no hours. Without a key, the fallback says it is a template, not a Grok answer.
 
 ## LLM chain and failure
 

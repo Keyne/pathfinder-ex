@@ -13,7 +13,7 @@ defmodule PathfinderWeb.PlannerLiveTest do
     view |> element("#resolve-goal") |> render_click()
     html = render_async(view)
     assert html =~ "Fell back to the deterministic planner"
-    assert html =~ "96 hours"
+    assert html =~ "118 hours"
     assert has_element?(view, "#step-21")
     assert has_element?(view, "#step-22")
     assert has_element?(view, "#step-7")
@@ -24,7 +24,7 @@ defmodule PathfinderWeb.PlannerLiveTest do
     assert html =~ "Added"
 
     view |> element("#mark-done-21") |> render_click()
-    assert has_element?(view, "#up-next", "CSS")
+    assert has_element?(view, "#up-next", "Selectors and the cascade")
 
     view
     |> form("#add-skill", skill: %{skill_id: "7", level: "2", years: "1"})
@@ -102,12 +102,330 @@ defmodule PathfinderWeb.PlannerLiveTest do
     assert has_element?(view, "#step-22")
     assert has_element?(view, "#step-9")
     refute has_element?(view, "#step-7")
-    assert html =~ "56 hours total · 56 hours left · about 6 weeks left"
+    assert html =~ "78 hours total · 78 hours left · about 8 weeks left"
 
     view |> element("#mark-done-22") |> render_click()
     path = view |> element("#path-total") |> render()
-    assert path =~ "56 hours total · 40 hours left · about 4 weeks left"
-    assert view |> element("#progress") |> render() =~ "40 hours left · about 4 weeks"
+    assert path =~ "78 hours total · 54 hours left · about 6 weeks left"
+    assert view |> element("#progress") |> render() =~ "54 hours left · about 6 weeks"
+  end
+
+  test "the learning path is a task sheet and the status circle toggles done", %{conn: conn} do
+    {:ok, view, _html} = live(conn, ~p"/")
+    view |> element("#load-demo") |> render_click()
+    html = render(view)
+
+    assert html =~ "PF-1"
+    assert html =~ "PF-1.1"
+    assert html =~ "Document structure and metadata"
+    assert html =~ ">CSS<"
+    assert has_element?(view, "#toggle-21[aria-expanded='true']")
+    refute has_element?(view, "#toggle-22[aria-expanded='true']")
+    assert has_element?(view, "#wbs-22[data-preds='1.13'][data-start='W3']")
+    assert html =~ "Overview"
+    assert html =~ "Concepts"
+    assert has_element?(view, "#wbs-21[data-start='W1'][data-finish='W3']")
+    assert has_element?(view, "#mark-topic-21-document-structure-and-metadata.is-next")
+    assert has_element?(view, "#mark-done-22.is-todo")
+    refute html =~ "btn btn-primary btn-xs\">\n                  Mark done"
+
+    view |> element("#mark-topic-21-document-structure-and-metadata") |> render_click()
+    html = render(view)
+    assert html =~ "Up next: 1.2 Text and semantics"
+    assert html =~ "76 hours left"
+    assert has_element?(view, "#unmark-topic-21-document-structure-and-metadata.is-done")
+    assert has_element?(view, "#wbs-21-text-and-semantics.is-next")
+    assert has_element?(view, "#mark-done-21.is-next")
+
+    view |> element("#mark-done-21") |> render_click()
+    html = render(view)
+    assert html =~ "Up next: 2.1 Selectors and the cascade"
+    assert html =~ "54 hours left"
+    assert has_element?(view, "#toggle-21[aria-expanded='true']")
+    refute has_element?(view, "#toggle-22[aria-expanded='true']")
+    assert has_element?(view, "#unmark-21.is-done")
+
+    view |> element("#toggle-22") |> render_click()
+    assert has_element?(view, "#mark-topic-22-selectors-and-the-cascade.is-next")
+  end
+
+  test "the status circle itself marks a subtopic and leaves the row closed", %{conn: conn} do
+    {:ok, view, _html} = live(conn, ~p"/")
+    view |> element("#load-demo") |> render_click()
+
+    circle = "#wbs-21-document-structure-and-metadata button.wbs-status"
+    html = view |> element(circle) |> render()
+    assert html =~ "phx-click=\"mark_topic\""
+    assert html =~ "phx-value-topic=\"document-structure-and-metadata\""
+    refute html =~ "stopPropagation"
+    refute html =~ "onclick"
+
+    assert has_element?(
+             view,
+             "#toggle-21-document-structure-and-metadata[aria-expanded='false']"
+           )
+
+    view |> element(circle) |> render_click()
+    html = render(view)
+    assert html =~ "Up next: 1.2 Text and semantics"
+    assert html =~ "76 hours left"
+    assert has_element?(view, "#unmark-topic-21-document-structure-and-metadata.is-done")
+
+    assert has_element?(
+             view,
+             "#toggle-21-document-structure-and-metadata[aria-expanded='false']"
+           )
+
+    assert has_element?(view, "#toggle-21[aria-expanded='true']")
+
+    mark =
+      Pathfinder.Repo.get_by!(Pathfinder.Learners.ProgressMark,
+        skill_id: 21,
+        topic_id: "document-structure-and-metadata"
+      )
+
+    assert mark.topic_id == "document-structure-and-metadata"
+
+    forms = "#wbs-21-text-and-semantics button.wbs-status"
+    view |> element(forms) |> render_click()
+    assert render(view) =~ "Up next: 1.3 Links and navigation"
+
+    assert has_element?(
+             view,
+             "#toggle-21-text-and-semantics[aria-expanded='false']"
+           )
+
+    view |> element("#wbs-21 button.wbs-status") |> render_click()
+    html = render(view)
+    assert html =~ "Up next: 2.1 Selectors and the cascade"
+    assert has_element?(view, "#toggle-21[aria-expanded='true']")
+    assert has_element?(view, "#unmark-21.is-done")
+
+    whole =
+      Pathfinder.Repo.get_by!(Pathfinder.Learners.ProgressMark, skill_id: 21, topic_id: "")
+
+    assert whole.topic_id == ""
+  end
+
+  test "go deeper shows a loading state and ignores a second click", %{conn: conn} do
+    parent = self()
+
+    Application.put_env(:pathfinder, :llm_opts,
+      providers: [{:grok, Pathfinder.LLM.Scripted}],
+      provider_opts: %{
+        grok: [
+          respond: fn ->
+            send(parent, {:called, self()})
+
+            receive do
+              :finish ->
+                {:ok,
+                 %{
+                   "detail" => "A closer look at the doctype.",
+                   "children" => [
+                     %{
+                       "name" => "Standards mode",
+                       "summary" => "The doctype selects standards mode."
+                     },
+                     %{
+                       "name" => "Quirks mode",
+                       "summary" => "A missing doctype leaves quirks mode."
+                     },
+                     %{"name" => "The html element", "summary" => "lang belongs on the root."}
+                   ]
+                 }}
+            after
+              15_000 -> {:error, :timeout}
+            end
+          end
+        ]
+      }
+    )
+
+    on_exit(fn -> Application.delete_env(:pathfinder, :llm_opts) end)
+
+    {:ok, view, _html} = live(conn, ~p"/")
+    view |> element("#load-demo") |> render_click()
+    view |> element("#toggle-21-document-structure-and-metadata") |> render_click()
+
+    view
+    |> element("#toggle-21-document-structure-and-metadata-doctype-and-the-root-element")
+    |> render_click()
+
+    button = "#go-deeper-21-document-structure-and-metadata-doctype-and-the-root-element"
+    view |> element(button) |> render_click()
+    assert_receive {:called, pid}
+
+    html = render(view)
+    assert html =~ "Asking Grok"
+    assert html =~ "wbs-skeleton"
+    assert html =~ "phx-hook=\"Elapsed\""
+
+    render_click(view, "go_deeper", %{
+      "skill" => "21",
+      "path" => "document-structure-and-metadata/doctype-and-the-root-element"
+    })
+
+    refute_receive {:called, _pid}, 50
+
+    send(pid, :finish)
+    html = render_async(view)
+    assert html =~ "Standards mode"
+    assert html =~ "Quirks mode"
+    refute html =~ "Asking Grok"
+  end
+
+  test "expanding a subtopic shows level 3, and go deeper uses a stub", %{conn: conn} do
+    Application.put_env(:pathfinder, :llm_opts,
+      providers: [{:grok, Pathfinder.LLM.Scripted}],
+      provider_opts: %{
+        grok: [
+          respond: fn ->
+            {:ok,
+             %{
+               "detail" =>
+                 "Headings nest without skips. Example: h1 then h2. Pitfall: picking a level for its size.",
+               "children" => [
+                 %{"name" => "Heading order", "summary" => "Use one h1 and do not skip levels."},
+                 %{
+                   "name" => "Sectioning",
+                   "summary" => "section groups a heading and its content."
+                 },
+                 %{
+                   "name" => "Outline tools",
+                   "summary" => "Check the outline in browser devtools."
+                 }
+               ]
+             }}
+          end
+        ]
+      }
+    )
+
+    on_exit(fn -> Application.delete_env(:pathfinder, :llm_opts) end)
+
+    {:ok, view, _html} = live(conn, ~p"/")
+    view |> element("#load-demo") |> render_click()
+    view |> element("#toggle-21-document-structure-and-metadata") |> render_click()
+    html = render(view)
+
+    assert html =~ "PF-1.1.1"
+    assert html =~ "Doctype and the root element"
+    assert html =~ "The doctype selects standards mode"
+    assert html =~ "Details"
+    assert has_element?(view, "#wbs-focus")
+
+    view
+    |> element("#toggle-21-document-structure-and-metadata-doctype-and-the-root-element")
+    |> render_click()
+
+    view
+    |> element("#go-deeper-21-document-structure-and-metadata-doctype-and-the-root-element")
+    |> render_click()
+
+    html = render_async(view)
+    assert html =~ "Answered by Grok"
+    assert html =~ "Heading order"
+    assert html =~ "PF-1.1.1.1"
+    assert html =~ "Search Wikipedia for Heading order"
+    assert html =~ "noopener noreferrer"
+    assert html =~ "target=\"_blank\""
+    refute html =~ "upload.wikimedia.org"
+
+    view
+    |> element("#toggle-21-document-structure-and-metadata-head-and-the-document-title")
+    |> render_click()
+
+    static = render(view)
+    refute static =~ "Answered by Grok"
+    assert static =~ "head holds metadata"
+  end
+
+  test "a second deepen uses the generated name, not its slug", %{conn: conn} do
+    test_pid = self()
+    summary = "The doctype tells the browser which HTML rules to use."
+
+    Application.put_env(:pathfinder, :llm_opts,
+      providers: [{:grok, Pathfinder.LLM.Scripted}],
+      provider_opts: %{
+        grok: [
+          respond: fn request ->
+            send(test_pid, {:prompt, request.prompt})
+
+            if request.prompt =~ "Doctype Declaration" do
+              {:ok,
+               %{
+                 "detail" => "The declaration itself, not the rest of the document.",
+                 "children" => [
+                   %{"name" => "Missing Doctype Pitfall", "summary" => "This repeats a sibling."},
+                   %{"name" => "Public identifier", "summary" => "The public id names the DTD."},
+                   %{"name" => "System identifier", "summary" => "The system id is a URL."}
+                 ]
+               }}
+            else
+              {:ok,
+               %{
+                 "detail" => "What the doctype line is for.",
+                 "children" => [
+                   %{"name" => "Doctype Declaration", "summary" => summary},
+                   %{
+                     "name" => "Missing Doctype Pitfall",
+                     "summary" => "Browsers guess when the declaration is missing."
+                   },
+                   %{
+                     "name" => "Quirks and standards",
+                     "summary" => "The declaration selects the rendering mode."
+                   }
+                 ]
+               }}
+            end
+          end
+        ]
+      }
+    )
+
+    on_exit(fn -> Application.delete_env(:pathfinder, :llm_opts) end)
+
+    {:ok, view, _html} = live(conn, ~p"/")
+    view |> element("#load-demo") |> render_click()
+    view |> element("#toggle-21-document-structure-and-metadata") |> render_click()
+
+    view
+    |> element("#toggle-21-document-structure-and-metadata-doctype-and-the-root-element")
+    |> render_click()
+
+    view
+    |> element("#go-deeper-21-document-structure-and-metadata-doctype-and-the-root-element")
+    |> render_click()
+
+    render_async(view)
+    assert_receive {:prompt, _first}
+
+    generated =
+      "#toggle-21-document-structure-and-metadata-doctype-and-the-root-element-doctype-declaration"
+
+    view |> element(generated) |> render_click()
+    focus = view |> element("#wbs-focus") |> render()
+    assert focus =~ "Doctype Declaration"
+    assert focus =~ summary
+    refute focus =~ "doctype-declaration"
+    refute focus =~ "doctype-and-the-root-element/doctype-declaration"
+
+    view
+    |> element(
+      "#go-deeper-21-document-structure-and-metadata-doctype-and-the-root-element-doctype-declaration"
+    )
+    |> render_click()
+
+    render_async(view)
+    assert_receive {:prompt, second}
+    assert second =~ "Doctype Declaration"
+    assert second =~ summary
+    assert second =~ "Missing Doctype Pitfall"
+    refute second =~ "doctype-declaration"
+    refute second =~ "doctype-and-the-root-element/doctype-declaration"
+    assert render(view) =~ "Public identifier"
+    refute render(view) =~ "This repeats a sibling."
   end
 
   test "a target skill can be added without the agent", %{conn: conn} do

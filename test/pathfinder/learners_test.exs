@@ -29,8 +29,15 @@ defmodule Pathfinder.LearnersTest do
 
     assert {:ok, learner} = Learners.mark_done(learner, 22)
     assert Learners.done_ids(learner) == [22]
+    assert {:ok, learner} = Learners.unmark_topic(learner, 22, "selectors-and-the-cascade")
+    refute 22 in Learners.done_ids(learner)
+    keys = Learners.progress_keys(learner)
+    refute {22, ""} in keys
+    refute {22, "selectors-and-the-cascade"} in keys
+    assert {22, "the-box-model"} in keys
     assert {:ok, learner} = Learners.unmark(learner, 22)
     assert Learners.done_ids(learner) == []
+    assert Learners.progress_keys(learner) == []
 
     diff = Progress.diff([], [21, 22, 7, 9])
     assert {:ok, learner} = Learners.save_plan(learner, [21, 22, 7, 9], diff)

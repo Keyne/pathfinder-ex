@@ -19,6 +19,7 @@ defmodule Pathfinder.Learners do
   alias Pathfinder.Learners.Target
   alias Pathfinder.Profile
   alias Pathfinder.Repo
+  alias Pathfinder.Topics
 
   @preloads [:skills, :targets, :gap_edits, :marks, :explanations]
 
@@ -93,7 +94,18 @@ defmodule Pathfinder.Learners do
   end
 
   @spec done_ids(Learner.t()) :: [Catalog.id()]
-  def done_ids(%Learner{} = learner), do: Enum.map(learner.marks, & &1.skill_id)
+  def done_ids(%Learner{} = learner) do
+    learner.marks
+    |> Enum.filter(&(&1.topic_id in [nil, ""]))
+    |> Enum.map(& &1.skill_id)
+    |> Enum.uniq()
+  end
+
+  @doc "Stored progress keys. An empty topic id means the whole skill is done."
+  @spec progress_keys(Learner.t()) :: [{Catalog.id(), String.t()}]
+  def progress_keys(%Learner{} = learner) do
+    Enum.map(learner.marks, &{&1.skill_id, &1.topic_id || ""})
+  end
 
   @spec explanations_map(Learner.t()) :: %{Catalog.id() => String.t()}
   def explanations_map(%Learner{} = learner) do
@@ -200,24 +212,47 @@ defmodule Pathfinder.Learners do
   @spec mark_done(Learner.t(), Catalog.id()) ::
           {:ok, Learner.t()} | {:error, Ecto.Changeset.t()}
   def mark_done(%Learner{} = learner, skill_id) do
-    case Repo.get_by(ProgressMark, learner_id: learner.id, skill_id: skill_id) do
-      nil -> %ProgressMark{}
-      existing -> existing
+    learner
+    |> replace_skill_marks(skill_id, [""])
+    |> refresh_result(learner)
+  end
+
+  @spec mark_topic(Learner.t(), Catalog.id(), String.t()) ::
+          {:ok, Learner.t()} | {:error, :unknown_topic | Ecto.Changeset.t()}
+  def mark_topic(%Learner{} = learner, skill_id, topic_id) when is_binary(topic_id) do
+    cond do
+      topic_id not in Topics.task_keys(skill_id) ->
+        {:error, :unknown_topic}
+
+      whole_skill?(learner, skill_id) ->
+        {:ok, learner}
+
+      true ->
+        learner
+        |> insert_topic(skill_id, topic_id)
+        |> refresh_result(learner)
     end
-    |> ProgressMark.changeset(%{learner_id: learner.id, skill_id: skill_id})
-    |> Repo.insert_or_update()
-    |> refresh(learner)
   end
 
   @spec unmark(Learner.t(), Catalog.id()) :: {:ok, Learner.t()}
   def unmark(%Learner{} = learner, skill_id) do
-    Repo.delete_all(
-      from(mark in ProgressMark,
-        where: mark.learner_id == ^learner.id and mark.skill_id == ^skill_id
-      )
-    )
-
+    delete_skill_marks(learner.id, skill_id)
     {:ok, get!(learner.id)}
+  end
+
+  @spec unmark_topic(Learner.t(), Catalog.id(), String.t()) ::
+          {:ok, Learner.t()} | {:error, term()}
+  def unmark_topic(%Learner{} = learner, skill_id, topic_id) when is_binary(topic_id) do
+    if whole_skill?(learner, skill_id) do
+      keys = Topics.task_keys(skill_id) -- [topic_id]
+
+      learner
+      |> replace_skill_marks(skill_id, keys)
+      |> refresh_result(learner)
+    else
+      delete_topic(learner.id, skill_id, topic_id)
+      {:ok, get!(learner.id)}
+    end
   end
 
   @spec save_plan(Learner.t(), [Catalog.id()], map()) ::
@@ -312,6 +347,64 @@ defmodule Pathfinder.Learners do
   defp value(diff, atom_key, string_key, default) do
     Map.get(diff, atom_key, Map.get(diff, string_key, default))
   end
+
+  defp replace_skill_marks(learner, skill_id, topic_ids) do
+    Repo.transaction(fn ->
+      delete_skill_marks(learner.id, skill_id)
+      Enum.each(topic_ids, &insert_mark!(learner.id, skill_id, &1))
+    end)
+  end
+
+  defp insert_mark!(learner_id, skill_id, topic_id) do
+    result =
+      %ProgressMark{}
+      |> ProgressMark.changeset(%{
+        learner_id: learner_id,
+        skill_id: skill_id,
+        topic_id: topic_id
+      })
+      |> Repo.insert()
+
+    case result do
+      {:ok, _row} -> :ok
+      {:error, changeset} -> Repo.rollback(changeset)
+    end
+  end
+
+  defp insert_topic(learner, skill_id, topic_id) do
+    %ProgressMark{}
+    |> ProgressMark.changeset(%{
+      learner_id: learner.id,
+      skill_id: skill_id,
+      topic_id: topic_id
+    })
+    |> Repo.insert()
+  end
+
+  defp whole_skill?(learner, skill_id) do
+    Enum.any?(learner.marks, &(&1.skill_id == skill_id and &1.topic_id in [nil, ""]))
+  end
+
+  defp delete_skill_marks(learner_id, skill_id) do
+    Repo.delete_all(
+      from(mark in ProgressMark,
+        where: mark.learner_id == ^learner_id and mark.skill_id == ^skill_id
+      )
+    )
+  end
+
+  defp delete_topic(learner_id, skill_id, topic_id) do
+    Repo.delete_all(
+      from(mark in ProgressMark,
+        where:
+          mark.learner_id == ^learner_id and mark.skill_id == ^skill_id and
+            mark.topic_id == ^topic_id
+      )
+    )
+  end
+
+  defp refresh_result({:ok, _row}, %Learner{id: id}), do: {:ok, get!(id)}
+  defp refresh_result({:error, reason}, _learner), do: {:error, reason}
 
   defp get!(id) do
     Learner |> Repo.get!(id) |> preload()

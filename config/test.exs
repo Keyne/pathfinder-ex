@@ -30,3 +30,6 @@ config :phoenix_live_view,
 # Sort query params output of verified routes for robust url comparisons
 config :phoenix,
   sort_verified_routes_query_params: true
+
+# Wikipedia lookups stay offline in the suite. Tests pass their own stub.
+config :pathfinder, :wikipedia_http, &Pathfinder.Wikipedia.offline/1

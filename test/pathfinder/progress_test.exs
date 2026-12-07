@@ -57,6 +57,30 @@ defmodule Pathfinder.ProgressTest do
     assert diff.removed == [21, 22, 7, 9]
   end
 
+  test "a single subtopic is the next step and only its hours drop", %{react: react} do
+    progress = Progress.from_path(react, [])
+    html = hd(progress.steps)
+    first = hd(html.topics)
+
+    assert progress.next_topic.index == "1.1"
+    assert progress.next_topic.name == "Document structure and metadata"
+
+    marked = Progress.mark_topic(progress, 21, first.key)
+    refute MapSet.member?(marked.done, 21)
+    assert marked.next_topic.index == "1.2"
+    assert Progress.remaining_hours(marked) == react.total_hours - first.hours
+
+    finished = Progress.mark(marked, 21)
+    assert MapSet.member?(finished.done, 21)
+    assert finished.next.skill_id == 22
+    assert finished.next_topic.index == "2.1"
+    assert finished.next_topic.name == "Selectors and the cascade"
+
+    reopened = Progress.unmark_topic(finished, 21, first.key)
+    refute MapSet.member?(reopened.done, 21)
+    assert reopened.next_topic.key == first.key
+  end
+
   test "diff notices a shared order change and an unchanged plan" do
     changed = Progress.diff([1, 2, 3], [1, 3, 2])
     assert changed.order_changed

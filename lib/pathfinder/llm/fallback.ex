@@ -11,6 +11,7 @@ defmodule Pathfinder.LLM.Fallback do
 
   alias Pathfinder.Catalog
   alias Pathfinder.Graph
+  alias Pathfinder.Topics
 
   @recipes [
     %{keys: ["react native"], ids: [21, 22, 7, 9, 41]},
@@ -54,6 +55,11 @@ defmodule Pathfinder.LLM.Fallback do
     {:ok, %{"steps" => steps}}
   end
 
+  def complete(%{purpose: :deepen} = request, _opts) do
+    name = request[:node_name] || "this step"
+    {:ok, %{"detail" => deepen_detail(name), "children" => deepen_children(name)}}
+  end
+
   def complete(%{purpose: :suggest} = request, _opts) do
     ids = request[:skill_ids] || []
 
@@ -61,15 +67,48 @@ defmodule Pathfinder.LLM.Fallback do
      %{
        "skip" => skip_ids(ids),
        "order" => proposed_order(ids),
-       "note" =>
-         "Proposed a skip and an order. The planner accepts them only when prerequisite edges still hold."
+       "note" => suggest_note(ids)
      }}
   end
 
   def complete(_request, _opts), do: {:error, :unsupported_purpose}
 
+  defp deepen_detail(name) do
+    "Couldn't go deeper with a model, so this is a template for #{name}: terms, one example, and a pitfall. It is not a Grok answer."
+  end
+
+  defp deepen_children(name) do
+    [
+      %{"name" => "Terms", "summary" => "Name the words people use for #{name}."},
+      %{
+        "name" => "Example",
+        "summary" => "Walk one small example of #{name} from start to finish."
+      },
+      %{"name" => "Pitfalls", "summary" => "Notice the usual mistake when learning #{name}."}
+    ]
+  end
+
   defp skip_ids([]), do: []
   defp skip_ids([first | _rest]), do: [first]
+
+  defp suggest_note(ids) do
+    base =
+      "Proposed a skip and an order. The planner accepts them only when prerequisite edges still hold."
+
+    case first_topic(ids) do
+      nil -> base
+      name -> base <> " The first subtopic is #{name}."
+    end
+  end
+
+  defp first_topic([id | _rest]) do
+    case Topics.tree(id) do
+      [%{name: name} | _] -> name
+      _other -> nil
+    end
+  end
+
+  defp first_topic(_ids), do: nil
 
   defp proposed_order(ids) when length(ids) < 2, do: ids
 

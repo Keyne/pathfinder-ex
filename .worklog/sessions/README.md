@@ -4,6 +4,7 @@ These are the coding-agent transcripts for days 1–3 of this entry (the Elixir 
 
 - `session-grok-build.jsonl` is the structured transcript.
 - `session-grok-build.md` is the same work in readable form.
+- `session-wikipedia-links.md` is the later session that added Wikipedia links to the outline.
 
 Nothing in these files was rewritten into a new session. A second pass redacted leftover hits:
 

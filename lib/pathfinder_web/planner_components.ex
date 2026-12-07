@@ -6,6 +6,7 @@ defmodule PathfinderWeb.PlannerComponents do
   use PathfinderWeb, :html
 
   alias Pathfinder.Catalog
+  alias Pathfinder.Progress
 
   attr :learner, :map, required: true
   attr :goal_form, :map, required: true
@@ -144,54 +145,35 @@ defmodule PathfinderWeb.PlannerComponents do
   attr :path, :map, required: true
   attr :progress, :map, required: true
   attr :explanations, :map, required: true
+  attr :expanded, :any, default: MapSet.new()
+  attr :depths, :map, default: %{}
+  attr :focus, :any, default: nil
+  attr :deepen_reason, :string, default: nil
+  attr :deepen_path, :any, default: nil
+  attr :deepen_inflight, :any, default: MapSet.new()
+  attr :deepen_error, :any, default: nil
 
   def path(assigns) do
     ~H"""
-    <section id="learning-path" class="card bg-base-200">
-      <div class="card-body gap-4">
-        <h2 class="card-title">3. Learning path</h2>
-        <p :if={@path.steps == []} id="path-empty" class="text-sm opacity-70">
-          No steps yet. Add a target skill, or load the demo learner.
-        </p>
-        <p id="path-total" class="text-sm">{path_summary(@path, @progress)}</p>
-        <ol class="space-y-3">
-          <li :for={{step, index} <- Enum.with_index(@path.steps, 1)} id={"step-#{step.skill_id}"}>
-            <div class="flex flex-wrap items-baseline justify-between gap-2">
-              <span class={step_class(@progress, step.skill_id)}>
-                {index}. {step.name} · {step.hours} h
-              </span>
-              <span class="flex gap-2">
-                <button
-                  :if={not done?(@progress, step.skill_id)}
-                  id={"mark-done-#{step.skill_id}"}
-                  type="button"
-                  class="btn btn-primary btn-xs"
-                  phx-click="mark_done"
-                  phx-value-id={step.skill_id}
-                >
-                  Mark done
-                </button>
-                <button
-                  :if={done?(@progress, step.skill_id)}
-                  id={"unmark-#{step.skill_id}"}
-                  type="button"
-                  class="btn btn-ghost btn-xs"
-                  phx-click="unmark"
-                  phx-value-id={step.skill_id}
-                >
-                  Undo
-                </button>
-              </span>
-            </div>
-            <p
-              :for={why <- explanation_for(@explanations, step.skill_id)}
-              class="text-sm opacity-80"
-            >
-              {why}
-            </p>
-          </li>
-        </ol>
-      </div>
+    <section id="learning-path" class="wbs-section">
+      <h2 class="mb-1 text-lg font-semibold">3. Learning path</h2>
+      <p :if={@path.steps == []} id="path-empty" class="mb-2 text-sm opacity-70">
+        No steps yet. Add a target skill, or load the demo learner.
+      </p>
+      <p id="path-total" class="mb-3 text-sm opacity-70">{path_summary(@path, @progress)}</p>
+      <PathfinderWeb.PlannerSheet.sheet
+        :if={@path.steps != []}
+        path={@path}
+        progress={@progress}
+        explanations={@explanations}
+        expanded={@expanded}
+        depths={@depths}
+        focus={@focus}
+        deepen_reason={@deepen_reason}
+        deepen_path={@deepen_path}
+        deepen_inflight={@deepen_inflight}
+        deepen_error={@deepen_error}
+      />
     </section>
     """
   end
@@ -416,21 +398,11 @@ defmodule PathfinderWeb.PlannerComponents do
     end
   end
 
-  defp remaining_hours(path, progress) do
-    path.steps
-    |> Enum.reject(&done?(progress, &1.skill_id))
-    |> Enum.map(& &1.hours)
-    |> Enum.sum()
-  end
+  defp remaining_hours(_path, progress), do: Progress.remaining_hours(progress)
 
   defp next_label(%{next: nil}), do: "nothing left on this path"
+  defp next_label(%{next_topic: %{index: index, name: name}}), do: "#{index} #{name}"
   defp next_label(%{next: step}), do: step.name
-
-  defp done?(progress, skill_id), do: MapSet.member?(progress.done, skill_id)
-
-  defp step_class(progress, skill_id) do
-    if done?(progress, skill_id), do: "line-through opacity-60", else: ""
-  end
 
   defp unchanged?(diff), do: is_map(diff) and diff["unchanged"] == true
 
@@ -455,13 +427,6 @@ defmodule PathfinderWeb.PlannerComponents do
 
   defp years_label(1), do: "1 year"
   defp years_label(years), do: "#{years} years"
-
-  defp explanation_for(explanations, skill_id) do
-    case Map.get(explanations, skill_id) do
-      nil -> []
-      why -> [why]
-    end
-  end
 
   defp level_name(0), do: "none"
   defp level_name(1), do: "beginner"
