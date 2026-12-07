@@ -196,4 +196,4 @@ The first command should list the commits for that decision. The second should s
 - **Commits:** `466dc09`
 ### D26. Go deeper shows that it is working
 - **Choice:** the button says Asking Grok at once, a second click on the same node is ignored, and the call stays off the LiveView process. The children scroll into view. A failure keeps the fallback text and a Retry button.
-- **Commits:** `pending`
+- **Commits:** `fb921c7`
