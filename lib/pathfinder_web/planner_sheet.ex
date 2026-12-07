@@ -18,8 +18,8 @@ defmodule PathfinderWeb.PlannerSheet do
   attr :expanded, :any, required: true
   attr :depths, :map, required: true
   attr :focus, :any, default: nil
-  attr :deepen_provider, :any, default: nil
   attr :deepen_reason, :string, default: nil
+  attr :deepen_path, :any, default: nil
 
   def sheet(assigns) do
     schedule = Schedule.build(assigns.path, Graph.default())
@@ -29,8 +29,8 @@ defmodule PathfinderWeb.PlannerSheet do
     <.focus_panel
       focus={@focus}
       depths={@depths}
-      provider={@deepen_provider}
-      reason={@deepen_reason}
+      provider={shown_provider(@focus, @depths)}
+      reason={shown_reason(@focus, @depths, @deepen_path, @deepen_reason)}
     />
     <div id="wbs" class="wbs" style={"--wbs-weeks: #{max(@schedule.total_weeks, 1)}"}>
       <div class="wbs-line wbs-head" role="row">
@@ -232,7 +232,6 @@ defmodule PathfinderWeb.PlannerSheet do
       phx-value-topic={@row.topic_key}
       aria-label={aria(@row, @status)}
       aria-pressed={to_string(@status == :done)}
-      onclick="event.preventDefault(); event.stopPropagation()"
     >
       <.status_icon status={@status} />
       <span class="sr-only">{action(@status)} {@row.name}</span>
@@ -366,6 +365,40 @@ defmodule PathfinderWeb.PlannerSheet do
       </div>
     </div>
     """
+  end
+
+  defp shown_provider(nil, _depths), do: nil
+
+  defp shown_provider(focus, depths) do
+    case Map.get(depths, {focus.skill_id, focus.path}) do
+      %{provider: provider} = level ->
+        if generated_visible?(focus, level), do: provider, else: nil
+
+      _other ->
+        nil
+    end
+  end
+
+  defp shown_reason(focus, depths, {skill_id, path}, reason) do
+    if shown_provider(focus, depths) && focus.skill_id == skill_id && focus.path == path do
+      reason
+    end
+  end
+
+  defp shown_reason(_focus, _depths, _target, _reason), do: nil
+
+  defp generated_visible?(%{path: ""}, _level), do: false
+
+  defp generated_visible?(focus, level) do
+    case find_topic(focus.skill_id, focus.path) do
+      %{topics: topics} when is_list(topics) and topics != [] ->
+        false
+
+      _node ->
+        children = level.children || []
+        detail = level.detail
+        children != [] or (is_binary(detail) and detail != "")
+    end
   end
 
   defp row_class(row, state) do

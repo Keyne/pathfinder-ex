@@ -141,10 +141,70 @@ defmodule PathfinderWeb.PlannerLiveTest do
     html = render(view)
     assert html =~ "Up next: 2.1 CSS selectors &amp; cascade"
     assert html =~ "46 hours left"
-    assert has_element?(view, "#toggle-22[aria-expanded='true']")
-    refute has_element?(view, "#toggle-21[aria-expanded='true']")
+    assert has_element?(view, "#toggle-21[aria-expanded='true']")
+    refute has_element?(view, "#toggle-22[aria-expanded='true']")
     assert has_element?(view, "#unmark-21.is-done")
+
+    view |> element("#toggle-22") |> render_click()
     assert has_element?(view, "#mark-topic-22-css-selectors-and-cascade.is-next")
+  end
+
+  test "the status circle itself marks a subtopic and leaves the row closed", %{conn: conn} do
+    {:ok, view, _html} = live(conn, ~p"/")
+    view |> element("#load-demo") |> render_click()
+
+    circle = "#wbs-21-document-structure-and-semantic-elements button.wbs-status"
+    html = view |> element(circle) |> render()
+    assert html =~ "phx-click=\"mark_topic\""
+    assert html =~ "phx-value-topic=\"document-structure-and-semantic-elements\""
+    refute html =~ "stopPropagation"
+    refute html =~ "onclick"
+
+    assert has_element?(
+             view,
+             "#toggle-21-document-structure-and-semantic-elements[aria-expanded='false']"
+           )
+
+    view |> element(circle) |> render_click()
+    html = render(view)
+    assert html =~ "Up next: 1.2 Forms &amp; inputs"
+    assert html =~ "54 hours left"
+    assert has_element?(view, "#unmark-topic-21-document-structure-and-semantic-elements.is-done")
+
+    assert has_element?(
+             view,
+             "#toggle-21-document-structure-and-semantic-elements[aria-expanded='false']"
+           )
+
+    assert has_element?(view, "#toggle-21[aria-expanded='true']")
+
+    mark =
+      Pathfinder.Repo.get_by!(Pathfinder.Learners.ProgressMark,
+        skill_id: 21,
+        topic_id: "document-structure-and-semantic-elements"
+      )
+
+    assert mark.topic_id == "document-structure-and-semantic-elements"
+
+    forms = "#wbs-21-forms-and-inputs button.wbs-status"
+    view |> element(forms) |> render_click()
+    assert render(view) =~ "Up next: 1.3 Media, links, and accessibility"
+
+    assert has_element?(
+             view,
+             "#toggle-21-forms-and-inputs[aria-expanded='false']"
+           )
+
+    view |> element("#wbs-21 button.wbs-status") |> render_click()
+    html = render(view)
+    assert html =~ "Up next: 2.1 CSS selectors &amp; cascade"
+    assert has_element?(view, "#toggle-21[aria-expanded='true']")
+    assert has_element?(view, "#unmark-21.is-done")
+
+    whole =
+      Pathfinder.Repo.get_by!(Pathfinder.Learners.ProgressMark, skill_id: 21, topic_id: "")
+
+    assert whole.topic_id == ""
   end
 
   test "expanding a subtopic shows level 3, and go deeper uses a stub", %{conn: conn} do
@@ -199,6 +259,14 @@ defmodule PathfinderWeb.PlannerLiveTest do
     assert html =~ "Answered by Grok"
     assert html =~ "Heading order"
     assert html =~ "PF-1.1.1.1"
+
+    view
+    |> element("#toggle-21-document-structure-and-semantic-elements-headings-and-outline")
+    |> render_click()
+
+    static = render(view)
+    refute static =~ "Answered by Grok"
+    assert static =~ "One h1, then headings that nest without skipped levels."
   end
 
   test "a second deepen uses the generated name, not its slug", %{conn: conn} do

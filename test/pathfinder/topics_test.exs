@@ -22,6 +22,29 @@ defmodule Pathfinder.TopicsTest do
     end)
   end
 
+  test "subtopic summaries are specific, not a shared template" do
+    banned = [
+      "the terms, one small example",
+      "memorizing the term",
+      "on this path is learned in parts",
+      "Work one example by hand"
+    ]
+
+    graph = Graph.default()
+
+    Enum.each(graph.hours, fn {id, _hours} ->
+      assert_specific(Topics.skill_summary(id), banned)
+      assert_specific(Topics.skill_detail(id), banned)
+      Enum.each(Topics.tree(id), &assert_node_copy(&1, banned))
+    end)
+
+    css = Topics.tree(22)
+    selectors = hd(css)
+    assert selectors.name == "CSS selectors & cascade"
+    assert selectors.summary =~ "cascade"
+    refute selectors.summary =~ "CSS selectors & cascade in CSS"
+  end
+
   test "the demo skills include a third level with summaries" do
     for id <- [21, 22, 9, 75, 92, 57] do
       nodes = Topics.tree(id)
@@ -103,6 +126,20 @@ defmodule Pathfinder.TopicsTest do
     assert scaled.hours == 5
     assert Enum.sum(Enum.map(scaled.topics, & &1.hours)) == 5
     assert Enum.sum(leaf_hours(scaled)) == 5
+  end
+
+  defp assert_node_copy(node, banned) do
+    assert_specific(node.summary, banned)
+    assert_specific(node.detail, banned)
+    Enum.each(node.topics, &assert_node_copy(&1, banned))
+  end
+
+  defp assert_specific(text, banned) do
+    assert is_binary(text) and text != ""
+
+    Enum.each(banned, fn phrase ->
+      refute text =~ phrase
+    end)
   end
 
   defp valid_topic?(node) do

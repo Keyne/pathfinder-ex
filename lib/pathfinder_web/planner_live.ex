@@ -40,8 +40,8 @@ defmodule PathfinderWeb.PlannerLive do
       |> assign(:expanded, nil)
       |> assign(:focus, nil)
       |> assign(:depths, %{})
-      |> assign(:deepen_provider, nil)
       |> assign(:deepen_reason, nil)
+      |> assign(:deepen_path, nil)
       |> assign(:deepen_error, nil)
       |> assign_state(learner)
 
@@ -88,8 +88,8 @@ defmodule PathfinderWeb.PlannerLive do
           expanded={@expanded}
           depths={@depths}
           focus={@focus}
-          deepen_provider={@deepen_provider}
           deepen_reason={@deepen_reason}
+          deepen_path={@deepen_path}
         />
 
         <PathfinderWeb.PlannerComponents.progress
@@ -230,13 +230,13 @@ defmodule PathfinderWeb.PlannerLive do
   def handle_event("mark_done", %{"id" => id}, socket) do
     {:ok, skill_id} = int(id)
     {:ok, learner} = Learners.mark_done(socket.assigns.learner, skill_id)
-    {:noreply, assign_state(socket, learner)}
+    {:noreply, assign_progress(socket, learner)}
   end
 
   def handle_event("unmark", %{"id" => id}, socket) do
     {:ok, skill_id} = int(id)
     {:ok, learner} = Learners.unmark(socket.assigns.learner, skill_id)
-    {:noreply, assign_state(socket, learner)}
+    {:noreply, assign_progress(socket, learner)}
   end
 
   def handle_event("mark_topic", %{"skill" => skill, "topic" => topic}, socket) do
@@ -244,7 +244,7 @@ defmodule PathfinderWeb.PlannerLive do
 
     case Learners.mark_topic(socket.assigns.learner, skill_id, topic) do
       {:ok, learner} ->
-        {:noreply, assign_state(socket, learner)}
+        {:noreply, assign_progress(socket, learner)}
 
       {:error, :unknown_topic} ->
         {:noreply, put_flash(socket, :error, "That subtopic is not on this skill.")}
@@ -256,7 +256,7 @@ defmodule PathfinderWeb.PlannerLive do
 
     case Learners.unmark_topic(socket.assigns.learner, skill_id, topic) do
       {:ok, learner} ->
-        {:noreply, assign_state(socket, learner)}
+        {:noreply, assign_progress(socket, learner)}
 
       {:error, _reason} ->
         {:noreply, put_flash(socket, :error, "That subtopic could not be reopened.")}
@@ -427,8 +427,8 @@ defmodule PathfinderWeb.PlannerLive do
     case Cache.put(skill_id, path, data.detail, data.children, provider) do
       {:ok, _level} ->
         socket
-        |> assign(:deepen_provider, provider)
         |> assign(:deepen_reason, Reason.text(provider, result[:reason]))
+        |> assign(:deepen_path, {skill_id, path})
         |> assign(:deepen_error, nil)
         |> assign(:depths, load_depths(socket))
         |> open_node(skill_id, path)
@@ -444,6 +444,18 @@ defmodule PathfinderWeb.PlannerLive do
 
   defp apply_agent(socket, _kind, {:error, _reason}) do
     put_flash(socket, :error, "The agent could not finish that request. Nothing was changed.")
+  end
+
+  defp assign_progress(socket, learner) do
+    view = Planning.present(learner)
+
+    socket
+    |> assign(:learner, view.learner)
+    |> assign(:path, view.path)
+    |> assign(:progress, view.progress)
+    |> assign(:explanations, Learners.explanations_map(view.learner))
+    |> assign(:gap_skills, view.gap_skills)
+    |> refresh_review()
   end
 
   defp assign_state(socket, learner) do
@@ -578,8 +590,8 @@ defmodule PathfinderWeb.PlannerLive do
     level = Cache.get(skill_id, path)
 
     socket
-    |> assign(:deepen_provider, level.provider)
     |> assign(:deepen_reason, Reason.text(provider_atom(level.provider), nil))
+    |> assign(:deepen_path, {skill_id, path})
     |> assign(:deepen_error, nil)
     |> assign(:depths, load_depths(socket))
     |> open_node(skill_id, path)
