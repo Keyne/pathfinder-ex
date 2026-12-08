@@ -462,7 +462,7 @@ defmodule PathfinderWeb.PlannerSheet do
       phx-click="go_deeper"
       phx-value-skill={@skill_id}
       phx-value-path={@path}
-      phx-disable-with="Asking Grok…"
+      phx-disable-with="Asking the LLM…"
     >
       Go deeper
     </button>
@@ -475,7 +475,8 @@ defmodule PathfinderWeb.PlannerSheet do
       aria-busy="true"
     >
       <span class="wbs-spin" aria-hidden="true"></span>
-      Asking Grok… <span id={"elapsed-#{@button_id}"} phx-hook="Elapsed" class="wbs-elapsed"></span>
+      Asking the LLM…
+      <span id={"elapsed-#{@button_id}"} phx-hook="Elapsed" class="wbs-elapsed"></span>
     </button>
     <div :if={@pending} class="wbs-skeleton" aria-hidden="true">
       <span></span><span></span><span></span>

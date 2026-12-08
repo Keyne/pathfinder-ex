@@ -47,7 +47,7 @@ config :pathfinder, Pathfinder.LLM.Grok,
 config :pathfinder, Pathfinder.LLM.Ollama,
   url: blank.(System.get_env("OLLAMA_URL")),
   model: System.get_env("OLLAMA_MODEL") || "llama3.2",
-  timeout_ms: to_int.(System.get_env("OLLAMA_TIMEOUT_MS"), 8_000),
+  timeout_ms: to_int.(System.get_env("OLLAMA_TIMEOUT_MS"), 60_000),
   max_tokens: to_int.(System.get_env("OLLAMA_MAX_TOKENS"), 1_024)
 
 config :pathfinder, Pathfinder.LLM.CircuitBreaker,

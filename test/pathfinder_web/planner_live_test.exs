@@ -257,7 +257,7 @@ defmodule PathfinderWeb.PlannerLiveTest do
     assert_receive {:called, pid}
 
     html = render(view)
-    assert html =~ "Asking Grok"
+    assert html =~ "Asking the LLM"
     assert html =~ "wbs-skeleton"
     assert html =~ "phx-hook=\"Elapsed\""
 
@@ -272,7 +272,7 @@ defmodule PathfinderWeb.PlannerLiveTest do
     html = render_async(view)
     assert html =~ "Standards mode"
     assert html =~ "Quirks mode"
-    refute html =~ "Asking Grok"
+    refute html =~ "Asking the LLM"
   end
 
   test "expanding a subtopic shows level 3, and go deeper uses a stub", %{conn: conn} do
