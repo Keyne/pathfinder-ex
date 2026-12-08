@@ -74,7 +74,7 @@ defmodule Pathfinder.LLM.Fallback do
   def complete(_request, _opts), do: {:error, :unsupported_purpose}
 
   defp deepen_detail(name) do
-    "Couldn't go deeper with a model, so this is a template for #{name}: terms, one example, and a pitfall. It is not a Grok answer."
+    "Couldn't go deeper with a model, so this is a template for #{name}: terms, one example, and a pitfall. It is not an LLM answer."
   end
 
   defp deepen_children(name) do

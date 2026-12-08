@@ -95,13 +95,13 @@ defmodule Pathfinder.Topics.DeepenTest do
     assert {:ok, %{provider: :fallback, reason: :invalid, data: rejected}} =
              Router.complete(request, router([{:ok, %{"nope" => true}}]))
 
-    assert rejected.detail =~ "not a Grok answer"
+    assert rejected.detail =~ "not an LLM answer"
 
     assert {:ok, %{provider: :fallback, reason: :timeout, data: data}} =
              Router.complete(request, router([{:error, :timeout}]))
 
     assert length(data.children) == 3
-    assert data.detail =~ "not a Grok answer"
+    assert data.detail =~ "not an LLM answer"
     assert data.detail =~ "Headings"
 
     assert {:ok, payload} = Fallback.complete(request, [])

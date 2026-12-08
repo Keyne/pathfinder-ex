@@ -12,7 +12,7 @@ defmodule Pathfinder.LLM.Ollama do
   alias Pathfinder.LLM.HTTP
 
   @default_model "llama3.2"
-  @default_timeout 8_000
+  @default_timeout 60_000
   @default_max_tokens 1_024
 
   @impl true
