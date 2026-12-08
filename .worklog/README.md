@@ -179,7 +179,7 @@ Check your links before you submit with `git log --grep="Decision: D4" --oneline
 - **Options considered:** leave the 8 second Ollama timeout and the Grok-only labels; raise the timeout and make the waiting copy provider-neutral; rewrite history so the squashed commits reappear on main.
 - **Choice:** `OLLAMA_TIMEOUT_MS` defaults to 60000. The Go deeper button says "Asking the LLM…". The fallback says it is not an LLM answer. This log restores Context, Options considered, Agent's role, and Looking back, and lists `0178468` and `cead388` beside the originals. History is not rewritten. **Why:** 8 seconds drops a working local model. The button was wrong when Ollama answered. Undoing the squash merges would need a force-push.
 - **Agent's role:** The audit named the gaps. The agent restored the fields, pointed D9–D13 at the squash commits on main, and updated the timeout and the strings.
-- **Commits:** this commit. **Looking back:** Confirm the 60 second timeout on the demo machine before recording.
+- **Commits:** `386a078`. **Looking back:** Confirm the 60 second timeout on the demo machine before recording.
 
 ## Anything else
 
