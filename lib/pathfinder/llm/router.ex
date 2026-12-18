@@ -10,14 +10,24 @@ defmodule Pathfinder.LLM.Router do
 
   alias Pathfinder.LLM.CircuitBreaker
   alias Pathfinder.LLM.Fallback
+  alias Pathfinder.LLM.Usage
   alias Pathfinder.LLM.Validator
 
-  @type reason :: :outage | :timeout | :http | :invalid | :open_circuit | :unconfigured | nil
+  @type reason ::
+          :outage
+          | :timeout
+          | :http
+          | :rate_limit
+          | :invalid
+          | :open_circuit
+          | :unconfigured
+          | nil
 
   @type response :: %{
           provider: :grok | :ollama | :fallback,
           data: map(),
-          reason: reason()
+          reason: reason(),
+          usage: Usage.t() | nil
         }
 
   @spec complete(Pathfinder.LLM.request(), keyword()) :: {:ok, response()} | {:error, term()}
@@ -46,8 +56,8 @@ defmodule Pathfinder.LLM.Router do
     opts = Map.get(provider_opts, name, [])
 
     case classify(name, module, request, opts, breaker) do
-      {:ok, data} ->
-        {:ok, %{provider: name, data: data, reason: nil}}
+      {:ok, data, usage} ->
+        {:ok, %{provider: name, data: data, reason: nil, usage: usage}}
 
       {:skip, next} ->
         walk(rest, request, provider_opts, breaker, stronger(reason, next))
@@ -64,20 +74,22 @@ defmodule Pathfinder.LLM.Router do
 
   defp call_provider(name, module, request, opts, breaker) do
     case module.complete(request, opts) do
-      {:ok, payload} -> accept_payload(name, request, payload, breaker)
+      {:ok, payload, usage} -> accept_payload(name, request, payload, usage, breaker)
+      {:ok, payload} -> accept_payload(name, request, payload, nil, breaker)
       {:error, :not_configured} -> {:skip, :unconfigured}
       {:error, :timeout} -> fail(breaker, name, :timeout)
       {:error, :malformed_json} -> {:skip, :invalid}
+      {:error, {:http_status, 429}} -> {:skip, :rate_limit}
       {:error, {:http_status, status}} when status >= 500 -> fail(breaker, name, :http)
       {:error, _reason} -> fail(breaker, name, :http)
     end
   end
 
-  defp accept_payload(name, request, payload, breaker) do
+  defp accept_payload(name, request, payload, usage, breaker) do
     case Validator.validate(request, payload) do
       {:ok, data} ->
         record(breaker, :record_success, name)
-        {:ok, data}
+        {:ok, data, usage}
 
       {:error, _reason} ->
         {:skip, :invalid}
@@ -93,9 +105,10 @@ defmodule Pathfinder.LLM.Router do
     if rank(next) >= rank(current), do: next, else: current
   end
 
-  defp rank(:outage), do: 6
-  defp rank(:timeout), do: 5
-  defp rank(:http), do: 4
+  defp rank(:outage), do: 7
+  defp rank(:timeout), do: 6
+  defp rank(:http), do: 5
+  defp rank(:rate_limit), do: 4
   defp rank(:invalid), do: 3
   defp rank(:open_circuit), do: 2
   defp rank(:unconfigured), do: 1
@@ -107,8 +120,11 @@ defmodule Pathfinder.LLM.Router do
     case module.complete(request, []) do
       {:ok, payload} ->
         case Validator.validate(request, payload) do
-          {:ok, data} -> {:ok, %{provider: :fallback, data: data, reason: reason}}
-          {:error, error} -> {:error, error}
+          {:ok, data} ->
+            {:ok, %{provider: :fallback, data: data, reason: reason, usage: nil}}
+
+          {:error, error} ->
+            {:error, error}
         end
 
       {:error, error} ->

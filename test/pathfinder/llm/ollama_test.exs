@@ -18,7 +18,7 @@ defmodule Pathfinder.LLM.OllamaTest do
        }}
     end
 
-    assert {:ok, %{"steps" => [%{"skill_id" => 9, "why" => "UI"}]}} =
+    assert {:ok, %{"steps" => [%{"skill_id" => 9, "why" => "UI"}]}, usage} =
              Ollama.complete(@request,
                url: "http://127.0.0.1:11434",
                http: http,
@@ -26,10 +26,33 @@ defmodule Pathfinder.LLM.OllamaTest do
                timeout_ms: 1_000
              )
 
+    assert usage.prompt_tokens == nil
+
     assert_received {:req, req}
     assert req.url == "http://127.0.0.1:11434/api/chat"
     assert req.body.options.num_predict == 80
     assert req.body.stream == false
+  end
+
+  test "reads prompt_eval_count and eval_count" do
+    http = fn _req ->
+      {:ok,
+       %{
+         status: 200,
+         body: %{
+           "message" => %{"content" => ~s({"steps":[{"skill_id":9,"why":"UI"}]})},
+           "prompt_eval_count" => 20,
+           "eval_count" => 9
+         }
+       }}
+    end
+
+    assert {:ok, _payload, %{prompt_tokens: 20, completion_tokens: 9, total_tokens: 29}} =
+             Ollama.complete(@request,
+               url: "http://ollama.local",
+               http: http,
+               timeout_ms: 1_000
+             )
   end
 
   test "reports http 500, malformed JSON, and timeout" do
@@ -37,6 +60,7 @@ defmodule Pathfinder.LLM.OllamaTest do
              Ollama.complete(@request,
                url: "http://ollama.local",
                timeout_ms: 1_000,
+               retry_delay_ms: 0,
                http: fn _req -> {:ok, %{status: 500, body: %{}}} end
              )
 
@@ -53,6 +77,7 @@ defmodule Pathfinder.LLM.OllamaTest do
              Ollama.complete(@request,
                url: "http://ollama.local",
                timeout_ms: 40,
+               retry_delay_ms: 0,
                http: fn _req ->
                  Process.sleep(300)
                  {:ok, %{status: 200, body: %{}}}

@@ -9,6 +9,8 @@ defmodule Pathfinder.LLM.Grok do
   @behaviour Pathfinder.LLM
 
   alias Pathfinder.LLM.HTTP
+  alias Pathfinder.LLM.Retry
+  alias Pathfinder.LLM.Usage
 
   @default_url "https://api.x.ai/v1/chat/completions"
   @default_model "grok-4"
@@ -53,9 +55,13 @@ defmodule Pathfinder.LLM.Grok do
       timeout: timeout
     }
 
+    Retry.call(fn -> once(http, req, timeout, request.purpose) end, opts)
+  end
+
+  defp once(http, req, timeout, purpose) do
     case HTTP.request(http, req, timeout) do
       {:ok, %{status: status, body: body}} when status in 200..299 ->
-        decode_openai(body)
+        decode_openai(body, purpose)
 
       {:ok, %{status: status}} ->
         {:error, {:http_status, status}}
@@ -65,11 +71,24 @@ defmodule Pathfinder.LLM.Grok do
     end
   end
 
-  defp decode_openai(%{"choices" => [%{"message" => %{"content" => content}} | _]}) do
-    HTTP.decode_content(content)
+  defp decode_openai(
+         %{"choices" => [%{"message" => %{"content" => content}} | _]} = body,
+         purpose
+       ) do
+    usage = Usage.from_openai(body)
+    Usage.log(:grok, purpose, usage)
+
+    case HTTP.decode_content(content) do
+      {:ok, payload} -> {:ok, payload, usage}
+      error -> error
+    end
   end
 
-  defp decode_openai(_body), do: {:error, :malformed_json}
+  defp decode_openai(body, purpose) do
+    usage = Usage.from_openai(body)
+    Usage.log(:grok, purpose, usage)
+    {:error, :malformed_json}
+  end
 
   defp api_key(opts), do: Keyword.get(opts, :api_key, setting(:api_key, nil))
 

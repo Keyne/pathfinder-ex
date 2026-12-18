@@ -180,6 +180,11 @@ Check your links before you submit with `git log --grep="Decision: D4" --oneline
 - **Choice:** `OLLAMA_TIMEOUT_MS` defaults to 60000. The Go deeper button says "Asking the LLM…". The fallback says it is not an LLM answer. This log restores Context, Options considered, Agent's role, and Looking back, and lists `0178468` and `cead388` beside the originals. History is not rewritten. **Why:** 8 seconds drops a working local model. The button was wrong when Ollama answered. Undoing the squash merges would need a force-push.
 - **Agent's role:** The audit named the gaps. The agent restored the fields, pointed D9–D13 at the squash commits on main, and updated the timeout and the strings.
 - **Commits:** `386a078`. **Looking back:** Confirm the 60 second timeout on the demo machine before recording.
+### D28–D33. Review: rules, cost, eval, errors, retry, Wikipedia bounds
+- **When:** review. **Area:** agent setup. Trailers `Decision: D28` through `Decision: D33`.
+- **Choice:** D28 rewrites AGENTS.md from the code and this log. D29 logs Grok and Ollama token usage and shows last-call and session totals. D30 versions the four prompts and adds `mix pathfinder.eval` over eight catalog goals, writing `tmp/pathfinder-eval.json`. D31 maps Go deeper failures to one sentence. D32 retries a timeout or HTTP 5xx once before the circuit records a failure. D33 caps Wikipedia at 20 lookups and 1200 ms, with no retry. **Why:** review asked for cost, eval, plain errors, a single retry, and a documented lookup bound.
+- **Agent's role:** The review named the six gaps. The agent kept gap, path, and catalog checks deterministic.
+- **Commits:** this branch. **Looking back:** Live eval still needs `XAI_API_KEY`. The suite stays offline.
 
 ## Anything else
 

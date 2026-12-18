@@ -33,3 +33,6 @@ config :phoenix,
 
 # Wikipedia lookups stay offline in the suite. Tests pass their own stub.
 config :pathfinder, :wikipedia_http, &Pathfinder.Wikipedia.offline/1
+
+# Retry immediately in tests so a 5xx or timeout does not wait.
+config :pathfinder, Pathfinder.LLM.Retry, delay_ms: 0

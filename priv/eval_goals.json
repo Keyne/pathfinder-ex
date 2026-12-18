@@ -1,0 +1,45 @@
+{
+  "prompt": "resolve_goal",
+  "cases": [
+    {
+      "id": "react",
+      "goal": "Become a React developer",
+      "expected_skill_ids": [9]
+    },
+    {
+      "id": "django",
+      "goal": "Learn Django for web backends",
+      "expected_skill_ids": [57]
+    },
+    {
+      "id": "node-api",
+      "goal": "Build a REST API with Node.js",
+      "expected_skill_ids": [33, 377]
+    },
+    {
+      "id": "postgres",
+      "goal": "Learn PostgreSQL",
+      "expected_skill_ids": [14]
+    },
+    {
+      "id": "docker-k8s",
+      "goal": "Deploy services with Docker and Kubernetes",
+      "expected_skill_ids": [13, 88]
+    },
+    {
+      "id": "typescript",
+      "goal": "Learn TypeScript",
+      "expected_skill_ids": [26]
+    },
+    {
+      "id": "android",
+      "goal": "Build Android apps",
+      "expected_skill_ids": [110]
+    },
+    {
+      "id": "fastapi",
+      "goal": "Learn FastAPI",
+      "expected_skill_ids": [430]
+    }
+  ]
+}

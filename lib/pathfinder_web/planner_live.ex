@@ -14,6 +14,7 @@ defmodule PathfinderWeb.PlannerLive do
   alias Pathfinder.LLM.Prompt
   alias Pathfinder.LLM.Reason
   alias Pathfinder.LLM.Router
+  alias Pathfinder.LLM.Usage
   alias Pathfinder.Planning
   alias Pathfinder.Suggestions
   alias Pathfinder.Topics
@@ -37,6 +38,8 @@ defmodule PathfinderWeb.PlannerLive do
       |> assign(:agent_status, nil)
       |> assign(:fallback_reason, nil)
       |> assign(:answered_by, nil)
+      |> assign(:token_last, nil)
+      |> assign(:token_session, empty_tokens())
       |> assign(:demo_note, nil)
       |> assign(:expanded, nil)
       |> assign(:focus, nil)
@@ -115,6 +118,8 @@ defmodule PathfinderWeb.PlannerLive do
           agent_status={@agent_status}
           fallback_reason={@fallback_reason}
           answered_by={@answered_by}
+          token_last={@token_last}
+          token_session={@token_session}
         />
       </div>
     </Layouts.app>
@@ -165,6 +170,8 @@ defmodule PathfinderWeb.PlannerLive do
         |> assign(:skip_results, %{})
         |> assign(:fallback_reason, nil)
         |> assign(:answered_by, nil)
+        |> assign(:token_last, nil)
+        |> assign(:token_session, empty_tokens())
         |> assign(
           :demo_note,
           "Loaded Ada's React path. JavaScript is already at a working level."
@@ -390,7 +397,7 @@ defmodule PathfinderWeb.PlannerLive do
       |> assign(:deepen_error, %{
         skill_id: skill_id,
         path: path,
-        text: "Couldn't go deeper: #{inspect(reason)}."
+        text: Reason.deepen({:exit, reason})
       })
 
     {:noreply, socket}
@@ -443,6 +450,7 @@ defmodule PathfinderWeb.PlannerLive do
       socket
       |> assign(:fallback_reason, Reason.text(provider, result[:reason]))
       |> assign(:answered_by, provider)
+      |> record_tokens(:resolve_goal, result)
       |> sync_plan(learner)
     else
       _error -> put_flash(socket, :error, "Could not save the skills for that goal.")
@@ -459,6 +467,7 @@ defmodule PathfinderWeb.PlannerLive do
     socket
     |> assign(:fallback_reason, Reason.text(provider, result[:reason]))
     |> assign(:answered_by, provider)
+    |> record_tokens(:explain_steps, result)
     |> assign_state(learner)
   end
 
@@ -468,6 +477,7 @@ defmodule PathfinderWeb.PlannerLive do
     |> assign(:suggestion_provider, provider)
     |> assign(:fallback_reason, Reason.text(provider, result[:reason]))
     |> assign(:answered_by, provider)
+    |> record_tokens(:suggest, result)
     |> assign(:order_result, nil)
     |> assign(:skip_results, %{})
     |> refresh_review()
@@ -485,6 +495,7 @@ defmodule PathfinderWeb.PlannerLive do
         |> assign(:deepen_reason, note)
         |> assign(:deepen_path, {skill_id, path})
         |> assign(:deepen_error, error_note(skill_id, path, note))
+        |> record_tokens(:deepen, result)
         |> assign(:depths, load_depths(socket))
         |> open_node(skill_id, path)
         |> push_event("deepen-landed", %{id: landed_id(skill_id, path, children)})
@@ -493,7 +504,7 @@ defmodule PathfinderWeb.PlannerLive do
         assign(socket, :deepen_error, %{
           skill_id: skill_id,
           path: path,
-          text: "Couldn't go deeper: the result could not be saved."
+          text: Reason.deepen(:save)
         })
     end
   end
@@ -504,7 +515,7 @@ defmodule PathfinderWeb.PlannerLive do
     assign(socket, :deepen_error, %{
       skill_id: skill_id,
       path: path,
-      text: "Couldn't go deeper: #{inspect(reason)}."
+      text: Reason.deepen(reason)
     })
   end
 
@@ -532,11 +543,55 @@ defmodule PathfinderWeb.PlannerLive do
   end
 
   defp attach_links(children, _provider) do
-    Enum.map(children, fn child ->
-      resolved = Wikipedia.resolve_titles(child.wikipedia || [])
-      links = if resolved == [], do: [Wikipedia.search_link(child.name)], else: resolved
-      Map.put(child, :links, links)
-    end)
+    Wikipedia.attach_links(children)
+  end
+
+  defp record_tokens(socket, operation, result) do
+    last = %{
+      operation: operation,
+      provider: result.provider,
+      usage: result[:usage]
+    }
+
+    session = add_session(socket.assigns.token_session, last)
+    socket |> assign(:token_last, last) |> assign(:token_session, session)
+  end
+
+  defp add_session(session, %{provider: :fallback}) do
+    %{session | calls: session.calls + 1, fallbacks: session.fallbacks + 1}
+  end
+
+  defp add_session(session, %{usage: usage}) do
+    usage = usage || Usage.empty()
+
+    %{
+      session
+      | calls: session.calls + 1,
+        prompt_tokens: add_token(session.prompt_tokens, usage.prompt_tokens),
+        completion_tokens: add_token(session.completion_tokens, usage.completion_tokens),
+        total_tokens: add_token(session.total_tokens, usage.total_tokens),
+        missing: session.missing + missing_usage(usage)
+    }
+  end
+
+  defp missing_usage(usage) do
+    if Usage.present?(usage), do: 0, else: 1
+  end
+
+  defp add_token(nil, nil), do: nil
+  defp add_token(nil, n) when is_integer(n), do: n
+  defp add_token(n, nil) when is_integer(n), do: n
+  defp add_token(a, b) when is_integer(a) and is_integer(b), do: a + b
+
+  defp empty_tokens do
+    %{
+      calls: 0,
+      fallbacks: 0,
+      missing: 0,
+      prompt_tokens: nil,
+      completion_tokens: nil,
+      total_tokens: nil
+    }
   end
 
   defp assign_progress(socket, learner) do

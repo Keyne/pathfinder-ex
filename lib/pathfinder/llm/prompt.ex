@@ -1,16 +1,32 @@
 defmodule Pathfinder.LLM.Prompt do
   @moduledoc """
-  Prompts for the three agent jobs.
+  Prompts for the four agent jobs.
 
-  The catalog is listed with ids so the model can only be asked for
-  skills that exist. Prerequisites are left to the planner.
+  Each prompt starts with a version id so eval results can name the
+  wording that produced them. The catalog is listed with ids so the
+  model can only be asked for skills that exist. Prerequisites are
+  left to the planner.
   """
 
   alias Pathfinder.Catalog
 
+  @versions %{
+    resolve_goal: "resolve_goal.v1",
+    explain_steps: "explain.v1",
+    suggest: "suggest.v1",
+    deepen: "deepen.v1"
+  }
+
+  @spec versions() :: %{atom() => String.t()}
+  def versions, do: @versions
+
+  @spec version(atom()) :: String.t()
+  def version(purpose), do: Map.fetch!(@versions, purpose)
+
   @spec resolve_goal(String.t()) :: String.t()
   def resolve_goal(goal) do
     """
+    Prompt-Version: #{version(:resolve_goal)}
     Map the learning goal to skill ids from the catalog.
     Reply with JSON: {"skill_ids": [1, 2], "note": "short reason"}
     Use only catalog ids inside skill_ids. Pick the skills the goal needs.
@@ -29,6 +45,7 @@ defmodule Pathfinder.LLM.Prompt do
     lines = Enum.map_join(steps, "\n", &step_line/1)
 
     """
+    Prompt-Version: #{version(:explain_steps)}
     Explain why each step on this learning path matters, in one sentence.
     Reply with JSON: {"steps": [{"skill_id": 1, "why": "one sentence"}]}
     Use only the json ids listed here, and only inside skill_id.
@@ -43,6 +60,7 @@ defmodule Pathfinder.LLM.Prompt do
   @spec deepen(map()) :: String.t()
   def deepen(node) do
     """
+    Prompt-Version: #{version(:deepen)}
     Write the next, more detailed level of one learning step.
     The parent is already outlined. Go narrower: concepts, one example, and a pitfall.
     Reply with JSON only:
@@ -73,6 +91,7 @@ defmodule Pathfinder.LLM.Prompt do
     lines = Enum.map_join(steps, "\n", &step_line/1)
 
     """
+    Prompt-Version: #{version(:suggest)}
     You advise a learner on this path. Use the profile.
     Do not stay silent when a step is likely already covered.
 

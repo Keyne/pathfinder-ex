@@ -70,7 +70,7 @@ defmodule Pathfinder.Smoke do
   defp resolve(opts) do
     request = %{purpose: :resolve_goal, prompt: Prompt.resolve_goal(@goal), goal: @goal}
 
-    with {:ok, payload} <- Grok.complete(request, opts),
+    with {:ok, payload} <- payload(Grok.complete(request, opts)),
          {:ok, data} <- Validator.validate(request, payload) do
       path = Path.build(targets_profile(data.skill_ids), Graph.default())
       {:ok, %{ids: data.skill_ids, note: data.note, steps: path.steps}}
@@ -81,11 +81,14 @@ defmodule Pathfinder.Smoke do
     ids = Enum.map(steps, & &1.skill_id)
     request = %{purpose: :suggest, prompt: Prompt.suggest(steps), skill_ids: ids}
 
-    case Grok.complete(request, opts) do
+    case payload(Grok.complete(request, opts)) do
       {:ok, payload} -> review_suggestion(ids, request, payload)
       error -> error
     end
   end
+
+  defp payload({:ok, payload, _usage}), do: {:ok, payload}
+  defp payload(other), do: other
 
   defp review_suggestion(ids, request, payload) do
     case Validator.validate(request, payload) do
