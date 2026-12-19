@@ -27,7 +27,23 @@ defmodule Pathfinder.LLM.PromptTest do
     assert prompt =~ "three years of JavaScript usually covers HTML and CSS"
     assert prompt =~ "even when you agree with the current order"
     assert prompt =~ "cites that edge"
+    assert prompt =~ "Prompt-Version: suggest.v1"
     refute prompt =~ "Return empty arrays"
+  end
+
+  test "each prompt carries its version id" do
+    assert Prompt.version(:resolve_goal) == "resolve_goal.v1"
+    assert Prompt.resolve_goal("Learn React") =~ "Prompt-Version: resolve_goal.v1"
+    assert Prompt.explain([%{skill_id: 9, name: "React.js"}]) =~ "Prompt-Version: explain.v1"
+
+    assert Prompt.deepen(%{
+             skill: "HTML",
+             breadcrumb: "HTML",
+             summary: "docs",
+             depth: 2,
+             ancestors: [],
+             siblings: []
+           }) =~ "Prompt-Version: deepen.v1"
   end
 
   test "a path with no held skills still asks for a full order" do

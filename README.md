@@ -26,7 +26,22 @@ Pathfinder turns a free-text goal into a skill gap and a learning path, using th
 
 The advisor prompt includes skills the learner already holds. It asks for skips that profile likely covers, each with a confidence and a reason, and for a preferred order with a justification even when that order matches the current path. `Pathfinder.Suggestions` still refuses an order that breaks a prerequisite and cites the edge. The tests cover that JSON shape with a stub. A live `grok-4` check still needs `XAI_API_KEY` locally.
 
-The badge names who answered. A sentence under it says why the fallback was used (outage, timeout, server error, unusable response, open circuit, or no key). Unknown skill ids are dropped from a suggestion when the rest is usable, and rejected entirely when nothing usable remains. Timeouts and HTTP 5xx open a supervised circuit breaker. Bad JSON does not. After the cooldown the next call is tried again.
+The badge names who answered. A sentence under it says why the fallback was used (outage, timeout, server error, rate limit, unusable response, open circuit, or no key). Unknown skill ids are dropped from a suggestion when the rest is usable, and rejected entirely when nothing usable remains. A timeout or HTTP 5xx is retried once after `LLM_RETRY_DELAY_MS` (default 200). The circuit records a failure only if that final attempt fails. A 4xx is not retried. Timeouts and HTTP 5xx open a supervised circuit breaker. Bad JSON and HTTP 429 do not. After the cooldown the next call is tried again.
+
+Each Grok or Ollama call logs token usage (`prompt_tokens` / `completion_tokens` / `total_tokens` from Grok, `prompt_eval_count` / `eval_count` from Ollama). The Agent section shows the last call and a session total. The fallback has no token usage. If a provider omits the fields, the page says usage was not reported.
+
+Prompts are versioned: `resolve_goal.v1`, `explain.v1`, `suggest.v1`, and `deepen.v1`.
+
+## Wikipedia lookups
+
+After a model **Go deeper** answer, Pathfinder resolves the article titles the model named. The fallback skips those lookups and shows one search link per child.
+
+- Lookups run only after a Grok or Ollama Go deeper answer, once per child title.
+- Each child may name at most 4 titles. A deepen answer has at most 5 children, so one call makes at most 20 lookups. `WIKI_MAX_LOOKUPS` (default 20) is the hard cap for that call.
+- Each lookup times out at `WIKI_TIMEOUT_MS` (default 1200).
+- Lookups do not retry. A miss, timeout, disambiguation, or HTTP error is skipped. If a child has no resolved article, the page shows a search link. A Wikipedia failure does not fail Go deeper.
+
+Curated outline rows already store their Wikipedia links. Opening those rows does not call Wikipedia again.
 
 **Simulate LLM outage** on the Agent section skips Grok and Ollama for that browser session. `LLM_FORCE_FAIL=1` (also `true`, `yes`, or `on`) starts the page in that mode.
 
@@ -60,6 +75,15 @@ mix pathfinder.smoke
 
 With no key the task prints instructions and exits non-zero. It does not invent a result.
 
+To score Grok on the eight goals in `priv/eval_goals.json`:
+
+```bash
+export XAI_API_KEY=your-key
+mix pathfinder.eval
+```
+
+The task writes `tmp/pathfinder-eval.json` with the prompt version, pass or fail for each goal, and token usage. `tmp/` is gitignored. Without a key the task prints instructions and exits non-zero.
+
 Optional, once per clone: `git config core.hooksPath .githooks` so commits of `.env` files are rejected. Copy `.env.example` to `.env` only on your machine.
 
 A timed recording script is in [docs/DEMO.md](docs/DEMO.md).
@@ -87,4 +111,4 @@ flowchart LR
 
 ## Agentic tools
 
-Conventions for coding agents are in [AGENTS.md](AGENTS.md). Decisions D1–D27 and why they were made are in [.worklog/README.md](.worklog/README.md). Sanitized session logs for days 1–3 are in [.worklog/sessions/](.worklog/sessions/). Commit messages carry `Decision: Dn` trailers. Do not squash or rebase that history.
+Conventions for coding agents are in [AGENTS.md](AGENTS.md). Decisions D1–D33 and why they were made are in [.worklog/README.md](.worklog/README.md). Sanitized session logs for days 1–3 are in [.worklog/sessions/](.worklog/sessions/). Commit messages carry `Decision: Dn` trailers. Do not squash or rebase that history.

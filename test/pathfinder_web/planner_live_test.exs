@@ -13,6 +13,7 @@ defmodule PathfinderWeb.PlannerLiveTest do
     view |> element("#resolve-goal") |> render_click()
     html = render_async(view)
     assert html =~ "Fell back to the deterministic planner"
+    assert html =~ "no token usage (deterministic fallback)"
     assert html =~ "118 hours"
     assert has_element?(view, "#step-21")
     assert has_element?(view, "#step-22")
@@ -426,6 +427,64 @@ defmodule PathfinderWeb.PlannerLiveTest do
     refute second =~ "doctype-and-the-root-element/doctype-declaration"
     assert render(view) =~ "Public identifier"
     refute render(view) =~ "This repeats a sibling."
+  end
+
+  test "go deeper failure shows a plain sentence and hides the raw error", %{conn: conn} do
+    Application.put_env(:pathfinder, :llm_opts,
+      providers: [{:grok, Pathfinder.LLM.Scripted}],
+      provider_opts: %{
+        grok: [respond: fn -> {:error, :timeout} end]
+      },
+      fallback: Pathfinder.FailingFallback
+    )
+
+    on_exit(fn -> Application.delete_env(:pathfinder, :llm_opts) end)
+
+    {:ok, view, _html} = live(conn, ~p"/")
+    view |> element("#load-demo") |> render_click()
+    view |> element("#toggle-21-document-structure-and-metadata") |> render_click()
+
+    view
+    |> element("#toggle-21-document-structure-and-metadata-doctype-and-the-root-element")
+    |> render_click()
+
+    view
+    |> element("#go-deeper-21-document-structure-and-metadata-doctype-and-the-root-element")
+    |> render_click()
+
+    html = render_async(view)
+    assert html =~ "go deeper because the model timed out."
+    refute html =~ ":timeout"
+    refute html =~ "{:timeout"
+    refute html =~ "go deeper: :"
+  end
+
+  test "a stubbed Grok goal call shows token usage", %{conn: conn} do
+    Application.put_env(:pathfinder, :llm_opts,
+      providers: [{:grok, Pathfinder.LLM.Scripted}],
+      provider_opts: %{
+        grok: [
+          respond: fn ->
+            {:ok, %{"skill_ids" => [9], "note" => "React"},
+             %{prompt_tokens: 12, completion_tokens: 4, total_tokens: 16}}
+          end
+        ]
+      }
+    )
+
+    on_exit(fn -> Application.delete_env(:pathfinder, :llm_opts) end)
+
+    {:ok, view, _html} = live(conn, ~p"/")
+
+    view
+    |> form("#goal-form", learner: %{name: "Ada", goal_text: "Become a React developer"})
+    |> render_submit()
+
+    view |> element("#resolve-goal") |> render_click()
+    html = render_async(view)
+    assert html =~ "Answered by Grok"
+    assert html =~ "12 prompt + 4 completion = 16 tokens"
+    assert html =~ "Session: 1 call, 16 tokens"
   end
 
   test "a target skill can be added without the agent", %{conn: conn} do

@@ -55,4 +55,42 @@ defmodule Pathfinder.WikipediaTest do
     assert link.url == "https://en.wikipedia.org/wiki/Special:Search?search=Document+skeleton"
     assert link.extract == nil
   end
+
+  test "defaults bound lookups and timeout" do
+    assert Wikipedia.max_lookups() == 20
+    assert Wikipedia.timeout_ms() == 1_200
+    assert Wikipedia.max_titles() == 4
+  end
+
+  test "attach_links stops at the lookup budget and falls back to search" do
+    calls = :counters.new(1, [])
+
+    http = fn url ->
+      :counters.add(calls, 1, 1)
+      title = url |> String.split("/") |> List.last()
+
+      {:ok,
+       %{
+         status: 200,
+         body: %{
+           "type" => "standard",
+           "title" => title,
+           "extract" => "Article.",
+           "content_urls" => %{
+             "desktop" => %{"page" => "https://en.wikipedia.org/wiki/#{title}"}
+           }
+         }
+       }}
+    end
+
+    children = [
+      %{name: "One", wikipedia: ["Alpha", "Beta"]},
+      %{name: "Two", wikipedia: ["Gamma", "Delta"]}
+    ]
+
+    linked = Wikipedia.attach_links(children, http: http, max_lookups: 2)
+    assert :counters.get(calls, 1) == 2
+    assert hd(linked).links != []
+    assert Enum.any?(List.last(linked).links, &String.contains?(&1.url, "Special:Search"))
+  end
 end

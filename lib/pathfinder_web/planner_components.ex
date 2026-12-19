@@ -6,6 +6,7 @@ defmodule PathfinderWeb.PlannerComponents do
   use PathfinderWeb, :html
 
   alias Pathfinder.Catalog
+  alias Pathfinder.LLM.Usage
   alias Pathfinder.Progress
 
   attr :learner, :map, required: true
@@ -209,6 +210,8 @@ defmodule PathfinderWeb.PlannerComponents do
   attr :agent_status, :string, default: nil
   attr :fallback_reason, :string, default: nil
   attr :answered_by, :any, default: nil
+  attr :token_last, :any, default: nil
+  attr :token_session, :map, default: %{}
 
   def agent(assigns) do
     ~H"""
@@ -220,6 +223,12 @@ defmodule PathfinderWeb.PlannerComponents do
         </div>
         <p :if={@fallback_reason} id="fallback-reason" role="status" class="text-sm">
           {@fallback_reason}
+        </p>
+        <p :if={@token_last} id="token-usage" class="text-sm">
+          {token_last_text(@token_last)}
+        </p>
+        <p :if={token_session?(@token_session)} id="token-session" class="text-sm opacity-80">
+          {token_session_text(@token_session)}
         </p>
         <p :if={@agent_status} id="agent-status" role="status" class="text-sm">
           {@agent_status}
@@ -434,6 +443,48 @@ defmodule PathfinderWeb.PlannerComponents do
   defp level_name(3), do: "proficient"
   defp level_name(4), do: "expert"
   defp level_name(_level), do: "unknown"
+
+  defp token_last_text(%{provider: :fallback, operation: operation}) do
+    "Last #{operation_label(operation)}: no token usage (deterministic fallback)."
+  end
+
+  defp token_last_text(%{provider: provider, operation: operation, usage: usage}) do
+    "Last #{operation_label(operation)} (#{provider_name(provider)}): #{Usage.summary(usage)}."
+  end
+
+  defp token_session?(session) when is_map(session), do: Map.get(session, :calls, 0) > 0
+  defp token_session?(_session), do: false
+
+  defp token_session_text(session) do
+    calls = session.calls
+    total = session.total_tokens
+
+    base =
+      if is_integer(total) do
+        "Session: #{calls} #{call_word(calls)}, #{total} tokens"
+      else
+        "Session: #{calls} #{call_word(calls)}, token usage was not reported"
+      end
+
+    base <> fallback_suffix(session) <> "."
+  end
+
+  defp fallback_suffix(%{fallbacks: n}) when is_integer(n) and n > 0, do: ", #{n} fallback"
+  defp fallback_suffix(_session), do: ""
+
+  defp call_word(1), do: "call"
+  defp call_word(_n), do: "calls"
+
+  defp operation_label(:resolve_goal), do: "goal recommendation"
+  defp operation_label(:explain_steps), do: "explanation"
+  defp operation_label(:suggest), do: "suggestion"
+  defp operation_label(:deepen), do: "Go deeper"
+  defp operation_label(_operation), do: "call"
+
+  defp provider_name(:grok), do: "Grok"
+  defp provider_name(:ollama), do: "Ollama"
+  defp provider_name(:fallback), do: "fallback"
+  defp provider_name(other), do: to_string(other)
 
   defp provider_label(nil), do: "No agent answer yet"
   defp provider_label(:grok), do: "Answered by Grok"

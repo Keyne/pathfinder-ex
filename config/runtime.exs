@@ -54,6 +54,13 @@ config :pathfinder, Pathfinder.LLM.CircuitBreaker,
   failure_threshold: to_int.(System.get_env("LLM_FAILURE_THRESHOLD"), 3),
   reset_ms: to_int.(System.get_env("LLM_RESET_MS"), 30_000)
 
+config :pathfinder, Pathfinder.LLM.Retry,
+  delay_ms: to_int.(System.get_env("LLM_RETRY_DELAY_MS"), 200)
+
+config :pathfinder, Pathfinder.Wikipedia,
+  timeout_ms: to_int.(System.get_env("WIKI_TIMEOUT_MS"), 1_200),
+  max_lookups: to_int.(System.get_env("WIKI_MAX_LOOKUPS"), 20)
+
 if config_env() == :dev do
   # Reload browser tabs when matching files change.
   config :pathfinder, PathfinderWeb.Endpoint,

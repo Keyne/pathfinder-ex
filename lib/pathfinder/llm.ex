@@ -3,6 +3,7 @@ defmodule Pathfinder.LLM do
   Behaviour for one completion provider.
 
   `complete/2` returns decoded JSON and does not check skill ids.
+  Providers may also return token usage as a third element.
   `Pathfinder.LLM.Router` validates the payload and falls through when
   the provider is unusable.
   """
@@ -17,5 +18,6 @@ defmodule Pathfinder.LLM do
         }
 
   @callback configured?(keyword()) :: boolean()
-  @callback complete(request(), keyword()) :: {:ok, map()} | {:error, term()}
+  @callback complete(request(), keyword()) ::
+              {:ok, map()} | {:ok, map(), Pathfinder.LLM.Usage.t()} | {:error, term()}
 end

@@ -10,6 +10,8 @@ defmodule Pathfinder.LLM.Ollama do
   @behaviour Pathfinder.LLM
 
   alias Pathfinder.LLM.HTTP
+  alias Pathfinder.LLM.Retry
+  alias Pathfinder.LLM.Usage
 
   @default_model "llama3.2"
   @default_timeout 60_000
@@ -50,9 +52,13 @@ defmodule Pathfinder.LLM.Ollama do
       timeout: timeout
     }
 
+    Retry.call(fn -> once(http, req, timeout, request.purpose) end, opts)
+  end
+
+  defp once(http, req, timeout, purpose) do
     case HTTP.request(http, req, timeout) do
       {:ok, %{status: status, body: body}} when status in 200..299 ->
-        decode_ollama(body)
+        decode_ollama(body, purpose)
 
       {:ok, %{status: status}} ->
         {:error, {:http_status, status}}
@@ -62,11 +68,21 @@ defmodule Pathfinder.LLM.Ollama do
     end
   end
 
-  defp decode_ollama(%{"message" => %{"content" => content}}) do
-    HTTP.decode_content(content)
+  defp decode_ollama(%{"message" => %{"content" => content}} = body, purpose) do
+    usage = Usage.from_ollama(body)
+    Usage.log(:ollama, purpose, usage)
+
+    case HTTP.decode_content(content) do
+      {:ok, payload} -> {:ok, payload, usage}
+      error -> error
+    end
   end
 
-  defp decode_ollama(_body), do: {:error, :malformed_json}
+  defp decode_ollama(body, purpose) do
+    usage = Usage.from_ollama(body)
+    Usage.log(:ollama, purpose, usage)
+    {:error, :malformed_json}
+  end
 
   defp chat_url(base) do
     base
