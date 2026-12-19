@@ -54,7 +54,7 @@ mix setup
 mix phx.server
 ```
 
-Open http://localhost:4000 and click **Load demo learner**.
+Open http://localhost:4000 and click **Load demo learner**. Leave `PHX_PATH` unset so the app stays at `/`.
 
 `mix setup` fetches dependencies, creates `pathfinder_dev.db`, migrates, and builds assets. The database file is gitignored.
 
@@ -88,6 +88,73 @@ Optional, once per clone: `git config core.hooksPath .githooks` so commits of `.
 
 A timed recording script is in [docs/DEMO.md](docs/DEMO.md).
 
+## Production release and subpath
+
+`PHX_PATH` sets the public URL prefix. Unset, empty, or `/` keeps local development and root deployments at `/`. `PHX_PATH=/pathfinder` makes `~p` links, static assets, and the LiveSocket path (`/pathfinder/live`) include that prefix. nginx should strip `/pathfinder` and proxy to Phoenix at `/`.
+
+Example nginx location for `https://www.keyne.com.br/pathfinder/`:
+
+```nginx
+location = /pathfinder {
+  return 301 /pathfinder/;
+}
+
+location /pathfinder/ {
+  proxy_pass http://127.0.0.1:4000/;
+  proxy_http_version 1.1;
+  proxy_set_header Host $host;
+  proxy_set_header X-Real-IP $remote_addr;
+  proxy_set_header X-Forwarded-For $proxy_add_x_forwarded_for;
+  proxy_set_header X-Forwarded-Proto $scheme;
+  proxy_set_header Upgrade $http_upgrade;
+  proxy_set_header Connection "upgrade";
+}
+```
+
+If Cloudflare terminates TLS in front of nginx, pass Cloudflare's forwarded proto through instead of `$scheme`:
+
+```nginx
+proxy_set_header X-Forwarded-Proto $http_x_forwarded_proto;
+```
+
+Production needs `MIX_ENV=prod`, `PHX_SERVER=true`, `PHX_HOST=www.keyne.com.br`, `SECRET_KEY_BASE`, and `DATABASE_PATH`. `PORT` defaults to 4000. `PHX_PATH=/pathfinder` mounts the public URLs under that prefix. `XAI_API_KEY` is optional. `force_ssl` trusts `X-Forwarded-Proto`. LiveView `check_origin` compares the browser Origin host with `PHX_HOST`. Set `PHX_CHECK_ORIGIN` to a comma-separated list to override that check.
+
+Build a release:
+
+```bash
+export MIX_ENV=prod
+mix deps.get --only prod
+mix compile
+mix assets.deploy
+mix release
+```
+
+Then run migrations and start the server. Release start also creates the `DATABASE_PATH` parent directory and runs pending SQLite migrations:
+
+```bash
+export PHX_SERVER=true
+export PHX_HOST=www.keyne.com.br
+export PHX_PATH=/pathfinder
+export SECRET_KEY_BASE=...
+export DATABASE_PATH=/var/lib/pathfinder/pathfinder.db
+_build/prod/rel/pathfinder/bin/migrate
+_build/prod/rel/pathfinder/bin/server
+```
+
+A systemd unit can set those environment variables and `ExecStart` to `bin/server`. Docker uses the same release:
+
+```bash
+docker build -t pathfinder .
+docker run --rm -p 4000:4000 \
+  -e SECRET_KEY_BASE=... \
+  -e PHX_HOST=www.keyne.com.br \
+  -e PHX_PATH=/pathfinder \
+  -v pathfinder-data:/data \
+  pathfinder
+```
+
+The image stores SQLite at `/data/pathfinder.db` unless `DATABASE_PATH` is overridden.
+
 ## Architecture
 
 ```mermaid
@@ -111,4 +178,4 @@ flowchart LR
 
 ## Agentic tools
 
-Conventions for coding agents are in [AGENTS.md](AGENTS.md). Decisions D1–D33 and why they were made are in [.worklog/README.md](.worklog/README.md). Sanitized session logs for days 1–3 are in [.worklog/sessions/](.worklog/sessions/). Commit messages carry `Decision: Dn` trailers. Do not squash or rebase that history.
+Conventions for coding agents are in [AGENTS.md](AGENTS.md). Decisions D1–D35 and why they were made are in [.worklog/README.md](.worklog/README.md). Sanitized session logs for days 1–3 are in [.worklog/sessions/](.worklog/sessions/). Commit messages carry `Decision: Dn` trailers. Do not squash or rebase that history.

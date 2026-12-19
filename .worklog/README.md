@@ -185,6 +185,14 @@ Check your links before you submit with `git log --grep="Decision: D4" --oneline
 - **Choice:** D28 rewrites AGENTS.md from the code and this log. D29 logs Grok and Ollama token usage and shows last-call and session totals. D30 versions the four prompts and adds `mix pathfinder.eval` over eight catalog goals, writing `tmp/pathfinder-eval.json`. D31 maps Go deeper failures to one sentence. D32 retries a timeout or HTTP 5xx once before the circuit records a failure. D33 caps Wikipedia at 20 lookups and 1200 ms, with no retry. **Why:** review asked for cost, eval, plain errors, a single retry, and a documented lookup bound.
 - **Agent's role:** The review named the six gaps. The agent kept gap, path, and catalog checks deterministic.
 - **Commits:** `a5614e5`. **Looking back:** Live eval still needs `XAI_API_KEY`. The suite stays offline.
+### D34. PHX_PATH prefixes generated URLs
+- **When:** deploy. **Area:** interface
+- **Choice:** `PHX_PATH` sets Endpoint `url: [path:]` at boot. nginx strips the prefix. Templates use `~p` and a `path-prefix` meta tag. **Why:** the app is published at `/pathfinder/` and still runs at `/` locally.
+- **Commits:** `3f1a09c`.
+### D35. Mix release, Docker, and SQLite directory on start
+- **When:** deploy. **Area:** tooling
+- **Choice:** `mix phx.gen.release --docker`, migrate on release start, create `DATABASE_PATH` parents. **Why:** the host can run systemd or Docker behind nginx.
+- **Commits:** `d57c99c`.
 
 ## Anything else
 
