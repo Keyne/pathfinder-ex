@@ -3,14 +3,20 @@ defmodule Pathfinder.Book.Expand do
   Validates a Level 2 or Level 3 book expansion.
 
   The article must be longer than the parent summary and must not be a
-  near copy of it. Level 2 needs a worked example. Level 3 needs a
-  practice prompt, a self-check, and references.
+  near copy of it. A short Level 1 summary may reuse its domain nouns
+  when the child adds real length and new vocabulary. Level 2 needs a
+  worked example. Level 3 needs a practice prompt, a self-check, and
+  references.
   """
 
   @body_max 6_000
   @field_max 2_000
   @min_l2 280
   @min_l3 320
+  @short_parent_words 10
+  @min_novel_tokens 8
+  @min_new_trigrams 10
+  @short_expand_ratio 2.5
 
   @type article :: %{
           level: 2 | 3,
@@ -70,31 +76,124 @@ defmodule Pathfinder.Book.Expand do
 
     cond do
       parent == "" -> :ok
-      String.downcase(body) == String.downcase(parent) -> {:error, :repeats_parent}
-      overlap(parent, body) > 0.72 -> {:error, :repeats_parent}
+      normalize(body) == normalize(parent) -> {:error, :repeats_parent}
+      repeats_parent?(parent, body) -> {:error, :repeats_parent}
       true -> :ok
     end
   end
 
-  defp overlap(parent, body) do
-    parent_set = token_set(parent)
-    body_set = token_set(body)
+  defp repeats_parent?(parent, body) do
+    stats = similarity(parent, body)
 
+    cond do
+      stats.parent_words <= @short_parent_words -> short_parent_repeat?(stats)
+      copied_without_growth?(stats) -> true
+      stats.trigram > 0.55 and stats.novel < 16 -> true
+      stats.unigram > 0.72 and weak_expansion?(stats) -> true
+      true -> false
+    end
+  end
+
+  defp short_parent_repeat?(stats) do
+    thin_expansion?(stats) or quoted_without_growth?(stats) or parroted_short_parent?(stats)
+  end
+
+  defp thin_expansion?(stats) do
+    stats.novel < @min_novel_tokens or stats.new_trigrams < @min_new_trigrams or
+      stats.ratio < @short_expand_ratio
+  end
+
+  defp quoted_without_growth?(stats) do
+    stats.copied_sentence and stats.new_trigrams < 16 and stats.ratio < 4.0
+  end
+
+  defp parroted_short_parent?(stats) do
+    stats.trigram >= 0.72 and stats.novel < 12
+  end
+
+  defp copied_without_growth?(stats) do
+    stats.copied_sentence and (stats.novel < 12 or stats.ratio < 1.35)
+  end
+
+  defp weak_expansion?(stats) do
+    stats.novel < 10 or stats.ratio < 1.25 or stats.new_trigrams < 8
+  end
+
+  defp similarity(parent, body) do
+    parent_tokens = token_set(parent)
+    body_tokens = token_set(body)
+    parent_trigrams = trigrams(parent)
+    body_trigrams = trigrams(body)
+
+    %{
+      parent_words: MapSet.size(parent_tokens),
+      novel: body_tokens |> MapSet.difference(parent_tokens) |> MapSet.size(),
+      new_trigrams: body_trigrams |> MapSet.difference(parent_trigrams) |> MapSet.size(),
+      ratio: String.length(body) / max(String.length(parent), 1),
+      unigram: overlap_ratio(parent_tokens, body_tokens),
+      trigram: overlap_ratio(parent_trigrams, body_trigrams),
+      copied_sentence: copied_sentence?(parent, body)
+    }
+  end
+
+  defp overlap_ratio(parent_set, body_set) do
     if MapSet.size(parent_set) == 0 do
       0.0
     else
-      MapSet.intersection(parent_set, body_set)
+      parent_set
+      |> MapSet.intersection(body_set)
       |> MapSet.size()
       |> Kernel./(MapSet.size(parent_set))
     end
   end
 
+  defp copied_sentence?(parent, body) do
+    body_norm = normalize(body)
+    parent_norm = normalize(parent)
+
+    sentence_copied?(parent_norm, body_norm) or
+      parent
+      |> sentences()
+      |> Enum.any?(&sentence_copied?(normalize(&1), body_norm))
+  end
+
+  defp sentence_copied?(sentence, body_norm) do
+    word_count = sentence |> String.split(" ", trim: true) |> length()
+    word_count >= 6 and String.contains?(body_norm, sentence)
+  end
+
+  defp sentences(text) do
+    text
+    |> String.split(~r/[.!?]+/, trim: true)
+    |> Enum.map(&String.trim/1)
+    |> Enum.reject(&(&1 == ""))
+  end
+
   defp token_set(text) do
+    text
+    |> tokens()
+    |> Enum.reject(&(String.length(&1) < 4))
+    |> MapSet.new()
+  end
+
+  defp trigrams(text) do
+    text
+    |> tokens()
+    |> Enum.chunk_every(3, 1, :discard)
+    |> MapSet.new()
+  end
+
+  defp tokens(text) do
     text
     |> String.downcase()
     |> String.split(~r/[^a-z0-9]+/u, trim: true)
-    |> Enum.reject(&(String.length(&1) < 4))
-    |> MapSet.new()
+  end
+
+  defp normalize(text) do
+    text
+    |> String.downcase()
+    |> String.replace(~r/[^a-z0-9]+/u, " ")
+    |> String.trim()
   end
 
   defp take_text(payload, key, max) do

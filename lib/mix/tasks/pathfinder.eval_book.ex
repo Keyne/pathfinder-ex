@@ -20,8 +20,11 @@ defmodule Mix.Tasks.Pathfinder.EvalBook do
   def run(args) do
     Mix.Task.run("app.start")
     provider = if "--fallback" in args, do: :fallback, else: default_provider()
-    {:ok, report} = Eval.run(provider: provider)
-    Mix.shell().info(summary(report))
+
+    case Eval.run(provider: provider) do
+      {:ok, report} -> Mix.shell().info(summary(report))
+      {:error, reason} -> Mix.raise("Book eval failed: #{inspect(reason)}")
+    end
   end
 
   defp default_provider do

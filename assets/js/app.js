@@ -57,6 +57,26 @@ const Hooks = {
         setTimeout(() => el.classList.remove("wbs-fresh"), 1800)
       })
     }
+  },
+  BookLanded: {
+    mounted() {
+      this.handleEvent("book-landed", ({id}) => {
+        const el = document.getElementById(id)
+        if (!el) return
+        const canvas = document.getElementById("book-canvas")
+        const previous = canvas ? canvas.scrollTop : window.scrollY
+        el.classList.add("book-fresh")
+        el.scrollIntoView({behavior: "smooth", block: "nearest"})
+        if (typeof el.focus === "function") {
+          el.setAttribute("tabindex", "-1")
+          el.focus({preventScroll: true})
+        }
+        if (canvas && Math.abs(canvas.scrollTop - previous) < 8) {
+          canvas.scrollTop = previous
+        }
+        setTimeout(() => el.classList.remove("book-fresh"), 1800)
+      })
+    }
   }
 }
 

@@ -111,6 +111,7 @@ defmodule PathfinderWeb.PlannerLive do
           prev={@book_prev}
           next={@book_next}
           busy={@book_busy}
+          expand_level={@book_expand_level}
           error={@book_error}
           provider={@book_provider}
           export_text={@export_text}
@@ -563,7 +564,17 @@ defmodule PathfinderWeb.PlannerLive do
   end
 
   def handle_async(:book_expand, {:ok, result}, socket) do
-    {:noreply, BookSession.apply_expand(socket, result)}
+    level = socket.assigns.book_expand_level || 2
+    socket = BookSession.apply_expand(socket, result)
+
+    socket =
+      if socket.assigns.book_error do
+        socket
+      else
+        push_event(socket, "book-landed", %{id: "book-article-#{level}"})
+      end
+
+    {:noreply, socket}
   end
 
   def handle_async(:book_expand, {:exit, reason}, socket) do
@@ -820,6 +831,7 @@ defmodule PathfinderWeb.PlannerLive do
 
     socket
     |> assign(:book_busy, true)
+    |> assign(:book_expand_level, level)
     |> assign(:book_error, nil)
     |> start_async(:book_expand, fn -> BookSession.run_expand(request, opts) end)
   end

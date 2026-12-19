@@ -30,7 +30,7 @@ The badge names who answered. A sentence under it says why the fallback was used
 
 Each Grok or Ollama call logs token usage (`prompt_tokens` / `completion_tokens` / `total_tokens` from Grok, `prompt_eval_count` / `eval_count` from Ollama). The Agent section shows the last call and a session total. The fallback has no token usage. If a provider omits the fields, the page says usage was not reported.
 
-Prompts are versioned: `resolve_goal.v1`, `explain.v1`, `suggest.v1`, `deepen.v1`, `book_outline.v1`, and `book_expand.v2`.
+Prompts are versioned: `resolve_goal.v1`, `explain.v1`, `suggest.v1`, `deepen.v1`, `book_outline.v1`, and `book_expand.v3`.
 
 ## Wikipedia lookups
 

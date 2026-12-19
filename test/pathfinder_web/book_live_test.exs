@@ -23,9 +23,24 @@ defmodule PathfinderWeb.BookLiveTest do
     view |> element("#expand-level-2") |> render_click()
     html = render_async(view)
     assert html =~ "Worked example"
+    assert has_element?(view, "#book-article-2")
     assert html =~ "DOCTYPE"
     assert html =~ "Deep dive — Level 3"
     assert html =~ "deterministic fallback"
+
+    view
+    |> element("#book-node-html-document-structure-and-metadata-character-encoding")
+    |> render_click()
+
+    html = render(view)
+    assert html =~ "Character encoding"
+    refute html =~ "Expansion answered by"
+
+    view |> element("#expand-level-2") |> render_click()
+    html = render_async(view)
+    assert html =~ "Worked example"
+    assert html =~ "charset"
+    refute html =~ "Couldn't expand this section"
 
     view |> element("#expand-level-3") |> render_click()
     html = render_async(view)

@@ -182,6 +182,9 @@ Give each decision an ID (`D1`, `D2`, …), log it in the same commit as the cod
 ### D39–D42. Digital book, curation, expansion, and prose eval
 - **When:** digital book. **Area:** architecture. Trailers `Decision: D39` through `Decision: D42`.
 - **Choice:** SQLite books sit beside the timeline. Nodes keep bookmark, read, notes, and curated text. `book_expand.v2` builds forward from the parent. `mix pathfinder.eval_book` scores the prose. **Why:** a schedule is not a book, and catalog-id eval does not judge a lesson.
+### D43–D46. Round 2: repeat check, `book_expand.v3`, release eval path, reader wait
+- **When:** round 2. **Area:** architecture. Trailers `Decision: D43` through `Decision: D46`.
+- **Choice:** A short Level 1 summary is not rejected for reusing domain nouns when the child adds length and new n-grams. `book_expand.v3` bans fabricated archives, contradictions, and doubled words. Eval loads `priv/eval_book.json` from the release. The reader names the level being written. **Why:** live Grok on sm-prod dropped real expansions, invented mill records, and could not open the dataset in Docker.
 
 ## Anything else
 

@@ -47,8 +47,12 @@ defmodule Pathfinder.LLM.PromptTest do
 
     assert Prompt.book_outline("Learn jazz piano") =~ "Prompt-Version: book_outline.v1"
 
-    assert Prompt.book_expand(%{level: 2, title: "ii-V-I", summary: "shells"}) =~
-             "Prompt-Version: book_expand.v2"
+    expand = Prompt.book_expand(%{level: 2, title: "ii-V-I", summary: "shells"})
+    assert expand =~ "Prompt-Version: book_expand.v3"
+    assert expand =~ "Never invent archival details"
+    assert expand =~ "still preserved"
+    assert expand =~ "must not contradict"
+    assert expand =~ "Do not repeat a word twice in a row"
   end
 
   test "a path with no held skills still asks for a full order" do

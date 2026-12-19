@@ -14,14 +14,29 @@ defmodule Pathfinder.Book.Eval do
   alias Pathfinder.LLM.Usage
   alias Pathfinder.LLM.Validator
 
-  @dataset_path Elixir.Path.expand("../../../priv/eval_book.json", __DIR__)
+  @dataset_name "priv/eval_book.json"
   @default_out "tmp/pathfinder-eval-book.json"
+
+  @spec dataset_path() :: String.t()
+  def dataset_path do
+    app_path = Application.app_dir(:pathfinder, @dataset_name)
+    cwd_path = Elixir.Path.expand(@dataset_name)
+
+    cond do
+      File.exists?(app_path) -> app_path
+      File.exists?(cwd_path) -> cwd_path
+      File.exists?(@dataset_name) -> Elixir.Path.expand(@dataset_name)
+      true -> app_path
+    end
+  end
 
   @spec default_out() :: String.t()
   def default_out, do: @default_out
 
-  @spec load(String.t()) :: {:ok, [map()]} | {:error, term()}
-  def load(path \\ @dataset_path) do
+  @spec load(String.t() | nil) :: {:ok, [map()]} | {:error, term()}
+  def load(path \\ nil) do
+    path = path || dataset_path()
+
     with {:ok, raw} <- File.read(path),
          {:ok, %{"cases" => cases}} <- Jason.decode(raw) do
       {:ok, Enum.map(cases, &normalize_case/1)}
@@ -30,14 +45,19 @@ defmodule Pathfinder.Book.Eval do
     end
   end
 
-  @spec run(keyword()) :: {:ok, map()}
+  @spec run(keyword()) :: {:ok, map()} | {:error, term()}
   def run(opts \\ []) do
-    {:ok, cases} = load(Keyword.get(opts, :dataset, @dataset_path))
-    provider = Keyword.get(opts, :provider, default_provider())
-    results = Enum.map(cases, &eval_case(&1, provider, opts))
-    report = report(results, provider)
-    write_results(Keyword.get(opts, :out, @default_out), report)
-    {:ok, report}
+    case load(Keyword.get(opts, :dataset) || dataset_path()) do
+      {:ok, cases} ->
+        provider = Keyword.get(opts, :provider, default_provider())
+        results = Enum.map(cases, &eval_case(&1, provider, opts))
+        report = report(results, provider)
+        write_results(Keyword.get(opts, :out, @default_out), report)
+        {:ok, report}
+
+      {:error, reason} ->
+        {:error, reason}
+    end
   end
 
   @spec score_fallback(map()) :: map()

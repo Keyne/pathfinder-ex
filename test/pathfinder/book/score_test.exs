@@ -42,6 +42,28 @@ defmodule Pathfinder.Book.ScoreTest do
     end)
   end
 
+  test "fabricated archive claims and doubled words fail the score" do
+    scored =
+      Score.score(%{
+        parent: "Machines, clocks, and wage labor under one roof.",
+        body:
+          "The factory system concentrates machines and wage labor. " <>
+            "The Liverpool Packet landed 412 bales, still preserved in the mill archive. " <>
+            "A tightly sequenced sequence of clocks then set the the working day for every hand.",
+        example: "Compare a putting-out weaver with a mill hand.",
+        pitfalls: ["Listing machines without the labor change."],
+        check_question: "Why did steam matter beside a river mill?",
+        practice: "Write a causal chain from coal to a city statute.",
+        references: ["Factory system"],
+        terms: ["wage labor", "time discipline"],
+        level: 2
+      })
+
+    refute scored.pass
+    assert "still preserved" in scored.fabrication
+    assert "the" in scored.doubled
+  end
+
   test "filler and repetition fail signal and depth" do
     scored =
       Score.score(%{
