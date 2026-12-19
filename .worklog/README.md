@@ -192,6 +192,7 @@ Check your links before you submit with `git log --grep="Decision: D4" --oneline
 ### D35. Mix release, Docker, and SQLite directory on start
 - **When:** deploy. **Area:** tooling
 - **Choice:** `mix phx.gen.release --docker`, migrate on release start, create `DATABASE_PATH` parents. **Why:** the host can run systemd or Docker behind nginx.
+- **Commits:** `d57c99c`.
 
 ## Anything else
 
