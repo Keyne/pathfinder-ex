@@ -1,8 +1,10 @@
 defmodule PathfinderWeb.BookLiveTest do
   use PathfinderWeb.ConnCase, async: false
 
+  setup :register_and_log_in_user
+
   test "demo learner opens a book, expands, curates, and exports", %{conn: conn} do
-    {:ok, view, html} = live(conn, ~p"/")
+    {:ok, view, html} = live(conn, ~p"/studio")
     assert html =~ "Book reader"
     assert html =~ "Timeline"
 
@@ -83,12 +85,12 @@ defmodule PathfinderWeb.BookLiveTest do
   end
 
   test "a saved book reopens after remount", %{conn: conn} do
-    {:ok, view, _html} = live(conn, ~p"/")
+    {:ok, view, _html} = live(conn, ~p"/studio")
     view |> element("#load-demo") |> render_click()
     view |> element("#book-node-html") |> render_click()
     view |> element("#toggle-bookmark") |> render_click()
 
-    {:ok, view, html} = live(conn, ~p"/")
+    {:ok, view, html} = live(conn, ~p"/studio")
     assert html =~ "HTML"
     view |> element("#toggle-library") |> render_click()
     assert render(view) =~ "React"
@@ -97,10 +99,10 @@ defmodule PathfinderWeb.BookLiveTest do
     assert has_element?(view, "#book-node-html")
   end
 
-  test "markdown download is available for a saved book", %{conn: conn} do
-    {:ok, view, _html} = live(conn, ~p"/")
+  test "markdown download is available for a saved book", %{conn: conn, tenant: tenant} do
+    {:ok, view, _html} = live(conn, ~p"/studio")
     view |> element("#load-demo") |> render_click()
-    book = Pathfinder.Books.latest(Pathfinder.Learners.current!().id)
+    book = Pathfinder.Books.latest(Pathfinder.Learners.for_tenant!(tenant.id).id)
     conn = get(conn, ~p"/books/#{book.id}/markdown")
     body = response(conn, 200)
     assert body =~ "# "

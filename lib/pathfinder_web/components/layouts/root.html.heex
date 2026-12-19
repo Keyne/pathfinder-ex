@@ -6,6 +6,10 @@
     <meta name="csrf-token" content={get_csrf_token()} />
     <meta name="path-prefix" content={PathfinderWeb.PathPrefix.current()} />
     <.live_title default="Pathfinder" suffix=" · Elixir + Phoenix LiveView" phx-no-format>{assigns[:page_title]}</.live_title>
+    <meta
+      name="description"
+      content={assigns[:page_description] || "Pathfinder learning studio and published docs."}
+    />
     <link rel="icon" href={~p"/favicon.ico"} />
     <link phx-track-static rel="stylesheet" href={~p"/assets/css/app.css"} />
     <script defer phx-track-static type="text/javascript" src={~p"/assets/js/app.js"}>

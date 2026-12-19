@@ -188,7 +188,10 @@ Give each decision an ID (`D1`, `D2`, …), log it in the same commit as the cod
 ### D47–D48. Round 3: code-aware doubled words and `book_expand.v4`
 - **When:** round 3. **Area:** architecture. Trailers `Decision: D47` through `Decision: D48`.
 - **Choice:** Doubled-word scoring strips fenced and inline code, and ignores closing tokens such as `end` in unfenced snippets. `book_expand.v4` asks the model to verify chord tones, scoping, and historical claims, to write a distinct Level 3 check, and to drop template transitions. **Why:** live Grok on sm-prod failed Elixir only on `end end` in valid code, and still slipped on G7 tones, receive binding, and leftover filler.
+### D49–D52. Accounts, tenant libraries, and public docs
+- **When:** product. **Area:** architecture. Trailers `Decision: D49` through `Decision: D52`.
+- **Choice:** Email and password with `pbkdf2_elixir`. Each user owns one tenant. Books keep a nullable `tenant_id` so existing SQLite rows migrate. Private reads filter by tenant. Published books render at `/docs` without notes. **Why:** the studio is no longer one shared learner, and public docs can replace a static knowledge base.
 
 ## Anything else
 
-PRs #2 and #3 were squash-merged (`0178468`, `cead388`). Original commits stay on the day-2 and day-3 branches. One shared learner.
+PRs #2 and #3 were squash-merged (`0178468`, `cead388`). Original commits stay on the day-2 and day-3 branches.

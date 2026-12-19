@@ -3,16 +3,20 @@ defmodule Pathfinder.Books do
   Persists generated books, node curation, and expanded articles.
 
   The LLM never writes these rows. LiveView asks this context after a
-  validated outline or expansion. One learner may keep many books.
+  validated outline or expansion. Private reads and writes take a
+  tenant id. Unowned legacy rows stay out of other tenants' libraries.
   """
 
   import Ecto.Query
 
   alias Pathfinder.Book
+  alias Pathfinder.Learners
   alias Pathfinder.Learners.Book, as: BookRow
   alias Pathfinder.Learners.BookArticle
   alias Pathfinder.Learners.BookNode
+  alias Pathfinder.Learners.Learner
   alias Pathfinder.Repo
+  alias Pathfinder.Slug
 
   @preloads [:nodes, :articles]
 
@@ -20,7 +24,16 @@ defmodule Pathfinder.Books do
   def list(learner_id) when is_integer(learner_id) do
     BookRow
     |> where([book], book.learner_id == ^learner_id)
-    |> order_by([book], desc: book.last_opened_at, desc: book.id)
+    |> order_by([book], asc: book.display_order, desc: book.last_opened_at, desc: book.id)
+    |> Repo.all()
+    |> Enum.map(&preload/1)
+  end
+
+  @spec list_for_tenant(pos_integer()) :: [BookRow.t()]
+  def list_for_tenant(tenant_id) when is_integer(tenant_id) do
+    BookRow
+    |> where([book], book.tenant_id == ^tenant_id)
+    |> order_by([book], asc: book.display_order, desc: book.last_opened_at, desc: book.id)
     |> Repo.all()
     |> Enum.map(&preload/1)
   end
@@ -28,6 +41,14 @@ defmodule Pathfinder.Books do
   @spec get(pos_integer()) :: BookRow.t() | nil
   def get(id) when is_integer(id) do
     case Repo.get(BookRow, id) do
+      nil -> nil
+      book -> preload(book)
+    end
+  end
+
+  @spec get_for_tenant(pos_integer(), pos_integer()) :: BookRow.t() | nil
+  def get_for_tenant(tenant_id, id) when is_integer(tenant_id) and is_integer(id) do
+    case Repo.get_by(BookRow, id: id, tenant_id: tenant_id) do
       nil -> nil
       book -> preload(book)
     end
@@ -79,6 +100,15 @@ defmodule Pathfinder.Books do
         path = path || book.last_node_path || first_path(book)
         {:ok, book} = touch_path(book, path)
         {:ok, preload(book)}
+    end
+  end
+
+  @spec open_for_tenant(pos_integer(), pos_integer(), String.t() | nil) ::
+          {:ok, BookRow.t()} | {:error, :not_found}
+  def open_for_tenant(tenant_id, id, path \\ nil) do
+    case get_for_tenant(tenant_id, id) do
+      nil -> {:error, :not_found}
+      book -> open(book.id, path)
     end
   end
 
@@ -145,6 +175,91 @@ defmodule Pathfinder.Books do
     Book.markdown(book, node_maps(book), articles_by_path(book), filter)
   end
 
+  @spec create_seed(Learner.t(), map()) :: {:ok, BookRow.t()} | {:error, term()}
+  def create_seed(%Learner{} = learner, attrs) when is_map(attrs) do
+    title = attrs[:title] || attrs["title"] || "Untitled path"
+    goal = attrs[:goal] || attrs["goal"] || title
+    tree = Book.from_outline(goal, Book.fallback_outline(goal))
+    fingerprint = Book.fingerprint("#{goal}-#{System.unique_integer([:positive])}", [], title)
+
+    save_tree(learner.id, %{
+      title: title,
+      goal: goal,
+      target_subject: Book.subject_from_goal(goal),
+      fingerprint: fingerprint,
+      nodes: tree.nodes,
+      provider: "fallback",
+      tenant_id: learner.tenant_id
+    })
+  end
+
+  @spec update_metadata(pos_integer(), pos_integer(), map()) ::
+          {:ok, BookRow.t()} | {:error, :not_found | Ecto.Changeset.t()}
+  def update_metadata(tenant_id, id, attrs) do
+    case get_for_tenant(tenant_id, id) do
+      nil ->
+        {:error, :not_found}
+
+      book ->
+        book
+        |> BookRow.metadata_changeset(attrs)
+        |> Repo.update()
+        |> case do
+          {:ok, updated} -> {:ok, preload(updated)}
+          {:error, changeset} -> {:error, changeset}
+        end
+    end
+  end
+
+  @spec set_published(pos_integer(), pos_integer(), boolean()) ::
+          {:ok, BookRow.t()} | {:error, :not_found | Ecto.Changeset.t()}
+  def set_published(tenant_id, id, published?) when is_boolean(published?) do
+    case get_for_tenant(tenant_id, id) do
+      nil ->
+        {:error, :not_found}
+
+      book ->
+        slug = book.slug || unique_slug(tenant_id, book.title, book.id)
+
+        book
+        |> BookRow.metadata_changeset(%{slug: slug, published: published?, title: book.title})
+        |> Repo.update()
+        |> case do
+          {:ok, updated} -> {:ok, preload(updated)}
+          {:error, changeset} -> {:error, changeset}
+        end
+    end
+  end
+
+  @spec delete_for_tenant(pos_integer(), pos_integer()) :: :ok | {:error, :not_found}
+  def delete_for_tenant(tenant_id, id) do
+    case get_for_tenant(tenant_id, id) do
+      nil ->
+        {:error, :not_found}
+
+      book ->
+        Repo.delete!(book)
+        :ok
+    end
+  end
+
+  @spec claim_legacy!(Pathfinder.Accounts.Tenant.t()) :: :ok
+  def claim_legacy!(%{id: tenant_id}) do
+    learner = Learners.for_tenant!(tenant_id)
+
+    from(book in BookRow, where: is_nil(book.tenant_id))
+    |> Repo.all()
+    |> Enum.each(fn book ->
+      slug = unique_slug(tenant_id, book.title || "book", book.id)
+
+      book
+      |> BookRow.changeset(%{tenant_id: tenant_id, learner_id: learner.id, slug: slug})
+      |> Repo.update!()
+    end)
+
+    :ok
+  end
+
   defp recover_fingerprint(reason, learner_id, fingerprint) do
     case get_by_fingerprint(learner_id, fingerprint) do
       nil -> {:error, reason}
@@ -155,8 +270,11 @@ defmodule Pathfinder.Books do
   defp upsert_book!(learner_id, attrs) do
     now = DateTime.utc_now() |> DateTime.truncate(:second)
 
+    tenant_id = attrs[:tenant_id] || learner_tenant_id(learner_id)
+
     fields = %{
       learner_id: learner_id,
+      tenant_id: tenant_id,
       title: attrs.title,
       goal: attrs.goal || "",
       target_subject: attrs.target_subject || "",
@@ -168,8 +286,10 @@ defmodule Pathfinder.Books do
 
     case Repo.get_by(BookRow, learner_id: learner_id, fingerprint: attrs.fingerprint) do
       nil ->
+        slug = unique_slug(tenant_id, attrs.title, nil)
+
         %BookRow{}
-        |> BookRow.changeset(fields)
+        |> BookRow.changeset(Map.put(fields, :slug, slug))
         |> Repo.insert!()
 
       book ->
@@ -177,6 +297,31 @@ defmodule Pathfinder.Books do
         |> BookRow.changeset(Map.take(fields, [:title, :goal, :target_subject, :provider]))
         |> Repo.update!()
     end
+  end
+
+  defp learner_tenant_id(learner_id) do
+    case Repo.get(Learner, learner_id) do
+      %{tenant_id: tenant_id} -> tenant_id
+      _ -> nil
+    end
+  end
+
+  defp unique_slug(nil, title, _book_id), do: Slug.from(title, "book")
+
+  defp unique_slug(tenant_id, title, book_id) do
+    base = Slug.from(title, "book")
+
+    Slug.unique(base, fn candidate ->
+      query =
+        from(book in BookRow,
+          where: book.tenant_id == ^tenant_id and book.slug == ^candidate
+        )
+
+      query =
+        if book_id, do: from(book in query, where: book.id != ^book_id), else: query
+
+      Repo.exists?(query)
+    end)
   end
 
   defp replace_nodes!(book, nodes) do

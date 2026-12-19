@@ -36,3 +36,6 @@ config :pathfinder, :wikipedia_http, &Pathfinder.Wikipedia.offline/1
 
 # Retry immediately in tests so a 5xx or timeout does not wait.
 config :pathfinder, Pathfinder.LLM.Retry, delay_ms: 0
+
+# Keep password hashing cheap in the suite.
+config :pbkdf2_elixir, :rounds, 1

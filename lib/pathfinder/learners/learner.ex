@@ -1,5 +1,5 @@
 defmodule Pathfinder.Learners.Learner do
-  @moduledoc "The single demo learner and the plan snapshot stored with them."
+  @moduledoc "A learner profile and the plan snapshot stored with them."
 
   use Ecto.Schema
   import Ecto.Changeset
@@ -13,6 +13,7 @@ defmodule Pathfinder.Learners.Learner do
     field :path_snapshot, Pathfinder.Ecto.JSON, default: []
     field :accepted_order, Pathfinder.Ecto.JSON
     field :last_diff, Pathfinder.Ecto.JSON
+    belongs_to :tenant, Pathfinder.Accounts.Tenant
 
     has_many :skills, Pathfinder.Learners.LearnerSkill
     has_many :targets, Pathfinder.Learners.Target
@@ -31,13 +32,15 @@ defmodule Pathfinder.Learners.Learner do
     :explanation_provider,
     :path_snapshot,
     :accepted_order,
-    :last_diff
+    :last_diff,
+    :tenant_id
   ]
 
   def changeset(learner, attrs) do
     learner
     |> cast(attrs, @fields)
     |> validate_required([:name])
+    |> unique_constraint(:tenant_id)
     |> validate_length(:name, min: 1, max: 80)
     |> validate_length(:goal_text, max: 2_000)
   end

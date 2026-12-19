@@ -23,6 +23,7 @@ defmodule PathfinderWeb.BookComponents do
   attr :provider, :any, default: nil
   attr :export_text, :string, default: nil
   attr :view_mode, :atom, default: :book
+  attr :tenant, :map, default: nil
 
   def reader(assigns) do
     ~H"""
@@ -73,6 +74,32 @@ defmodule PathfinderWeb.BookComponents do
           >
             Library
           </button>
+          <button
+            :if={@book && !@book.published}
+            id="publish-book"
+            type="button"
+            class="pf-btn pf-btn-secondary pf-btn-sm"
+            phx-click="publish_book"
+          >
+            Publish
+          </button>
+          <button
+            :if={@book && @book.published}
+            id="unpublish-book"
+            type="button"
+            class="pf-btn pf-btn-ghost pf-btn-sm"
+            phx-click="unpublish_book"
+          >
+            Unpublish
+          </button>
+          <.link
+            :if={@book && @book.published && @tenant && @book.slug}
+            id="open-public-docs"
+            navigate={~p"/t/#{@tenant.slug}/docs/#{@book.slug}"}
+            class="pf-btn pf-btn-secondary pf-btn-sm"
+          >
+            Open public docs
+          </.link>
           <button
             :if={@book}
             id="export-book"
