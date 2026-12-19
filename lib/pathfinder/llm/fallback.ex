@@ -9,6 +9,7 @@ defmodule Pathfinder.LLM.Fallback do
 
   @behaviour Pathfinder.LLM
 
+  alias Pathfinder.Book.Fallback, as: BookFallback
   alias Pathfinder.Catalog
   alias Pathfinder.Graph
   alias Pathfinder.Topics
@@ -58,6 +59,17 @@ defmodule Pathfinder.LLM.Fallback do
   def complete(%{purpose: :deepen} = request, _opts) do
     name = request[:node_name] || "this step"
     {:ok, %{"detail" => deepen_detail(name), "children" => deepen_children(name)}}
+  end
+
+  def complete(%{purpose: :book_outline} = request, _opts) do
+    goal = request[:goal] || request.prompt
+    {:ok, %{"chapters" => BookFallback.outline(goal)}}
+  end
+
+  def complete(%{purpose: :book_expand} = request, _opts) do
+    level = request[:level] || 2
+    node = request[:node] || %{}
+    {:ok, BookFallback.expand(node, level)}
   end
 
   def complete(%{purpose: :suggest} = request, _opts) do

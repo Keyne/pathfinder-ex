@@ -8,6 +8,7 @@ defmodule PathfinderWeb.PlannerLive do
 
   use PathfinderWeb, :live_view
 
+  alias Pathfinder.Books
   alias Pathfinder.Catalog
   alias Pathfinder.Learners
   alias Pathfinder.Learners.Learner
@@ -21,6 +22,7 @@ defmodule PathfinderWeb.PlannerLive do
   alias Pathfinder.Topics
   alias Pathfinder.Topics.Cache
   alias Pathfinder.Wikipedia
+  alias PathfinderWeb.BookSession
 
   @impl true
   def mount(_params, _session, socket) do
@@ -52,6 +54,7 @@ defmodule PathfinderWeb.PlannerLive do
       |> assign(:target_query, "")
       |> assign(:target_suggestions, target_suggestions(""))
       |> assign_state(learner)
+      |> BookSession.mount_assigns(learner)
 
     {:ok, socket}
   end
@@ -66,7 +69,8 @@ defmodule PathfinderWeb.PlannerLive do
           <nav aria-label="Planner sections" class="pf-section-nav">
             <a class="pf-nav-chip" href="#skill-profile">1 Profile</a>
             <a class="pf-nav-chip" href="#gap-analysis">2 Gap</a>
-            <a class="pf-nav-chip" href="#learning-path">3 Path</a>
+            <a class="pf-nav-chip" href="#book-reader">3 Book</a>
+            <a class="pf-nav-chip" href="#learning-path">Timeline</a>
             <a class="pf-nav-chip" href="#progress">4 Progress</a>
             <a class="pf-nav-chip" href="#agent">5 Agent</a>
           </nav>
@@ -93,18 +97,40 @@ defmodule PathfinderWeb.PlannerLive do
           agent_busy={@agent_busy}
         />
 
-        <PathfinderWeb.PlannerComponents.path
-          path={@path}
-          progress={@progress}
-          explanations={@explanations}
-          expanded={@expanded}
-          depths={@depths}
-          focus={@focus}
-          deepen_reason={@deepen_reason}
-          deepen_path={@deepen_path}
-          deepen_inflight={@deepen_inflight}
-          deepen_error={@deepen_error}
+        <PathfinderWeb.BookComponents.reader
+          book={@book}
+          nodes={@book_nodes}
+          flat={@book_flat}
+          articles={@book_articles}
+          current={@book_current}
+          filter={@book_filter}
+          index_open={@index_open}
+          library_open={@library_open}
+          books={@books}
+          progress={@book_progress}
+          prev={@book_prev}
+          next={@book_next}
+          busy={@book_busy}
+          error={@book_error}
+          provider={@book_provider}
+          export_text={@export_text}
+          view_mode={@view_mode}
         />
+
+        <div id="timeline-view" class={@view_mode != :timeline && "is-hidden"}>
+          <PathfinderWeb.PlannerComponents.path
+            path={@path}
+            progress={@progress}
+            explanations={@explanations}
+            expanded={@expanded}
+            depths={@depths}
+            focus={@focus}
+            deepen_reason={@deepen_reason}
+            deepen_path={@deepen_path}
+            deepen_inflight={@deepen_inflight}
+            deepen_error={@deepen_error}
+          />
+        </div>
 
         <PathfinderWeb.PlannerComponents.progress
           progress={@progress}
@@ -386,6 +412,95 @@ defmodule PathfinderWeb.PlannerLive do
     {:noreply, assign(socket, :force_fail, not socket.assigns.force_fail)}
   end
 
+  def handle_event("set_view", %{"mode" => "timeline"}, socket) do
+    {:noreply, assign(socket, :view_mode, :timeline)}
+  end
+
+  def handle_event("set_view", _params, socket) do
+    {:noreply, assign(socket, :view_mode, :book)}
+  end
+
+  def handle_event("toggle_library", _params, socket) do
+    {:noreply, assign(socket, :library_open, not socket.assigns.library_open)}
+  end
+
+  def handle_event("toggle_index", _params, socket) do
+    {:noreply, assign(socket, :index_open, not socket.assigns.index_open)}
+  end
+
+  def handle_event("filter_book", %{"filter" => filter}, socket) do
+    {:noreply, assign(socket, :book_filter, filter)}
+  end
+
+  def handle_event("select_book_node", %{"path" => path}, socket) do
+    {:noreply, BookSession.select(socket, path)}
+  end
+
+  def handle_event("open_book", %{"id" => id}, socket) do
+    {:ok, book_id} = int(id)
+
+    case Books.open(book_id) do
+      {:ok, book} ->
+        {:noreply,
+         socket
+         |> assign(:library_open, false)
+         |> assign(:view_mode, :book)
+         |> BookSession.put_book(book)
+         |> assign(:books, Books.list(socket.assigns.learner.id))}
+
+      {:error, _reason} ->
+        {:noreply, put_flash(socket, :error, "That book could not be opened.")}
+    end
+  end
+
+  def handle_event("toggle_bookmark", _params, socket) do
+    {:noreply, curate(socket, &Books.toggle_bookmark(&1, &2))}
+  end
+
+  def handle_event("toggle_read", _params, socket) do
+    current = socket.assigns.book_current
+    read? = current && current.read
+    {:noreply, curate(socket, fn book, path -> Books.set_read(book, path, not read?) end)}
+  end
+
+  def handle_event("save_notes", %{"notes" => notes}, socket) do
+    {:noreply, curate(socket, fn book, path -> Books.put_notes(book, path, notes) end)}
+  end
+
+  def handle_event("save_curated", %{"curated_text" => text}, socket) do
+    {:noreply, curate(socket, fn book, path -> Books.put_curated(book, path, text) end)}
+  end
+
+  def handle_event("expand_book", params, socket) do
+    level = if params["level"] == "3", do: 3, else: 2
+
+    if socket.assigns.book_busy or is_nil(socket.assigns.book_current) do
+      {:noreply, socket}
+    else
+      {:noreply, start_expand(socket, level)}
+    end
+  end
+
+  def handle_event("export_book", params, socket) do
+    filter = params["filter"] || "all"
+
+    case socket.assigns.book do
+      nil ->
+        {:noreply, socket}
+
+      book ->
+        {:noreply, assign(socket, :export_text, Books.markdown(book, filter))}
+    end
+  end
+
+  def handle_event("copy_markdown", _params, socket) do
+    {:noreply, push_event(socket, "copy-markdown", %{text: socket.assigns.export_text || ""})}
+  end
+
+  def handle_event("close_export", _params, socket) do
+    {:noreply, assign(socket, :export_text, nil)}
+  end
+
   def handle_event("accept_skip", %{"id" => id}, socket) do
     {:ok, skill_id} = int(id)
     profile = Learners.to_profile(socket.assigns.learner)
@@ -445,6 +560,14 @@ defmodule PathfinderWeb.PlannerLive do
       |> assign(:deepen_target, {skill_id, path})
 
     {:noreply, apply_agent(socket, :deepen, result)}
+  end
+
+  def handle_async(:book_expand, {:ok, result}, socket) do
+    {:noreply, BookSession.apply_expand(socket, result)}
+  end
+
+  def handle_async(:book_expand, {:exit, reason}, socket) do
+    {:noreply, BookSession.apply_expand(socket, {:error, {:exit, reason}})}
   end
 
   def handle_async({:deepen, skill_id, path}, {:exit, reason}, socket) do
@@ -680,6 +803,37 @@ defmodule PathfinderWeb.PlannerLive do
     |> assign(:level_options, level_options())
     |> refresh_review()
     |> sync_outline()
+    |> sync_book()
+  end
+
+  defp sync_book(socket) do
+    if socket.assigns[:learner] do
+      BookSession.sync(socket, socket.assigns.learner, socket.assigns.path)
+    else
+      socket
+    end
+  end
+
+  defp start_expand(socket, level) do
+    opts = router_opts(socket)
+    request = BookSession.expand_request(socket, level)
+
+    socket
+    |> assign(:book_busy, true)
+    |> assign(:book_error, nil)
+    |> start_async(:book_expand, fn -> BookSession.run_expand(request, opts) end)
+  end
+
+  defp curate(socket, fun) do
+    book = socket.assigns.book
+    current = socket.assigns.book_current
+
+    if book && current do
+      fun.(book, current.path)
+      BookSession.put_book(socket, Books.get(book.id))
+    else
+      socket
+    end
   end
 
   defp sync_plan(socket, learner) do

@@ -40,6 +40,13 @@ const Hooks = {
       clearInterval(this.timer)
     }
   },
+  CopyMarkdown: {
+    mounted() {
+      this.handleEvent("copy-markdown", ({text}) => {
+        if (navigator.clipboard && text) navigator.clipboard.writeText(text)
+      })
+    }
+  },
   DeepenLanded: {
     mounted() {
       this.handleEvent("deepen-landed", ({id}) => {

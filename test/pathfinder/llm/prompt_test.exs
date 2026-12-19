@@ -44,6 +44,11 @@ defmodule Pathfinder.LLM.PromptTest do
              ancestors: [],
              siblings: []
            }) =~ "Prompt-Version: deepen.v1"
+
+    assert Prompt.book_outline("Learn jazz piano") =~ "Prompt-Version: book_outline.v1"
+
+    assert Prompt.book_expand(%{level: 2, title: "ii-V-I", summary: "shells"}) =~
+             "Prompt-Version: book_expand.v2"
   end
 
   test "a path with no held skills still asks for a full order" do
