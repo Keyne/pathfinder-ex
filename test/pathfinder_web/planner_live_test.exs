@@ -28,7 +28,7 @@ defmodule PathfinderWeb.PlannerLiveTest do
     assert has_element?(view, "#up-next", "Selectors and the cascade")
 
     view
-    |> form("#add-skill", skill: %{skill_id: "7", level: "2", years: "1"})
+    |> form("#add-skill", skill: %{name: "JavaScript", level: "2", years: "1"})
     |> render_submit()
 
     refute has_element?(view, "#step-7")
@@ -74,7 +74,7 @@ defmodule PathfinderWeb.PlannerLiveTest do
     assert render(view) =~ "LLM outage simulated"
 
     view
-    |> form("#add-target", target: %{skill_id: "9"})
+    |> form("#add-target", target: %{subject: "React.js"})
     |> render_submit()
 
     view |> element("#suggest-path") |> render_click()
@@ -119,7 +119,7 @@ defmodule PathfinderWeb.PlannerLiveTest do
     assert html =~ "PF-1"
     assert html =~ "PF-1.1"
     assert html =~ "Document structure and metadata"
-    assert html =~ ">CSS<"
+    assert has_element?(view, "#wbs-22", "CSS")
     assert has_element?(view, "#toggle-21[aria-expanded='true']")
     refute has_element?(view, "#toggle-22[aria-expanded='true']")
     assert has_element?(view, "#wbs-22[data-preds='1.13'][data-start='W3']")
@@ -312,9 +312,17 @@ defmodule PathfinderWeb.PlannerLiveTest do
 
     assert html =~ "PF-1.1.1"
     assert html =~ "Doctype and the root element"
-    assert html =~ "The doctype selects standards mode"
     assert html =~ "Details"
     assert has_element?(view, "#wbs-focus")
+    refute html =~ "wbs-mini"
+
+    view
+    |> element("#study-21-document-structure-and-metadata-doctype-and-the-root-element")
+    |> render_click()
+
+    panel = view |> element("#wbs-focus") |> render()
+    assert panel =~ "The doctype selects standards mode"
+    assert panel =~ "Pitfall"
 
     view
     |> element("#toggle-21-document-structure-and-metadata-doctype-and-the-root-element")
@@ -339,7 +347,8 @@ defmodule PathfinderWeb.PlannerLiveTest do
 
     static = render(view)
     refute static =~ "Answered by Grok"
-    assert static =~ "head holds metadata"
+    panel = view |> element("#wbs-focus") |> render()
+    assert panel =~ "head holds metadata"
   end
 
   test "a second deepen uses the generated name, not its slug", %{conn: conn} do
@@ -409,8 +418,11 @@ defmodule PathfinderWeb.PlannerLiveTest do
     focus = view |> element("#wbs-focus") |> render()
     assert focus =~ "Doctype Declaration"
     assert focus =~ summary
-    refute focus =~ "doctype-declaration"
-    refute focus =~ "doctype-and-the-root-element/doctype-declaration"
+    title = view |> element("#wbs-focus .wbs-detail-title") |> render()
+    crumbs = view |> element("#wbs-focus .wbs-crumbs") |> render()
+    refute title =~ "doctype-declaration"
+    refute crumbs =~ "doctype-declaration"
+    refute crumbs =~ "doctype-and-the-root-element/doctype-declaration"
 
     view
     |> element(
@@ -491,12 +503,115 @@ defmodule PathfinderWeb.PlannerLiveTest do
     {:ok, view, _html} = live(conn, ~p"/")
 
     view
-    |> form("#add-target", target: %{skill_id: "14"})
+    |> form("#add-target", target: %{subject: "PostgreSQL"})
     |> render_submit()
 
     assert has_element?(view, "#step-14")
     assert has_element?(view, "#step-92")
     assert render(view) =~ "PostgreSQL"
     assert render(view) =~ "SQL"
+  end
+
+  test "gap analysis includes the goal textarea and stays synced with the profile", %{conn: conn} do
+    {:ok, view, html} = live(conn, ~p"/")
+
+    assert html =~ "Gap analysis"
+    assert has_element?(view, "#gap-goal-form")
+    assert has_element?(view, "#gap-goal-text")
+    assert has_element?(view, "#profile-goal-text")
+
+    view
+    |> form("#gap-goal-form", learner: %{goal_text: "Become a React developer"})
+    |> render_change()
+
+    assert view |> element("#profile-goal-text") |> render() =~ "Become a React developer"
+
+    view
+    |> form("#gap-goal-form", learner: %{goal_text: "Become a React developer"})
+    |> render_submit()
+
+    view |> element("#gap-resolve-goal") |> render_click()
+    html = render_async(view)
+    assert html =~ "HTML"
+    assert has_element?(view, "#step-21")
+  end
+
+  test "selecting a gantt row opens the side detail panel", %{conn: conn} do
+    {:ok, view, _html} = live(conn, ~p"/")
+    view |> element("#load-demo") |> render_click()
+
+    html = render(view)
+    assert html =~ "Start"
+    assert html =~ "Finish"
+    refute html =~ "STARTFINISH"
+    assert has_element?(view, "#wbs-focus")
+    assert has_element?(view, ".wbs-badge")
+
+    view |> element("#wbs-21") |> render_click()
+    panel = view |> element("#wbs-focus") |> render()
+    assert panel =~ "HTML"
+    assert panel =~ "PF-1"
+    assert panel =~ "Overview"
+    assert panel =~ "Hours"
+    assert panel =~ "Wikipedia"
+    refute view |> element("#wbs-21") |> render() =~ "HTML is the document"
+
+    view |> element("#toggle-21-document-structure-and-metadata") |> render_click()
+
+    view
+    |> element("#study-21-document-structure-and-metadata-doctype-and-the-root-element")
+    |> render_click()
+
+    leaf = view |> element("#wbs-focus") |> render()
+    assert leaf =~ "Doctype and the root element"
+    assert leaf =~ "The doctype selects standards mode"
+
+    assert has_element?(
+             view,
+             "#go-deeper-21-document-structure-and-metadata-doctype-and-the-root-element"
+           )
+
+    view
+    |> element("#go-deeper-21-document-structure-and-metadata-doctype-and-the-root-element")
+    |> render_click()
+
+    deeper = render_async(view)
+    assert deeper =~ "Fell back because no model is configured."
+    assert deeper =~ "Retry"
+    assert deeper =~ "Terms"
+    assert deeper =~ "Example"
+    assert deeper =~ "Pitfalls"
+    assert has_element?(view, ".wbs-callout")
+  end
+
+  test "the target subject is an open autocomplete, including non-catalog areas", %{conn: conn} do
+    {:ok, view, html} = live(conn, ~p"/")
+
+    refute html =~ "Add a target skill"
+    refute has_element?(view, "#add-target select")
+    assert has_element?(view, "#target-subject")
+    assert has_element?(view, "#target-subject-options")
+    assert html =~ "World history"
+    assert html =~ "Art history"
+
+    view
+    |> form("#add-target", target: %{subject: "jazz"})
+    |> render_change()
+
+    suggestions = view |> element("#target-suggestions") |> render()
+    assert suggestions =~ "Jazz piano"
+    refute suggestions =~ "PostgreSQL"
+
+    view |> element("#target-suggestions button", "Jazz piano") |> render_click()
+    assert view |> element("#target-subject") |> render() =~ "Jazz piano"
+
+    view
+    |> form("#add-target", target: %{subject: "Jazz piano"})
+    |> render_submit()
+
+    html = render_async(view)
+    assert html =~ "Jazz piano"
+    assert has_element?(view, "#gap-goal-text")
+    assert view |> element("#gap-goal-text") |> render() =~ "Jazz piano"
   end
 end

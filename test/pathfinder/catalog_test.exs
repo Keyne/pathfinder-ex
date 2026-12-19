@@ -15,4 +15,12 @@ defmodule Pathfinder.CatalogTest do
       assert parent == nil or Catalog.known?(parent)
     end
   end
+
+  test "match_name and search ignore case and surrounding space" do
+    assert Catalog.match_name("  postgresql ").name == "PostgreSQL"
+    assert Catalog.match_name("not a catalog skill") == nil
+    names = Enum.map(Catalog.search("java"), & &1.name)
+    assert "Java" in names
+    assert "JavaScript" in names
+  end
 end

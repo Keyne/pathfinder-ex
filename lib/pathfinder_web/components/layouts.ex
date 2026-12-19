@@ -35,12 +35,12 @@ defmodule PathfinderWeb.Layouts do
 
   def app(assigns) do
     ~H"""
-    <header class="navbar px-4 sm:px-6 lg:px-8">
+    <header class="pf-header">
       <div class="flex-1">
         <a href={~p"/"} class="flex w-fit items-center gap-2">
           <img src={~p"/images/logo.svg"} width="36" alt="" />
-          <span class="text-lg font-semibold">Pathfinder</span>
-          <span class="badge badge-ghost hidden sm:inline-flex">Elixir · Phoenix LiveView</span>
+          <span class="text-lg font-semibold tracking-tight">Pathfinder</span>
+          <span class="pf-chip pf-chip-desktop">Elixir · Phoenix LiveView</span>
         </a>
       </div>
       <div class="flex-none">
@@ -48,8 +48,8 @@ defmodule PathfinderWeb.Layouts do
       </div>
     </header>
 
-    <main class="px-3 py-4 sm:px-5 lg:px-6">
-      <div class="w-full space-y-4">
+    <main class="pf-main">
+      <div class="w-full space-y-5">
         {render_slot(@inner_block)}
       </div>
     </main>

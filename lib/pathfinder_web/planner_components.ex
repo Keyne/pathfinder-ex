@@ -19,35 +19,48 @@ defmodule PathfinderWeb.PlannerComponents do
 
   def profile(assigns) do
     ~H"""
-    <section id="skill-profile" class="card bg-base-200">
-      <div class="card-body gap-4">
-        <div class="flex flex-wrap items-center justify-between gap-2">
-          <h2 class="card-title">1. Skill profile</h2>
+    <section id="skill-profile" class="pf-section">
+      <div class="pf-section-body">
+        <div class="flex flex-wrap items-center justify-between gap-3">
+          <h2 class="pf-section-title">1. Skill profile</h2>
           <button
             id="load-demo"
             type="button"
-            class="btn btn-outline btn-sm"
+            class="pf-btn pf-btn-secondary"
             phx-click="load_demo"
             disabled={@agent_busy}
           >
             Load demo learner
           </button>
         </div>
-        <p :if={@demo_note} id="demo-note" role="status" class="text-sm">
+        <p :if={@demo_note} id="demo-note" role="status" class="pf-note">
           {@demo_note}
         </p>
-        <.form for={@goal_form} id="goal-form" phx-submit="save_goal" class="space-y-3">
-          <.input field={@goal_form[:name]} label="Name" />
+        <.form
+          for={@goal_form}
+          id="goal-form"
+          phx-submit="save_goal"
+          phx-change="sync_goal"
+          class="space-y-3"
+        >
+          <.input field={@goal_form[:name]} id="profile-name" label="Name" />
           <.input
             field={@goal_form[:goal_text]}
+            id="profile-goal-text"
             type="textarea"
             label="Goal"
             placeholder="Become a React developer"
           />
-          <.button>Save profile</.button>
+          <.button class="pf-btn pf-btn-secondary">Save profile</.button>
         </.form>
         <div>
-          <.button id="resolve-goal" phx-click="resolve_goal" variant="primary" disabled={@agent_busy}>
+          <.button
+            id="resolve-goal"
+            class="pf-btn pf-btn-primary"
+            phx-click="resolve_goal"
+            variant="primary"
+            disabled={@agent_busy}
+          >
             Find skills for this goal
           </.button>
         </div>
@@ -61,7 +74,7 @@ defmodule PathfinderWeb.PlannerComponents do
               <button
                 id={"remove-skill-#{skill.skill_id}"}
                 type="button"
-                class="btn btn-ghost btn-xs"
+                class="pf-btn pf-btn-ghost pf-btn-sm"
                 phx-click="remove_skill"
                 phx-value-id={skill.skill_id}
               >
@@ -77,13 +90,23 @@ defmodule PathfinderWeb.PlannerComponents do
           phx-submit="add_skill"
           class="grid gap-3 sm:grid-cols-4"
         >
-          <.input
-            field={@skill_form[:skill_id]}
-            type="select"
-            label="Add a skill"
-            prompt="Choose a skill"
-            options={@skill_options}
-          />
+          <div>
+            <label class="pf-label" for="held-skill-name">Add a skill</label>
+            <input
+              id="held-skill-name"
+              class="pf-input"
+              type="text"
+              name="skill[name]"
+              value={@skill_form[:name].value}
+              list="held-skill-options"
+              autocomplete="off"
+              placeholder="Catalog skill name"
+            />
+            <input type="hidden" name="skill[skill_id]" value={@skill_form[:skill_id].value} />
+            <datalist id="held-skill-options">
+              <option :for={{name, _id} <- @skill_options} value={name}></option>
+            </datalist>
+          </div>
           <.input
             field={@skill_form[:level]}
             type="select"
@@ -92,7 +115,7 @@ defmodule PathfinderWeb.PlannerComponents do
           />
           <.input field={@skill_form[:years]} type="number" label="Years" min="0" max="60" />
           <div class="flex items-end">
-            <.button>Add skill</.button>
+            <.button class="pf-btn pf-btn-secondary">Add skill</.button>
           </div>
         </.form>
       </div>
@@ -102,25 +125,57 @@ defmodule PathfinderWeb.PlannerComponents do
 
   attr :gap_skills, :list, required: true
   attr :target_form, :map, required: true
+  attr :goal_form, :map, required: true
   attr :skill_options, :list, required: true
+  attr :target_query, :string, default: ""
+  attr :target_suggestions, :list, default: []
   attr :note, :string, default: nil
+  attr :agent_busy, :boolean, default: false
 
   def gap(assigns) do
     ~H"""
-    <section id="gap-analysis" class="card bg-base-200">
-      <div class="card-body gap-4">
-        <h2 class="card-title">2. Gap analysis</h2>
-        <p :if={@note} id="goal-note" class="text-sm opacity-80">{@note}</p>
-        <p :if={@gap_skills == []} class="text-sm opacity-70">
-          Nothing missing yet. Resolve a goal or add a target skill.
+    <section id="gap-analysis" class="pf-section">
+      <div class="pf-section-body">
+        <h2 class="pf-section-title">2. Gap analysis</h2>
+        <.form
+          for={@goal_form}
+          id="gap-goal-form"
+          phx-submit="save_goal"
+          phx-change="sync_goal"
+          class="space-y-3"
+        >
+          <.input
+            field={@goal_form[:goal_text]}
+            id="gap-goal-text"
+            type="textarea"
+            label="Goal"
+            placeholder="Become a React developer"
+          />
+          <div class="flex flex-wrap gap-2">
+            <.button class="pf-btn pf-btn-secondary">Save goal</.button>
+            <.button
+              id="gap-resolve-goal"
+              type="button"
+              class="pf-btn pf-btn-primary"
+              phx-click="resolve_goal"
+              variant="primary"
+              disabled={@agent_busy}
+            >
+              Find skills for this goal
+            </.button>
+          </div>
+        </.form>
+        <p :if={@note} id="goal-note" class="pf-note">{@note}</p>
+        <p :if={@gap_skills == []} class="pf-muted">
+          Nothing missing yet. Resolve a goal or add a target subject.
         </p>
         <ul id="gap-list" class="space-y-2">
-          <li :for={skill <- @gap_skills} class="flex items-center justify-between gap-3">
+          <li :for={skill <- @gap_skills} class="pf-gap-row">
             <span>{skill.name} · {skill.hours} h</span>
             <button
               id={"exclude-gap-#{skill.id}"}
               type="button"
-              class="btn btn-ghost btn-xs"
+              class="pf-btn pf-btn-ghost pf-btn-sm"
               phx-click="exclude_gap"
               phx-value-id={skill.id}
             >
@@ -128,15 +183,43 @@ defmodule PathfinderWeb.PlannerComponents do
             </button>
           </li>
         </ul>
-        <.form for={@target_form} id="add-target" phx-submit="add_target" class="flex items-end gap-3">
-          <.input
-            field={@target_form[:skill_id]}
-            type="select"
-            label="Add a target skill"
-            prompt="Choose a skill"
-            options={@skill_options}
-          />
-          <.button>Add to goal</.button>
+        <.form
+          for={@target_form}
+          id="add-target"
+          phx-submit="add_target"
+          phx-change="suggest_target"
+          class="pf-autocomplete"
+        >
+          <label class="pf-label" for="target-subject">Target subject</label>
+          <div class="pf-autocomplete-row">
+            <input
+              id="target-subject"
+              class="pf-input"
+              type="text"
+              name="target[subject]"
+              value={@target_query}
+              list="target-subject-options"
+              autocomplete="off"
+              placeholder="Any subject, e.g. jazz piano"
+              disabled={@agent_busy}
+            />
+            <.button class="pf-btn pf-btn-secondary" disabled={@agent_busy}>Add to goal</.button>
+          </div>
+          <datalist id="target-subject-options">
+            <option :for={name <- @target_suggestions} value={name}></option>
+          </datalist>
+          <ul :if={@target_suggestions != []} id="target-suggestions" class="pf-suggest-list">
+            <li :for={name <- @target_suggestions}>
+              <button
+                type="button"
+                class="pf-suggest-item"
+                phx-click="pick_target"
+                phx-value-subject={name}
+              >
+                {name}
+              </button>
+            </li>
+          </ul>
         </.form>
       </div>
     </section>
@@ -157,11 +240,11 @@ defmodule PathfinderWeb.PlannerComponents do
   def path(assigns) do
     ~H"""
     <section id="learning-path" class="wbs-section">
-      <h2 class="mb-1 text-lg font-semibold">3. Learning path</h2>
-      <p :if={@path.steps == []} id="path-empty" class="mb-2 text-sm opacity-70">
-        No steps yet. Add a target skill, or load the demo learner.
+      <h2 class="pf-section-title mb-1">3. Learning path</h2>
+      <p :if={@path.steps == []} id="path-empty" class="mb-2 pf-muted">
+        No steps yet. Add a target subject, or load the demo learner.
       </p>
-      <p id="path-total" class="mb-3 text-sm opacity-70">{path_summary(@path, @progress)}</p>
+      <p id="path-total" class="mb-3 pf-muted">{path_summary(@path, @progress)}</p>
       <PathfinderWeb.PlannerSheet.sheet
         :if={@path.steps != []}
         path={@path}
@@ -185,11 +268,11 @@ defmodule PathfinderWeb.PlannerComponents do
 
   def progress(assigns) do
     ~H"""
-    <section id="progress" class="card bg-base-200">
-      <div class="card-body gap-3">
-        <h2 class="card-title">4. Progress</h2>
+    <section id="progress" class="pf-section">
+      <div class="pf-section-body">
+        <h2 class="pf-section-title">4. Progress</h2>
         <p id="up-next" class="font-medium">Up next: {next_label(@progress)}</p>
-        <p class="text-sm opacity-80">
+        <p class="pf-muted">
           {remaining_hours(@path, @progress)} hours left · about {weeks_left(@path, @progress)} weeks at 10 hours a week
         </p>
         <.plan_diff diff={@diff} />
@@ -215,46 +298,57 @@ defmodule PathfinderWeb.PlannerComponents do
 
   def agent(assigns) do
     ~H"""
-    <section id="agent" class="card bg-base-200" aria-busy={to_string(@agent_busy)}>
-      <div class="card-body gap-4">
+    <section id="agent" class="pf-section" aria-busy={to_string(@agent_busy)}>
+      <div class="pf-section-body">
         <div class="flex flex-wrap items-center gap-3">
-          <h2 class="card-title">5. Agent</h2>
+          <h2 class="pf-section-title">5. Agent</h2>
           <.provider_badge id="goal-provider" provider={@answered_by || @goal_provider} />
         </div>
-        <p :if={@fallback_reason} id="fallback-reason" role="status" class="text-sm">
+        <p :if={@fallback_reason} id="fallback-reason" role="status" class="pf-note">
           {@fallback_reason}
         </p>
-        <p :if={@token_last} id="token-usage" class="text-sm">
+        <p :if={@token_last} id="token-usage" class="pf-note">
           {token_last_text(@token_last)}
         </p>
-        <p :if={token_session?(@token_session)} id="token-session" class="text-sm opacity-80">
+        <p :if={token_session?(@token_session)} id="token-session" class="pf-muted">
           {token_session_text(@token_session)}
         </p>
-        <p :if={@agent_status} id="agent-status" role="status" class="text-sm">
+        <p :if={@agent_status} id="agent-status" role="status" class="pf-note">
           {@agent_status}
         </p>
-        <p class="text-sm opacity-80">
+        <p class="pf-muted">
           The agent maps a goal to skills, explains steps, and proposes skips or a new order. The planner accepts a change only when the prerequisite graph allows it.
         </p>
         <div class="flex flex-wrap items-center gap-3">
           <button
             id="toggle-outage"
             type="button"
-            class="btn btn-outline btn-sm"
+            class="pf-btn pf-btn-secondary"
             phx-click="toggle_outage"
             aria-pressed={to_string(@force_fail)}
           >
             {if @force_fail, do: "LLM outage on", else: "Simulate LLM outage"}
           </button>
-          <p :if={@force_fail} id="outage-banner" role="status" class="text-sm">
+          <p :if={@force_fail} id="outage-banner" role="status" class="pf-note">
             LLM outage simulated. Grok and Ollama are skipped. The deterministic planner answers.
           </p>
         </div>
         <div class="flex flex-wrap gap-2">
-          <.button id="explain-path" phx-click="explain_path" disabled={@agent_busy}>
+          <.button
+            id="explain-path"
+            class="pf-btn pf-btn-secondary"
+            phx-click="explain_path"
+            disabled={@agent_busy}
+          >
             Explain why each step matters
           </.button>
-          <.button id="suggest-path" phx-click="suggest_path" variant="primary" disabled={@agent_busy}>
+          <.button
+            id="suggest-path"
+            class="pf-btn pf-btn-primary"
+            phx-click="suggest_path"
+            variant="primary"
+            disabled={@agent_busy}
+          >
             Ask for skips and order
           </.button>
         </div>
@@ -293,7 +387,7 @@ defmodule PathfinderWeb.PlannerComponents do
               <button
                 id={"accept-skip-#{skip.skill_id}"}
                 type="button"
-                class="btn btn-primary btn-xs"
+                class="pf-btn pf-btn-primary pf-btn-sm"
                 phx-click="accept_skip"
                 phx-value-id={skip.skill_id}
               >
@@ -302,7 +396,7 @@ defmodule PathfinderWeb.PlannerComponents do
               <button
                 id={"dismiss-skip-#{skip.skill_id}"}
                 type="button"
-                class="btn btn-ghost btn-xs"
+                class="pf-btn pf-btn-ghost pf-btn-sm"
                 phx-click="dismiss_skip"
                 phx-value-id={skip.skill_id}
               >
@@ -322,7 +416,7 @@ defmodule PathfinderWeb.PlannerComponents do
               <button
                 id="accept-order"
                 type="button"
-                class="btn btn-primary btn-xs"
+                class="pf-btn pf-btn-primary pf-btn-sm"
                 phx-click="accept_order"
               >
                 Accept order
@@ -340,7 +434,7 @@ defmodule PathfinderWeb.PlannerComponents do
 
   def provider_badge(assigns) do
     ~H"""
-    <span id={@id} class={["badge provider-badge text-left", badge_class(@provider)]}>
+    <span id={@id} class={["provider-badge", badge_class(@provider)]}>
       {provider_label(@provider)}
     </span>
     """
@@ -352,7 +446,7 @@ defmodule PathfinderWeb.PlannerComponents do
     ~H"""
     <div id="plan-diff" class="rounded-box bg-base-100 p-3 text-sm">
       <h3 class="font-medium">Plan changes</h3>
-      <p :if={is_nil(@diff)}>No plan yet. Resolve a goal or add a target skill.</p>
+      <p :if={is_nil(@diff)}>No plan yet. Resolve a goal or add a target subject.</p>
       <p :if={unchanged?(@diff)}>Plan unchanged.</p>
       <p :if={present?(@diff, "added")}>Added: {names(@diff["added"])}</p>
       <p :if={present?(@diff, "removed")}>Removed: {names(@diff["removed"])}</p>
@@ -495,8 +589,8 @@ defmodule PathfinderWeb.PlannerComponents do
   defp provider_label("fallback"), do: "Fell back to the deterministic planner"
   defp provider_label(other), do: "Answered by #{other}"
 
-  defp badge_class(provider) when provider in [:grok, "grok"], do: "badge-info"
-  defp badge_class(provider) when provider in [:ollama, "ollama"], do: "badge-secondary"
-  defp badge_class(provider) when provider in [:fallback, "fallback"], do: "badge-warning"
-  defp badge_class(_provider), do: "badge-ghost"
+  defp badge_class(provider) when provider in [:grok, "grok"], do: "is-grok"
+  defp badge_class(provider) when provider in [:ollama, "ollama"], do: "is-ollama"
+  defp badge_class(provider) when provider in [:fallback, "fallback"], do: "is-fallback"
+  defp badge_class(_provider), do: "is-idle"
 end

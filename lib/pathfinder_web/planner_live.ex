@@ -16,6 +16,7 @@ defmodule PathfinderWeb.PlannerLive do
   alias Pathfinder.LLM.Router
   alias Pathfinder.LLM.Usage
   alias Pathfinder.Planning
+  alias Pathfinder.Subjects
   alias Pathfinder.Suggestions
   alias Pathfinder.Topics
   alias Pathfinder.Topics.Cache
@@ -48,6 +49,8 @@ defmodule PathfinderWeb.PlannerLive do
       |> assign(:deepen_path, nil)
       |> assign(:deepen_error, nil)
       |> assign(:deepen_inflight, MapSet.new())
+      |> assign(:target_query, "")
+      |> assign(:target_suggestions, target_suggestions(""))
       |> assign_state(learner)
 
     {:ok, socket}
@@ -59,13 +62,13 @@ defmodule PathfinderWeb.PlannerLive do
     <Layouts.app flash={@flash}>
       <div class="space-y-6">
         <div>
-          <h1 class="text-3xl font-semibold">Learning path</h1>
-          <nav aria-label="Planner sections" class="mt-3 flex flex-wrap gap-2 text-sm">
-            <a class="link" href="#skill-profile">1 Profile</a>
-            <a class="link" href="#gap-analysis">2 Gap</a>
-            <a class="link" href="#learning-path">3 Path</a>
-            <a class="link" href="#progress">4 Progress</a>
-            <a class="link" href="#agent">5 Agent</a>
+          <h1 class="pf-page-title">Learning path</h1>
+          <nav aria-label="Planner sections" class="pf-section-nav">
+            <a class="pf-nav-chip" href="#skill-profile">1 Profile</a>
+            <a class="pf-nav-chip" href="#gap-analysis">2 Gap</a>
+            <a class="pf-nav-chip" href="#learning-path">3 Path</a>
+            <a class="pf-nav-chip" href="#progress">4 Progress</a>
+            <a class="pf-nav-chip" href="#agent">5 Agent</a>
           </nav>
         </div>
 
@@ -82,8 +85,12 @@ defmodule PathfinderWeb.PlannerLive do
         <PathfinderWeb.PlannerComponents.gap
           gap_skills={@gap_skills}
           target_form={@target_form}
+          goal_form={@goal_form}
           skill_options={@skill_options}
+          target_query={@target_query}
+          target_suggestions={@target_suggestions}
           note={@learner.goal_note}
+          agent_busy={@agent_busy}
         />
 
         <PathfinderWeb.PlannerComponents.path
@@ -137,8 +144,13 @@ defmodule PathfinderWeb.PlannerLive do
     end
   end
 
+  def handle_event("sync_goal", %{"learner" => params}, socket) do
+    changeset = Learner.changeset(socket.assigns.learner, params)
+    {:noreply, assign(socket, :goal_form, to_form(changeset, as: :learner))}
+  end
+
   def handle_event("add_skill", %{"skill" => params}, socket) do
-    with {:ok, skill_id} <- int(params["skill_id"]),
+    with {:ok, skill_id} <- skill_id_from(params),
          {:ok, level} <- int(params["level"]),
          {:ok, years} <- int(params["years"]),
          {:ok, learner} <- Learners.upsert_skill(socket.assigns.learner, skill_id, level, years) do
@@ -198,13 +210,45 @@ defmodule PathfinderWeb.PlannerLive do
     end
   end
 
+  def handle_event("suggest_target", %{"target" => params}, socket) do
+    query = params["subject"] || ""
+
+    {:noreply,
+     socket
+     |> assign(:target_query, query)
+     |> assign(:target_suggestions, target_suggestions(query))
+     |> assign(:target_form, to_form(%{"subject" => query}, as: :target))}
+  end
+
+  def handle_event("pick_target", %{"subject" => subject}, socket) do
+    {:noreply,
+     socket
+     |> assign(:target_query, subject)
+     |> assign(:target_suggestions, target_suggestions(subject))
+     |> assign(:target_form, to_form(%{"subject" => subject}, as: :target))}
+  end
+
   def handle_event("add_target", %{"target" => params}, socket) do
-    with {:ok, skill_id} <- int(params["skill_id"]),
-         {:ok, learner} <- Learners.put_target(socket.assigns.learner, skill_id) do
-      {:noreply, sync_plan(socket, learner)}
-    else
-      _error ->
-        {:noreply, put_flash(socket, :error, "Choose a catalog skill to add to the goal.")}
+    subject = String.trim(params["subject"] || socket.assigns.target_query || "")
+
+    cond do
+      busy?(socket) ->
+        {:noreply, socket}
+
+      skill = catalog_target(params, subject) ->
+        case Learners.put_target(socket.assigns.learner, skill.id) do
+          {:ok, learner} ->
+            {:noreply, socket |> clear_target_query() |> sync_plan(learner)}
+
+          {:error, _changeset} ->
+            {:noreply, put_flash(socket, :error, "That subject could not be added to the goal.")}
+        end
+
+      subject != "" ->
+        {:noreply, resolve_subject(socket, subject)}
+
+      true ->
+        {:noreply, put_flash(socket, :error, "Type a subject to add to the goal.")}
     end
   end
 
@@ -279,14 +323,27 @@ defmodule PathfinderWeb.PlannerLive do
     key = node_key(skill_id, path)
     expanded = socket.assigns.expanded || MapSet.new()
 
-    {expanded, focus} =
+    expanded =
       if MapSet.member?(expanded, key) do
-        {MapSet.delete(expanded, key), nil}
+        MapSet.delete(expanded, key)
       else
-        {MapSet.put(expanded, key), focus_for(skill_id, path)}
+        expanded |> MapSet.put(key) |> expand_ancestors(skill_id, path)
       end
 
-    {:noreply, socket |> assign(:expanded, expanded) |> assign(:focus, focus)}
+    {:noreply,
+     socket
+     |> assign(:expanded, expanded)
+     |> assign(:focus, focus_for(skill_id, path))}
+  end
+
+  def handle_event("select_node", %{"skill" => skill, "path" => path}, socket) do
+    {:ok, skill_id} = int(skill)
+    expanded = socket.assigns.expanded || MapSet.new()
+
+    {:noreply,
+     socket
+     |> assign(:expanded, expand_ancestors(expanded, skill_id, path))
+     |> assign(:focus, focus_for(skill_id, path))}
   end
 
   def handle_event("go_deeper", %{"skill" => skill, "path" => path} = params, socket) do
@@ -617,8 +674,9 @@ defmodule PathfinderWeb.PlannerLive do
     |> assign(:gap_skills, view.gap_skills)
     |> assign(:goal_form, view.learner |> Learner.changeset(%{}) |> to_form(as: :learner))
     |> assign(:skill_form, skill_form())
-    |> assign(:target_form, target_form())
+    |> assign(:target_form, target_form(socket.assigns[:target_query] || ""))
     |> assign(:skill_options, skill_options())
+    |> assign(:target_suggestions, target_suggestions(socket.assigns[:target_query] || ""))
     |> assign(:level_options, level_options())
     |> refresh_review()
     |> sync_outline()
@@ -707,7 +765,7 @@ defmodule PathfinderWeb.PlannerLive do
     socket
     |> assign(:path_ids, ids)
     |> assign(:expanded, open)
-    |> maybe_clear_focus(same_path)
+    |> maybe_keep_focus(same_path, next_id)
   end
 
   defp next_skill_id(%{next: %{skill_id: id}}), do: id
@@ -726,8 +784,29 @@ defmodule PathfinderWeb.PlannerLive do
   defp open_next(open, nil), do: open
   defp open_next(open, skill_id), do: MapSet.put(open, node_key(skill_id, ""))
 
-  defp maybe_clear_focus(socket, true), do: socket
-  defp maybe_clear_focus(socket, false), do: assign(socket, :focus, nil)
+  defp maybe_keep_focus(socket, true, _next_id), do: socket
+
+  defp maybe_keep_focus(socket, false, next_id) do
+    focus = if next_id, do: focus_for(next_id, ""), else: nil
+    assign(socket, :focus, focus)
+  end
+
+  defp expand_ancestors(expanded, skill_id, path) do
+    Enum.reduce(ancestor_keys(skill_id, path), expanded, &MapSet.put(&2, &1))
+  end
+
+  defp ancestor_keys(_skill_id, ""), do: []
+
+  defp ancestor_keys(skill_id, path) do
+    parts = String.split(path, "/", trim: true)
+
+    prefixes =
+      parts
+      |> Enum.drop(-1)
+      |> Enum.scan(fn slug, parent -> parent <> "/" <> slug end)
+
+    [node_key(skill_id, "") | Enum.map(prefixes, &node_key(skill_id, &1))]
+  end
 
   defp load_depths(socket) do
     ids = Enum.map(socket.assigns.path.steps, & &1.skill_id)
@@ -748,8 +827,13 @@ defmodule PathfinderWeb.PlannerLive do
   defp open_node(socket, skill_id, path) do
     key = node_key(skill_id, path)
 
+    expanded =
+      (socket.assigns.expanded || MapSet.new())
+      |> MapSet.put(key)
+      |> expand_ancestors(skill_id, path)
+
     socket
-    |> assign(:expanded, MapSet.put(socket.assigns.expanded || MapSet.new(), key))
+    |> assign(:expanded, expanded)
     |> assign(:focus, focus_for(skill_id, path))
   end
 
@@ -965,11 +1049,71 @@ defmodule PathfinderWeb.PlannerLive do
   end
 
   defp skill_form do
-    to_form(%{"skill_id" => "", "level" => "1", "years" => "0"}, as: :skill)
+    to_form(%{"skill_id" => "", "name" => "", "level" => "1", "years" => "0"}, as: :skill)
   end
 
-  defp target_form do
-    to_form(%{"skill_id" => ""}, as: :target)
+  defp skill_id_from(params) do
+    case int(params["skill_id"]) do
+      {:ok, skill_id} ->
+        if Catalog.known?(skill_id), do: {:ok, skill_id}, else: skill_id_from_name(params["name"])
+
+      :error ->
+        skill_id_from_name(params["name"])
+    end
+  end
+
+  defp skill_id_from_name(name) when is_binary(name) do
+    case Catalog.match_name(name) do
+      %{id: id} -> {:ok, id}
+      nil -> :error
+    end
+  end
+
+  defp skill_id_from_name(_name), do: :error
+
+  defp target_form(query) do
+    to_form(%{"subject" => query}, as: :target)
+  end
+
+  defp target_suggestions(query) do
+    catalog = Enum.map(Catalog.search(query, 4), & &1.name)
+    extra = Subjects.search(query, 4)
+    Enum.uniq(catalog ++ extra)
+  end
+
+  defp catalog_target(params, subject) do
+    case int(params["skill_id"]) do
+      {:ok, skill_id} ->
+        case Catalog.fetch(skill_id) do
+          {:ok, skill} -> skill
+          :error -> Catalog.match_name(subject)
+        end
+
+      :error ->
+        Catalog.match_name(subject)
+    end
+  end
+
+  defp resolve_subject(socket, subject) do
+    case Learners.update_learner(socket.assigns.learner, %{goal_text: subject}) do
+      {:ok, learner} ->
+        request = %{purpose: :resolve_goal, prompt: Prompt.resolve_goal(subject), goal: subject}
+
+        socket
+        |> assign_state(learner)
+        |> clear_target_query()
+        |> start_agent(:resolve, request)
+
+      {:error, _changeset} ->
+        put_flash(socket, :error, "Could not save that subject as the goal.")
+    end
+  end
+
+  defp clear_target_query(socket) do
+    socket
+    |> assign(:target_query, "")
+    |> assign(:target_suggestions, target_suggestions(""))
+    |> assign(:target_form, target_form(""))
   end
 
   defp skill_options do

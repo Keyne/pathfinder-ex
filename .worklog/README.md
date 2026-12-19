@@ -167,32 +167,32 @@ Check your links before you submit with `git log --grep="Decision: D4" --oneline
 - **Agent's role:** The agent added the rewrite after the live summary used ids.
 - **Commits:** `48bfcf5`. **Looking back:** Same choice. The rewrite is a safety net, not a substitute for the prompt.
 ### D21–D26. The task sheet, depth, links, and a visible wait
-- **When:** day 4. **Area:** interface. Trailers `Decision: D21` through `Decision: D26` stay on the commits below (`git log --grep`).
-- **Context:** The tree was a card list, then a sheet whose circle, depth, links, width, and Go deeper click each needed a pass.
-- **Options considered:** keep the card list; ship one polished sheet; separate releases for the circle, depth, links, width, and loading state.
-- **Choice:** one task sheet, six passes. D21 (`833d15d`) sets predecessors and weeks. D22 (`7fb4017`, `9b83c5f`) caches Go deeper by skill id and path. D23 (`831622c`) makes the circle mark done without toggling the row. D24 (`c072a64`) adds Wikipedia links. D25 (`466dc09`) uses the full window, a dark theme, and HTML and CSS at 24 hours. D26 (`fb921c7`) shows the wait at once and ignores a repeat click. **Why:** each pass fixed a demo problem: order and time, depth, a dead circle, sources, a narrow column, and a silent wait.
-- **Agent's role:** The agent implemented each pass on the same sheet and tagged that commit with its own Decision trailer.
-- **Commits:** `833d15d`, `7fb4017`, `9b83c5f`, `831622c`, `c072a64`, `466dc09`, `fb921c7` (all on main). **Looking back:** HTML and CSS grew to 24 hours. D26's label said "Asking Grok"; D27 makes it provider-neutral. The other 95 skills still have the shorter trees.
+- **When:** day 4. **Area:** interface. Trailers `Decision: D21` through `Decision: D26`.
+- **Choice:** one task sheet, six passes: predecessors and weeks, cached Go deeper, circle marks done, Wikipedia links, full-width dark sheet, visible wait. **Why:** each pass fixed a demo problem on the same sheet.
+- **Commits:** `833d15d`, `7fb4017`, `9b83c5f`, `831622c`, `c072a64`, `466dc09`, `fb921c7`.
 ### D27. Ollama gets 60 seconds, and the log names the squashes
 - **When:** day 5. **Area:** agent setup
-- **Context:** An audit against the starter spec, plus a live Ollama check: `llama3.2` 3B on CPU answers Go deeper, but needs 10–37 seconds.
-- **Options considered:** leave the 8 second Ollama timeout and the Grok-only labels; raise the timeout and make the waiting copy provider-neutral; rewrite history so the squashed commits reappear on main.
-- **Choice:** `OLLAMA_TIMEOUT_MS` defaults to 60000. The Go deeper button says "Asking the LLM…". The fallback says it is not an LLM answer. This log restores Context, Options considered, Agent's role, and Looking back, and lists `0178468` and `cead388` beside the originals. History is not rewritten. **Why:** 8 seconds drops a working local model. The button was wrong when Ollama answered. Undoing the squash merges would need a force-push.
-- **Agent's role:** The audit named the gaps. The agent restored the fields, pointed D9–D13 at the squash commits on main, and updated the timeout and the strings.
-- **Commits:** `386a078`. **Looking back:** Confirm the 60 second timeout on the demo machine before recording.
+- **Choice:** `OLLAMA_TIMEOUT_MS` defaults to 60000. Go deeper copy is provider-neutral. History is not rewritten. **Why:** 8 seconds drops a working local model.
+- **Commits:** `386a078`.
 ### D28–D33. Review: rules, cost, eval, errors, retry, Wikipedia bounds
 - **When:** review. **Area:** agent setup. Trailers `Decision: D28` through `Decision: D33`.
-- **Choice:** D28 rewrites AGENTS.md from the code and this log. D29 logs Grok and Ollama token usage and shows last-call and session totals. D30 versions the four prompts and adds `mix pathfinder.eval` over eight catalog goals, writing `tmp/pathfinder-eval.json`. D31 maps Go deeper failures to one sentence. D32 retries a timeout or HTTP 5xx once before the circuit records a failure. D33 caps Wikipedia at 20 lookups and 1200 ms, with no retry. **Why:** review asked for cost, eval, plain errors, a single retry, and a documented lookup bound.
-- **Agent's role:** The review named the six gaps. The agent kept gap, path, and catalog checks deterministic.
-- **Commits:** `a5614e5`. **Looking back:** Live eval still needs `XAI_API_KEY`. The suite stays offline.
+- **Choice:** AGENTS.md, token usage, prompt versions and eval, plain Go deeper errors, one retry, Wikipedia bounds. **Why:** review asked for cost, eval, plain errors, a retry, and a lookup bound.
+- **Commits:** `a5614e5`.
 ### D34. PHX_PATH prefixes generated URLs
 - **When:** deploy. **Area:** interface
-- **Choice:** `PHX_PATH` sets Endpoint `url: [path:]` at boot. nginx strips the prefix. Templates use `~p` and a `path-prefix` meta tag. **Why:** the app is published at `/pathfinder/` and still runs at `/` locally.
-- **Commits:** `3f1a09c`.
+- **Choice:** `PHX_PATH` sets Endpoint `url: [path:]`. Templates use `~p` and a `path-prefix` meta tag. **Why:** the app is published at `/pathfinder/` and still runs at `/` locally.
 ### D35. Mix release, Docker, and SQLite directory on start
 - **When:** deploy. **Area:** tooling
-- **Choice:** `mix phx.gen.release --docker`, migrate on release start, create `DATABASE_PATH` parents. **Why:** the host can run systemd or Docker behind nginx.
-- **Commits:** `d57c99c`.
+- **Choice:** mix release, Docker, migrate on start, create `DATABASE_PATH` parents. **Why:** the host can run systemd or Docker behind nginx.
+### D36. Gantt details live in a right-hand panel
+- **When:** UI polish. **Area:** interface
+- **Choice:** rows stay compact. Clicking a row fills a right-hand panel. Nested WBS rows still expand in the sheet. **Why:** the timeline stays scannable and the explanation has room to read.
+### D37. Gap analysis edits the goal, and controls share one style
+- **When:** UI polish. **Area:** interface
+- **Choice:** Gap includes the goal textarea. Inputs, chips, and buttons share one control style. Start and Finish stay separate columns. **Why:** the learner edits the goal next to the gap.
+### D38. Target subject is an open autocomplete
+- **When:** UI polish. **Area:** interface
+- **Choice:** Gap uses a free-text subject field with catalog and general-knowledge suggestions. A catalog name is added as a target. Any other subject is saved as the goal and resolved. **Why:** the target is not limited to the engineering dropdown.
 
 ## Anything else
 
