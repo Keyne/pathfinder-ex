@@ -18,6 +18,7 @@ defmodule PathfinderWeb.BookComponents do
   attr :prev, :map, default: nil
   attr :next, :map, default: nil
   attr :busy, :boolean, default: false
+  attr :expand_level, :any, default: nil
   attr :error, :string, default: nil
   attr :provider, :any, default: nil
   attr :export_text, :string, default: nil
@@ -61,8 +62,14 @@ defmodule PathfinderWeb.BookComponents do
           <button
             id="toggle-library"
             type="button"
-            class="pf-btn pf-btn-secondary pf-btn-sm"
+            class={[
+              "pf-btn",
+              "pf-btn-sm",
+              @library_open && "pf-btn-primary",
+              !@library_open && "pf-btn-secondary"
+            ]}
             phx-click="toggle_library"
+            aria-pressed={@library_open}
           >
             Library
           </button>
@@ -185,11 +192,12 @@ defmodule PathfinderWeb.BookComponents do
           </nav>
         </aside>
 
-        <article :if={@current} id="book-canvas" class="book-canvas">
+        <article :if={@current} id="book-canvas" class="book-canvas" phx-hook="BookLanded">
           <nav id="book-breadcrumbs" class="book-crumbs" aria-label="Breadcrumb">
-            <span>{@book.title}</span>
-            <span :for={crumb <- crumbs(@current, @nodes)} aria-hidden="false">
-              <span class="book-crumb-sep">›</span> {crumb}
+            <span class="book-crumb">{@book.title}</span>
+            <span :for={crumb <- crumbs(@current, @nodes)} class="book-crumb">
+              <span class="book-crumb-sep" aria-hidden="true">›</span>
+              {crumb}
             </span>
           </nav>
           <p class="book-kicker">{kind_label(@current)} · Level {@current.expansion_depth}</p>
@@ -239,6 +247,17 @@ defmodule PathfinderWeb.BookComponents do
             level={3}
           />
 
+          <div :if={@busy} id="book-expanding" class="book-expanding" aria-live="polite">
+            <p id="book-status" role="status" class="book-expanding-status">
+              {expand_status(@expand_level)}
+            </p>
+            <div class="book-skeleton" aria-hidden="true">
+              <span class="book-skeleton-line is-wide"></span>
+              <span class="book-skeleton-line"></span>
+              <span class="book-skeleton-line is-mid"></span>
+            </div>
+          </div>
+
           <div class="book-expand-row">
             <button
               :if={@current.expansion_depth < 2}
@@ -287,7 +306,6 @@ defmodule PathfinderWeb.BookComponents do
               Regenerate Level 3
             </button>
           </div>
-          <p :if={@busy} id="book-status" role="status" class="pf-note">Writing a deeper level…</p>
           <p :if={@error} id="book-error" role="status" class="pf-note">{@error}</p>
           <p :if={@provider} id="book-provider" class="pf-muted">
             Expansion answered by {provider_name(@provider)}.
@@ -539,6 +557,9 @@ defmodule PathfinderWeb.BookComponents do
   defp provider_name("ollama"), do: "Ollama"
   defp provider_name("fallback"), do: "the deterministic fallback"
   defp provider_name(_other), do: "the agent"
+
+  defp expand_status(3), do: "Writing Level 3 deep dive…"
+  defp expand_status(_level), do: "Writing Level 2 article…"
 
   defp dom_id(path), do: String.replace(path, "/", "-")
 end

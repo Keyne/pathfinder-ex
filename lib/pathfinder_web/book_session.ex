@@ -15,6 +15,7 @@ defmodule PathfinderWeb.BookSession do
     |> Phoenix.Component.assign(:index_open, true)
     |> Phoenix.Component.assign(:book_filter, "all")
     |> Phoenix.Component.assign(:book_busy, false)
+    |> Phoenix.Component.assign(:book_expand_level, nil)
     |> Phoenix.Component.assign(:book_error, nil)
     |> Phoenix.Component.assign(:book_provider, nil)
     |> Phoenix.Component.assign(:export_text, nil)
@@ -70,6 +71,8 @@ defmodule PathfinderWeb.BookSession do
 
         socket
         |> Phoenix.Component.assign(:book_current, %{path: path})
+        |> Phoenix.Component.assign(:book_error, nil)
+        |> Phoenix.Component.assign(:book_provider, nil)
         |> put_book(Books.get(book.id))
     end
   end
@@ -130,6 +133,7 @@ defmodule PathfinderWeb.BookSession do
       {:ok, _article} ->
         socket
         |> Phoenix.Component.assign(:book_busy, false)
+        |> Phoenix.Component.assign(:book_expand_level, nil)
         |> Phoenix.Component.assign(:book_error, nil)
         |> Phoenix.Component.assign(:book_provider, provider)
         |> put_book(Books.get(book.id))
@@ -144,6 +148,7 @@ defmodule PathfinderWeb.BookSession do
   def apply_expand(socket, {:error, reason}) do
     socket
     |> Phoenix.Component.assign(:book_busy, false)
+    |> Phoenix.Component.assign(:book_expand_level, nil)
     |> Phoenix.Component.assign(:book_error, Reason.book(reason))
   end
 

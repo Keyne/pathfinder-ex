@@ -59,6 +59,10 @@ defmodule Pathfinder.LLM.Reason do
     do: "Couldn't expand this section because the model response was not usable."
 
   def book(:malformed_json), do: book(:invalid)
+  def book(:too_short), do: book(:invalid)
+  def book(:repeats_parent), do: book(:invalid)
+  def book(:empty_body), do: book(:invalid)
+  def book(:bad_level), do: book(:invalid)
   def book(:outage), do: "Couldn't expand this section because the LLM outage is on."
   def book(:unconfigured), do: "Couldn't expand this section because no model is configured."
   def book(:save), do: "Couldn't expand this section because the result could not be saved."

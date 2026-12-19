@@ -66,7 +66,7 @@ defmodule Pathfinder.Book.Fallback do
     skill_id = pick(node, :skill_id, nil)
     path = pick(node, :path, "")
     curated = curated_detail(skill_id, path)
-    domain_pack(subject, title, summary, curated, skill_id)
+    domain_pack(subject, title, summary, curated, skill_id, path)
   end
 
   defp pick(node, key, default) do
@@ -103,14 +103,14 @@ defmodule Pathfinder.Book.Fallback do
     end
   end
 
-  defp domain_pack(subject, title, summary, curated, skill_id) do
+  defp domain_pack(subject, title, summary, curated, skill_id, path) do
     key = normalize("#{subject} #{title} #{skill_name(skill_id)}")
 
     case domain_kind(key, curated) do
       :jazz -> jazz_pack(title, summary)
       :history -> history_pack(title, summary)
       :elixir -> elixir_pack(title, summary)
-      :catalog -> catalog_pack(title, summary, curated, skill_id)
+      :catalog -> catalog_pack(title, summary, curated, skill_id, path)
       :generic -> generic_pack(subject, title, summary)
     end
   end
@@ -141,18 +141,20 @@ defmodule Pathfinder.Book.Fallback do
     contains?(key, "react") or contains?(key, "html") or contains?(key, "css")
   end
 
-  defp catalog_pack(title, summary, curated, skill_id) do
+  defp catalog_pack(title, summary, curated, skill_id, path) do
     detail = curated || summary
     skill = skill_name(skill_id) || title
-    example = catalog_example(title, skill)
+    topic_key = normalize("#{title} #{path}")
+    example = catalog_example(title, skill, topic_key)
 
     %{
       l2_body:
-        "#{detail} #{catalog_intuition(title, skill)} " <>
-          "Start from the input, make the change, and inspect the result before moving on.",
+        "#{detail} #{catalog_intuition(title, skill, topic_key)} " <>
+          "Start from the input, make the change, and inspect the result before moving on. " <>
+          "For #{title}, write the smallest artifact that shows the idea, then name the check that proves it is in place.",
       example: example,
-      pitfalls: catalog_pitfalls(title, skill),
-      check: catalog_check(title, skill),
+      pitfalls: catalog_pitfalls(title, skill, topic_key),
+      check: catalog_check(title, skill, topic_key),
       references: wiki_for(title),
       terms: [title, "contract", "check"],
       l3_body:
@@ -172,21 +174,23 @@ defmodule Pathfinder.Book.Fallback do
     }
   end
 
-  defp catalog_example(title, skill) do
-    key = normalize("#{skill} #{title}")
-
-    html_example(key) || css_example(key) || react_example(key) || generic_example(title, skill)
+  defp catalog_example(title, skill, topic_key) do
+    html_example(topic_key) || css_example(topic_key) || react_example(normalize(skill)) ||
+      generic_example(title, skill)
   end
 
   defp html_example(key) do
     cond do
+      encoding_key?(key) ->
+        "Worked example: put `<meta charset=\"utf-8\">` first in head, save the file as UTF-8, and confirm that `café` still shows the accented e."
+
       html_text_key?(key) ->
         "Worked example: `<h1>Field notes</h1><p>One claim, then the evidence.</p><ul><li>First observation</li></ul>`. The heading names the page, the paragraph carries the claim, and the list holds the items."
 
       html_form_key?(key) ->
         "Worked example: `<form><label>Email <input name=\"email\" type=\"email\"></label><button>Save</button></form>`. The label names the control, and the button submits the named field."
 
-      contains?(key, "html") or contains?(key, "doctype") or contains?(key, "document") ->
+      document_key?(key) ->
         "Worked example: write `<!DOCTYPE html><html lang=\"en\"><head><meta charset=\"utf-8\"><title>Notes</title></head><body><h1>Notes</h1></body></html>`. The doctype and lang sit on the root, charset and title sit in head, and the heading sits in body."
 
       true ->
@@ -194,10 +198,43 @@ defmodule Pathfinder.Book.Fallback do
     end
   end
 
+  defp encoding_key?(key) do
+    contains?(key, "encoding") or contains?(key, "charset") or contains?(key, "utf")
+  end
+
+  defp document_key?(key) do
+    contains?(key, "doctype") or contains?(key, "document") or contains?(key, "metadata") or
+      contains?(key, "head")
+  end
+
   defp css_example(key) do
+    css_layout_example(key) || css_cascade_example(key)
+  end
+
+  defp css_layout_example(key) do
+    cond do
+      contains?(key, "grid") ->
+        "Worked example: `.cards { display: grid; grid-template-columns: repeat(3, 1fr); gap: 1rem; }` places three equal columns. A card with `grid-column: span 2` then occupies two tracks."
+
+      contains?(key, "flex") ->
+        "Worked example: `.toolbar { display: flex; gap: 0.5rem; align-items: center; }` lines the controls on one axis. `margin-left: auto` then pushes the last button to the far edge."
+
+      box_model_key?(key) ->
+        "Worked example: `.card { width: 16rem; padding: 1rem; border: 1px solid #234; }` is 16rem plus padding and border unless `box-sizing: border-box` is set."
+
+      true ->
+        nil
+    end
+  end
+
+  defp css_cascade_example(key) do
     if contains?(key, "css") or contains?(key, "selector") or contains?(key, "cascade") do
       "Worked example: `label { color: #234; }` colors every label. Then `label.required { color: #a40; }` wins for a required label because the class selector is more specific."
     end
+  end
+
+  defp box_model_key?(key) do
+    contains?(key, "box model") or contains?(key, "padding") or contains?(key, "margin")
   end
 
   defp react_example(key) do
@@ -210,17 +247,26 @@ defmodule Pathfinder.Book.Fallback do
     "Worked example for #{title} in #{skill}: build the smallest artifact that shows the idea, inspect the result, and write the before and after in one sentence."
   end
 
-  defp catalog_intuition(title, skill) do
-    key = normalize("#{skill} #{title}")
+  defp catalog_intuition(title, skill, topic_key) do
+    family = normalize(skill)
 
     cond do
-      contains?(key, "html") ->
+      encoding_key?(topic_key) ->
+        "The charset tells the browser how to turn bytes into characters. Declare it before any text."
+
+      contains?(family, "html") ->
         "The browser builds a tree from the tags. Head metadata is not drawn; body content is."
 
-      contains?(key, "css") ->
+      contains?(topic_key, "grid") ->
+        "Grid places items in the rows and columns you define. Tracks, gaps, and spanning decide the layout."
+
+      contains?(topic_key, "flex") ->
+        "Flexbox lays items on one axis. Direction, wrapping, and leftover space decide the line."
+
+      contains?(family, "css") ->
         "The cascade picks one winning declaration from origin, importance, specificity, and order."
 
-      contains?(key, "react") ->
+      contains?(family, "react") ->
         "The UI is a function of state. Events write the next state; they do not patch the DOM by hand."
 
       true ->
@@ -236,17 +282,29 @@ defmodule Pathfinder.Book.Fallback do
 
   defp html_form_key?(key), do: contains?(key, "form")
 
-  defp catalog_pitfalls(title, skill) do
-    key = normalize("#{skill} #{title}")
+  defp catalog_pitfalls(title, skill, topic_key) do
+    family = normalize(skill)
 
     cond do
-      contains?(key, "html") ->
+      encoding_key?(topic_key) ->
+        [
+          "Saving the file as Latin-1 while the page declares UTF-8.",
+          "Putting the charset meta after a large block of text so the browser has already guessed."
+        ]
+
+      contains?(topic_key, "grid") ->
+        [
+          "Leaving an implicit row unsized so #{title} overflows the track.",
+          "Spanning more columns than the grid actually defines."
+        ]
+
+      contains?(family, "html") ->
         [
           "Leaving visible copy in head, where the browser will not draw it as page content.",
           "Skipping the doctype so the browser guesses quirks mode for #{title}."
         ]
 
-      contains?(key, "css") ->
+      contains?(family, "css") ->
         [
           "Adding a more specific selector later and wondering why #{title} stopped applying.",
           "Using !important before checking origin, specificity, and order."
@@ -260,14 +318,20 @@ defmodule Pathfinder.Book.Fallback do
     end
   end
 
-  defp catalog_check(title, skill) do
-    key = normalize("#{skill} #{title}")
+  defp catalog_check(title, skill, topic_key) do
+    family = normalize(skill)
 
     cond do
-      contains?(key, "html") ->
+      encoding_key?(topic_key) ->
+        "If the file is saved as UTF-8, which tag proves the browser will decode #{title} correctly?"
+
+      contains?(topic_key, "grid") ->
+        "Which tracks and gaps does #{title} define, and what happens to an item that spans two columns?"
+
+      contains?(family, "html") ->
         "If you view source for #{title}, which tags prove the structure is real?"
 
-      contains?(key, "css") ->
+      contains?(family, "css") ->
         "Which declaration wins for #{title}, and why?"
 
       true ->
@@ -396,13 +460,13 @@ defmodule Pathfinder.Book.Fallback do
     }
   end
 
-  defp generic_pack(subject, title, summary) do
+  defp generic_pack(subject, title, _summary) do
     subject = if subject in [nil, ""], do: title, else: subject
 
     %{
       l2_body:
         "#{title} in #{subject} needs a working definition, a mechanism, and a case you can inspect. " <>
-          "#{summary} Move past that claim: name the parts, the order they interact, and the result a learner can check. " <>
+          "Move past the overview: name the parts, the order they interact, and the result a learner can check. " <>
           "Use the domain's own terms. If a term is new, define it in the same sentence as the example that uses it.",
       example:
         "Worked example: pick one concrete instance of #{title} in #{subject}, walk it from start to finish, " <>
@@ -417,7 +481,8 @@ defmodule Pathfinder.Book.Fallback do
       l3_body:
         "Deep dive on #{title}: look at the boundary cases in #{subject}. What happens at the minimum, the maximum, " <>
           "and when a required input is missing? Contrast the common misconception with the mechanism from Level 2. " <>
-          "Then name a primary source, a standard, or a canonical work a careful learner would open next.",
+          "Then name a primary source, a standard, or a canonical work a careful learner would open next. " <>
+          "Write the symptom of each boundary, the cause, and the smallest repair that still matches the Level 2 mechanism.",
       l3_example:
         "Take the Level 2 instance and change one input. Record what stays the same and what must change in the result.",
       l3_pitfalls: [

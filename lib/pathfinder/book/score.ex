@@ -20,6 +20,15 @@ defmodule Pathfinder.Book.Score do
     "as we will see"
   ]
 
+  @fabrication [
+    "still preserved",
+    "preserved in the mill archive",
+    "mill archive",
+    "preserved in the archive",
+    "according to the mill ledger",
+    "the ledger still shows"
+  ]
+
   @spec score(map()) :: map()
   def score(sample) when is_map(sample) do
     parent = text(sample, :parent)
@@ -29,8 +38,10 @@ defmodule Pathfinder.Book.Score do
     depth = depth_score(parent, child, sample)
     examples = example_score(child, sample)
     pedagogy = pedagogy_score(child, sample, level)
-    signal = signal_score(child)
+    hygiene = hygiene(child)
+    signal = signal_score(child, hygiene)
     total = round(depth * 0.3 + examples * 0.25 + pedagogy * 0.25 + signal * 0.2)
+    clean? = hygiene.fabrication == [] and hygiene.doubled == []
 
     %{
       depth: depth,
@@ -38,10 +49,12 @@ defmodule Pathfinder.Book.Score do
       pedagogy: pedagogy,
       signal: signal,
       total: total,
-      pass: total >= 70 and depth >= 60 and signal >= 60,
+      pass: total >= 70 and depth >= 60 and signal >= 60 and clean?,
       overlap: trigram_overlap(parent, child),
       child_chars: String.length(child),
-      parent_chars: String.length(parent)
+      parent_chars: String.length(parent),
+      fabrication: hygiene.fabrication,
+      doubled: hygiene.doubled
     }
   end
 
@@ -98,20 +111,44 @@ defmodule Pathfinder.Book.Score do
     end)
   end
 
-  defp signal_score(child) do
+  defp signal_score(child, hygiene) do
     blob = String.downcase(child)
     hits = Enum.count(@filler, &String.contains?(blob, &1))
     sentences = child |> String.split(~r/[.!?]/, trim: true) |> Enum.map(&String.trim/1)
     unique = sentences |> Enum.map(&String.downcase/1) |> Enum.uniq() |> length()
     repeat_penalty = max(length(sentences) - unique, 0)
 
-    cond do
-      hits >= 2 -> 35
-      hits == 1 -> 60
-      repeat_penalty >= 2 -> 55
-      String.length(child) < 200 -> 50
-      true -> 92
-    end
+    base =
+      cond do
+        hits >= 2 -> 35
+        hits == 1 -> 60
+        repeat_penalty >= 2 -> 55
+        String.length(child) < 200 -> 50
+        true -> 92
+      end
+
+    base
+    |> penalty(hygiene.fabrication != [], 30)
+    |> penalty(hygiene.doubled != [], 20)
+  end
+
+  defp penalty(score, true, amount), do: max(score - amount, 0)
+  defp penalty(score, false, _amount), do: score
+
+  defp hygiene(child) do
+    blob = String.downcase(child)
+
+    %{
+      fabrication: Enum.filter(@fabrication, &String.contains?(blob, &1)),
+      doubled: doubled_words(child)
+    }
+  end
+
+  defp doubled_words(text) do
+    ~r/\b([[:alpha:]][[:alnum:]'-]*)\s+\1\b/iu
+    |> Regex.scan(text)
+    |> Enum.map(fn [_full, word] -> String.downcase(word) end)
+    |> Enum.uniq()
   end
 
   defp article_text(sample) do

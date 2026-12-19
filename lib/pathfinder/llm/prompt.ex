@@ -16,7 +16,7 @@ defmodule Pathfinder.LLM.Prompt do
     suggest: "suggest.v1",
     deepen: "deepen.v1",
     book_outline: "book_outline.v1",
-    book_expand: "book_expand.v2"
+    book_expand: "book_expand.v3"
   }
 
   @spec versions() :: %{atom() => String.t()}
@@ -119,6 +119,20 @@ defmodule Pathfinder.LLM.Prompt do
     Do not use a generic template such as "constraint you can check" or "observable result" unless those are the subject's own terms.
     Use a concrete artifact from this subject: markup, a voicing, a date, a query, or a named case.
     Write words, not numeric skill ids.
+
+    Epistemic rules:
+    Never invent archival details. Do not fabricate ship names, exact bale or ledger counts, mill inventories, or claims that a record is "still preserved" in a named archive.
+    Use well-known verified facts, or frame a worked scenario as illustrative: "Suppose a mill runs...", "For example, consider...".
+    Keep chronology in the real order. Do not place a later crisis before an earlier one.
+
+    Domain and internal consistency:
+    Every technical claim, musical interval, chord symbol, API contract, and historical date must be accurate.
+    A minor ii–V–i resolves to the minor tonic (Cm7 or CmMaj7), never to Cmaj7.
+    Stepwise motion is a second; F–B–E is not stepwise.
+    The self-check question must be answerable from the article body and must not contradict it.
+
+    Editorial prose:
+    Write natural, lucid book prose. Do not repeat a word twice in a row. Avoid robotic or doubled phrasing such as "tightly sequenced sequence".
 
     Book: #{node[:book]}
     Goal: #{node[:goal]}
