@@ -25,8 +25,8 @@ defmodule PathfinderWeb.PlannerLive do
   alias PathfinderWeb.BookSession
 
   @impl true
-  def mount(_params, _session, socket) do
-    learner = Learners.current!()
+  def mount(params, _session, socket) do
+    learner = Learners.for_tenant!(socket.assigns.current_tenant)
 
     socket =
       socket
@@ -55,14 +55,28 @@ defmodule PathfinderWeb.PlannerLive do
       |> assign(:target_suggestions, target_suggestions(""))
       |> assign_state(learner)
       |> BookSession.mount_assigns(learner)
+      |> maybe_open_requested_book(params)
 
     {:ok, socket}
   end
 
+  defp maybe_open_requested_book(socket, %{"book_id" => id}) do
+    with {book_id, ""} <- Integer.parse(id),
+         {:ok, book} <- Books.open_for_tenant(socket.assigns.current_tenant.id, book_id) do
+      socket
+      |> assign(:view_mode, :book)
+      |> BookSession.put_book(book)
+    else
+      _ -> socket
+    end
+  end
+
+  defp maybe_open_requested_book(socket, _params), do: socket
+
   @impl true
   def render(assigns) do
     ~H"""
-    <Layouts.app flash={@flash}>
+    <Layouts.app flash={@flash} current_user={@current_user} current_tenant={@current_tenant}>
       <div class="space-y-6">
         <div>
           <h1 class="pf-page-title">Learning path</h1>
@@ -116,6 +130,7 @@ defmodule PathfinderWeb.PlannerLive do
           provider={@book_provider}
           export_text={@export_text}
           view_mode={@view_mode}
+          tenant={@current_tenant}
         />
 
         <div id="timeline-view" class={@view_mode != :timeline && "is-hidden"}>
@@ -198,7 +213,7 @@ defmodule PathfinderWeb.PlannerLive do
     if busy?(socket) do
       {:noreply, socket}
     else
-      learner = Learners.load_demo!() |> Planning.sync()
+      learner = Learners.load_demo!(socket.assigns.learner) |> Planning.sync()
 
       socket =
         socket
@@ -440,14 +455,14 @@ defmodule PathfinderWeb.PlannerLive do
   def handle_event("open_book", %{"id" => id}, socket) do
     {:ok, book_id} = int(id)
 
-    case Books.open(book_id) do
+    case Books.open_for_tenant(socket.assigns.current_tenant.id, book_id) do
       {:ok, book} ->
         {:noreply,
          socket
          |> assign(:library_open, false)
          |> assign(:view_mode, :book)
          |> BookSession.put_book(book)
-         |> assign(:books, Books.list(socket.assigns.learner.id))}
+         |> assign(:books, Books.list_for_tenant(socket.assigns.current_tenant.id))}
 
       {:error, _reason} ->
         {:noreply, put_flash(socket, :error, "That book could not be opened.")}
@@ -480,6 +495,14 @@ defmodule PathfinderWeb.PlannerLive do
     else
       {:noreply, start_expand(socket, level)}
     end
+  end
+
+  def handle_event("publish_book", _params, socket) do
+    {:noreply, set_book_published(socket, true)}
+  end
+
+  def handle_event("unpublish_book", _params, socket) do
+    {:noreply, set_book_published(socket, false)}
   end
 
   def handle_event("export_book", params, socket) do
@@ -842,9 +865,31 @@ defmodule PathfinderWeb.PlannerLive do
 
     if book && current do
       fun.(book, current.path)
-      BookSession.put_book(socket, Books.get(book.id))
+      BookSession.put_book(socket, owned_book(socket, book))
     else
       socket
+    end
+  end
+
+  defp owned_book(socket, book) do
+    Books.get_for_tenant(socket.assigns.current_tenant.id, book.id) || book
+  end
+
+  defp set_book_published(socket, published?) do
+    case socket.assigns.book do
+      nil ->
+        socket
+
+      book ->
+        case Books.set_published(socket.assigns.current_tenant.id, book.id, published?) do
+          {:ok, updated} ->
+            socket
+            |> BookSession.put_book(updated)
+            |> assign(:books, Books.list_for_tenant(socket.assigns.current_tenant.id))
+
+          {:error, _} ->
+            put_flash(socket, :error, "Could not update publishing.")
+        end
     end
   end
 

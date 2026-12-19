@@ -86,6 +86,8 @@ config :pathfinder, Pathfinder.Wikipedia,
   timeout_ms: to_int.(System.get_env("WIKI_TIMEOUT_MS"), 1_200),
   max_lookups: to_int.(System.get_env("WIKI_MAX_LOOKUPS"), 20)
 
+config :pathfinder, :primary_docs_tenant_slug, blank.(System.get_env("PRIMARY_DOCS_TENANT_SLUG"))
+
 if config_env() == :dev do
   # Reload browser tabs when matching files change.
   config :pathfinder, PathfinderWeb.Endpoint,

@@ -1,11 +1,12 @@
 defmodule Pathfinder.Learners do
   @moduledoc """
-  Persists the demo learner: profile, targets, gap edits, progress, and
+  Persists a learner: profile, targets, gap edits, progress, and
   the last plan diff.
 
   The planning modules stay pure. This context is the only code that
-  calls `Pathfinder.Repo` for learner state. One row is enough for the
-  local demo; `current!/0` creates it on first use.
+  calls `Pathfinder.Repo` for learner state. `current!/0` still finds or
+  creates an unowned row for unit tests. Signed-in studios use
+  `for_tenant!/1`.
   """
 
   import Ecto.Query
@@ -30,8 +31,10 @@ defmodule Pathfinder.Learners do
   CSS, and React.js. Previous skills, targets, and progress are removed.
   """
   @spec load_demo!() :: Learner.t()
-  def load_demo! do
-    learner = current!()
+  def load_demo!, do: load_demo!(current!())
+
+  @spec load_demo!(Learner.t()) :: Learner.t()
+  def load_demo!(%Learner{} = learner) do
     id = learner.id
     Repo.delete_all(from(row in LearnerSkill, where: row.learner_id == ^id))
     Repo.delete_all(from(row in Target, where: row.learner_id == ^id))
@@ -71,6 +74,45 @@ defmodule Pathfinder.Learners do
       learner ->
         preload(learner)
     end
+  end
+
+  @spec for_tenant!(Pathfinder.Accounts.Tenant.t() | pos_integer()) :: Learner.t()
+  def for_tenant!(%{id: tenant_id}), do: for_tenant!(tenant_id)
+
+  def for_tenant!(tenant_id) when is_integer(tenant_id) do
+    case Repo.get_by(Learner, tenant_id: tenant_id) do
+      nil ->
+        %Learner{}
+        |> Learner.changeset(%{name: "Learner", goal_text: "", tenant_id: tenant_id})
+        |> Repo.insert!()
+        |> preload()
+
+      learner ->
+        preload(learner)
+    end
+  end
+
+  @spec claim_legacy!(Pathfinder.Accounts.Tenant.t()) :: :ok
+  def claim_legacy!(%{id: tenant_id}) do
+    unless Repo.get_by(Learner, tenant_id: tenant_id) do
+      case Repo.one(
+             from(learner in Learner,
+               where: is_nil(learner.tenant_id),
+               order_by: [asc: learner.id],
+               limit: 1
+             )
+           ) do
+        nil ->
+          :ok
+
+        learner ->
+          learner
+          |> Learner.changeset(%{tenant_id: tenant_id})
+          |> Repo.update!()
+      end
+    end
+
+    :ok
   end
 
   @spec to_profile(Learner.t()) :: Profile.t()

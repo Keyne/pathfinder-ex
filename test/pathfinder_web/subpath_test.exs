@@ -45,8 +45,10 @@ defmodule PathfinderWeb.SubpathTest do
     put_path("/pathfinder")
 
     {:ok, _view, html} = live(conn, "/")
-    assert html =~ "Skill profile"
+    assert html =~ "Plan a path"
     assert html =~ ~s(href="/pathfinder/")
+    assert html =~ ~s(href="/pathfinder/docs")
+    assert html =~ ~s(href="/pathfinder/sign-in")
   end
 
   defp put_path(path) do

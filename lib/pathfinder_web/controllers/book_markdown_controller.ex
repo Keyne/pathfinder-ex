@@ -5,9 +5,10 @@ defmodule PathfinderWeb.BookMarkdownController do
 
   def show(conn, %{"id" => id} = params) do
     filter = params["filter"] || "all"
+    tenant = conn.assigns.current_user.tenant
 
     with {book_id, ""} <- Integer.parse(id),
-         %{} = book <- Books.get(book_id) do
+         %{} = book <- Books.get_for_tenant(tenant.id, book_id) do
       markdown = Books.markdown(book, filter)
       filename = slug(book.title) <> ".md"
 

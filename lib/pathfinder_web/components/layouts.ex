@@ -31,6 +31,9 @@ defmodule PathfinderWeb.Layouts do
     default: nil,
     doc: "the current [scope](https://phoenix.hexdocs.pm/scopes.html)"
 
+  attr :current_user, :map, default: nil
+  attr :current_tenant, :map, default: nil
+
   slot :inner_block, required: true
 
   def app(assigns) do
@@ -43,6 +46,21 @@ defmodule PathfinderWeb.Layouts do
           <span class="pf-chip pf-chip-desktop">Elixir · Phoenix LiveView</span>
         </a>
       </div>
+      <nav class="pf-header-nav" aria-label="Account">
+        <.link navigate={~p"/docs"} class="pf-nav-chip">Docs</.link>
+        <.link :if={@current_user} navigate={~p"/workspace"} class="pf-nav-chip">Library</.link>
+        <.link :if={@current_user} navigate={~p"/studio"} class="pf-nav-chip">Studio</.link>
+        <.link :if={@current_user} navigate={~p"/settings"} class="pf-nav-chip">Account</.link>
+        <.link :if={is_nil(@current_user)} navigate={~p"/sign-in"} class="pf-nav-chip">Sign in</.link>
+        <.link
+          :if={@current_user}
+          href={~p"/sign-out"}
+          method="delete"
+          class="pf-nav-chip"
+        >
+          Sign out
+        </.link>
+      </nav>
       <div class="flex-none">
         <.theme_toggle />
       </div>

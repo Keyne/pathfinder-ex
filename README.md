@@ -2,7 +2,7 @@
 
 **Stack: Elixir + Phoenix LiveView**
 
-Pathfinder turns a free-text goal into a skill gap, a learning path, and a saved digital book, using the Proxify catalog in `skills.json`. The page is one learner, five sections, and an agent that can fail without taking the plan down. Section 3 switches between the book reader and the timeline.
+Pathfinder turns a free-text goal into a skill gap, a learning path, and a saved digital book, using the Proxify catalog in `skills.json`. Each signed-in workspace keeps its own learner and library. Anonymous visitors can read published docs at `/docs`. The studio still has five sections, and an agent that can fail without taking the plan down. Section 3 switches between the book reader and the timeline.
 
 ## Five capabilities
 
@@ -54,7 +54,7 @@ mix setup
 mix phx.server
 ```
 
-Open http://localhost:4000 and click **Load demo learner**. Leave `PHX_PATH` unset so the app stays at `/`.
+Open http://localhost:4000, create an account, then open the studio and click **Load demo learner**. Leave `PHX_PATH` unset so the app stays at `/`. Published books appear at `/docs`.
 
 `mix setup` fetches dependencies, creates `pathfinder_dev.db`, migrates, and builds assets. The database file is gitignored.
 
@@ -184,7 +184,7 @@ flowchart LR
   Gap --> Graph
 ```
 
-`Pathfinder.Planning` is the boundary the LiveView uses for the plan. `Pathfinder.Learners` writes learner state. `Pathfinder.Books` writes saved books, expansions, and curation. The LLM modules do not touch Ecto. A suggestion changes the plan only after `Pathfinder.Suggestions` accepts it.
+`Pathfinder.Planning` is the boundary the LiveView uses for the plan. `Pathfinder.Learners` writes learner state. `Pathfinder.Books` writes saved books, expansions, and curation. `Pathfinder.Accounts` owns users and tenants. Private book queries take the current tenant id. Published books are readable at `/docs` and `/t/:tenant_slug/docs`. The LLM modules do not touch Ecto. A suggestion changes the plan only after `Pathfinder.Suggestions` accepts it.
 
 ## Agentic tools
 

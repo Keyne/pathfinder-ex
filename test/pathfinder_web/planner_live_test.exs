@@ -1,8 +1,10 @@
 defmodule PathfinderWeb.PlannerLiveTest do
   use PathfinderWeb.ConnCase, async: false
 
+  setup :register_and_log_in_user
+
   test "profile, gap, path, progress, replan, and the fallback agent", %{conn: conn} do
-    {:ok, view, html} = live(conn, ~p"/")
+    {:ok, view, html} = live(conn, ~p"/studio")
     assert html =~ "Skill profile"
     assert html =~ "No agent answer yet"
 
@@ -66,7 +68,7 @@ defmodule PathfinderWeb.PlannerLiveTest do
   end
 
   test "an outage toggle skips the model and a valid skip is applied", %{conn: conn} do
-    {:ok, view, _html} = live(conn, ~p"/")
+    {:ok, view, _html} = live(conn, ~p"/studio")
 
     refute has_element?(view, "#outage-banner")
     view |> element("#toggle-outage") |> render_click()
@@ -93,7 +95,7 @@ defmodule PathfinderWeb.PlannerLiveTest do
   end
 
   test "load demo learner starts on a React path with JavaScript already known", %{conn: conn} do
-    {:ok, view, _html} = live(conn, ~p"/")
+    {:ok, view, _html} = live(conn, ~p"/studio")
 
     view |> element("#load-demo") |> render_click()
     html = render(view)
@@ -112,7 +114,7 @@ defmodule PathfinderWeb.PlannerLiveTest do
   end
 
   test "the learning path is a task sheet and the status circle toggles done", %{conn: conn} do
-    {:ok, view, _html} = live(conn, ~p"/")
+    {:ok, view, _html} = live(conn, ~p"/studio")
     view |> element("#load-demo") |> render_click()
     html = render(view)
 
@@ -151,7 +153,7 @@ defmodule PathfinderWeb.PlannerLiveTest do
   end
 
   test "the status circle itself marks a subtopic and leaves the row closed", %{conn: conn} do
-    {:ok, view, _html} = live(conn, ~p"/")
+    {:ok, view, _html} = live(conn, ~p"/studio")
     view |> element("#load-demo") |> render_click()
 
     circle = "#wbs-21-document-structure-and-metadata button.wbs-status"
@@ -245,7 +247,7 @@ defmodule PathfinderWeb.PlannerLiveTest do
 
     on_exit(fn -> Application.delete_env(:pathfinder, :llm_opts) end)
 
-    {:ok, view, _html} = live(conn, ~p"/")
+    {:ok, view, _html} = live(conn, ~p"/studio")
     view |> element("#load-demo") |> render_click()
     view |> element("#toggle-21-document-structure-and-metadata") |> render_click()
 
@@ -305,7 +307,7 @@ defmodule PathfinderWeb.PlannerLiveTest do
 
     on_exit(fn -> Application.delete_env(:pathfinder, :llm_opts) end)
 
-    {:ok, view, _html} = live(conn, ~p"/")
+    {:ok, view, _html} = live(conn, ~p"/studio")
     view |> element("#load-demo") |> render_click()
     view |> element("#toggle-21-document-structure-and-metadata") |> render_click()
     html = render(view)
@@ -396,7 +398,7 @@ defmodule PathfinderWeb.PlannerLiveTest do
 
     on_exit(fn -> Application.delete_env(:pathfinder, :llm_opts) end)
 
-    {:ok, view, _html} = live(conn, ~p"/")
+    {:ok, view, _html} = live(conn, ~p"/studio")
     view |> element("#load-demo") |> render_click()
     view |> element("#toggle-21-document-structure-and-metadata") |> render_click()
 
@@ -452,7 +454,7 @@ defmodule PathfinderWeb.PlannerLiveTest do
 
     on_exit(fn -> Application.delete_env(:pathfinder, :llm_opts) end)
 
-    {:ok, view, _html} = live(conn, ~p"/")
+    {:ok, view, _html} = live(conn, ~p"/studio")
     view |> element("#load-demo") |> render_click()
     view |> element("#toggle-21-document-structure-and-metadata") |> render_click()
 
@@ -486,7 +488,7 @@ defmodule PathfinderWeb.PlannerLiveTest do
 
     on_exit(fn -> Application.delete_env(:pathfinder, :llm_opts) end)
 
-    {:ok, view, _html} = live(conn, ~p"/")
+    {:ok, view, _html} = live(conn, ~p"/studio")
 
     view
     |> form("#goal-form", learner: %{name: "Ada", goal_text: "Become a React developer"})
@@ -500,7 +502,7 @@ defmodule PathfinderWeb.PlannerLiveTest do
   end
 
   test "a target skill can be added without the agent", %{conn: conn} do
-    {:ok, view, _html} = live(conn, ~p"/")
+    {:ok, view, _html} = live(conn, ~p"/studio")
 
     view
     |> form("#add-target", target: %{subject: "PostgreSQL"})
@@ -513,7 +515,7 @@ defmodule PathfinderWeb.PlannerLiveTest do
   end
 
   test "gap analysis includes the goal textarea and stays synced with the profile", %{conn: conn} do
-    {:ok, view, html} = live(conn, ~p"/")
+    {:ok, view, html} = live(conn, ~p"/studio")
 
     assert html =~ "Gap analysis"
     assert has_element?(view, "#gap-goal-form")
@@ -537,7 +539,7 @@ defmodule PathfinderWeb.PlannerLiveTest do
   end
 
   test "selecting a gantt row opens the side detail panel", %{conn: conn} do
-    {:ok, view, _html} = live(conn, ~p"/")
+    {:ok, view, _html} = live(conn, ~p"/studio")
     view |> element("#load-demo") |> render_click()
 
     html = render(view)
@@ -585,7 +587,7 @@ defmodule PathfinderWeb.PlannerLiveTest do
   end
 
   test "the target subject is an open autocomplete, including non-catalog areas", %{conn: conn} do
-    {:ok, view, html} = live(conn, ~p"/")
+    {:ok, view, html} = live(conn, ~p"/studio")
 
     refute html =~ "Add a target skill"
     refute has_element?(view, "#add-target select")

@@ -23,11 +23,11 @@ defmodule PathfinderWeb.BookSession do
   end
 
   def sync(socket, learner, path) do
-    books = Books.list(learner.id)
+    books = list_books(learner)
     book = ensure_book(learner, path, books)
 
     socket
-    |> Phoenix.Component.assign(:books, Books.list(learner.id))
+    |> Phoenix.Component.assign(:books, list_books(learner))
     |> put_book(book)
   end
 
@@ -73,7 +73,7 @@ defmodule PathfinderWeb.BookSession do
         |> Phoenix.Component.assign(:book_current, %{path: path})
         |> Phoenix.Component.assign(:book_error, nil)
         |> Phoenix.Component.assign(:book_provider, nil)
-        |> put_book(Books.get(book.id))
+        |> put_book(reload_book(book))
     end
   end
 
@@ -136,7 +136,7 @@ defmodule PathfinderWeb.BookSession do
         |> Phoenix.Component.assign(:book_expand_level, nil)
         |> Phoenix.Component.assign(:book_error, nil)
         |> Phoenix.Component.assign(:book_provider, provider)
-        |> put_book(Books.get(book.id))
+        |> put_book(reload_book(book))
 
       {:error, _reason} ->
         socket
@@ -223,6 +223,17 @@ defmodule PathfinderWeb.BookSession do
         book
     end
   end
+
+  defp list_books(%{tenant_id: tenant_id}) when is_integer(tenant_id),
+    do: Books.list_for_tenant(tenant_id)
+
+  defp list_books(learner), do: Books.list(learner.id)
+
+  defp reload_book(%{tenant_id: tenant_id, id: id}) when is_integer(tenant_id) do
+    Books.get_for_tenant(tenant_id, id)
+  end
+
+  defp reload_book(book), do: Books.get(book.id)
 
   defp current_path(socket, book, flat) do
     wanted = socket.assigns[:book_current] && socket.assigns.book_current.path

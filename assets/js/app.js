@@ -47,6 +47,13 @@ const Hooks = {
       })
     }
   },
+  CopyLink: {
+    mounted() {
+      this.handleEvent("copy-link", () => {
+        if (navigator.clipboard) navigator.clipboard.writeText(window.location.href)
+      })
+    }
+  },
   DeepenLanded: {
     mounted() {
       this.handleEvent("deepen-landed", ({id}) => {

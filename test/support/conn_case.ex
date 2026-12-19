@@ -36,4 +36,43 @@ defmodule PathfinderWeb.ConnCase do
     Pathfinder.DataCase.setup_sandbox(tags)
     {:ok, conn: Phoenix.ConnTest.build_conn()}
   end
+
+  def register_user(attrs \\ %{}) do
+    n = System.unique_integer([:positive])
+
+    {:ok, user} =
+      Pathfinder.Accounts.register_user(
+        Map.merge(
+          %{
+            "email" => "learner#{n}@example.com",
+            "password" => "password123",
+            "tenant_name" => "Workspace #{n}",
+            "tenant_slug" => "workspace-#{n}"
+          },
+          stringify(attrs)
+        )
+      )
+
+    user
+  end
+
+  def log_in_user(conn, user) do
+    token = Pathfinder.Accounts.generate_user_session_token(user)
+
+    conn
+    |> Phoenix.ConnTest.init_test_session(%{})
+    |> Plug.Conn.put_session(:user_token, token)
+  end
+
+  def register_and_log_in_user(%{conn: conn} = context) do
+    user = register_user(context[:registration] || %{})
+    %{conn: log_in_user(conn, user), user: user, tenant: user.tenant}
+  end
+
+  defp stringify(attrs) do
+    Map.new(attrs, fn
+      {key, value} when is_atom(key) -> {Atom.to_string(key), value}
+      pair -> pair
+    end)
+  end
 end

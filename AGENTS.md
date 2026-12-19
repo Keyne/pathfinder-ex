@@ -1,7 +1,7 @@
 # Agent notes
 
 Stack: Elixir 1.18 + Erlang/OTP 27 + Phoenix LiveView. The OTP app is `:pathfinder`.
-SQLite holds one shared learner. CI is GitHub Actions: format, Credo `--strict`, and `mix test`.
+SQLite holds tenants, users, learners, and books. CI is GitHub Actions: format, Credo `--strict`, and `mix test`.
 
 ## Run
 
@@ -17,10 +17,11 @@ Tests must pass with no `XAI_API_KEY` and no `OLLAMA_URL`. Do not call a live mo
 
 ## Scope and non-goals
 
-- One page, one learner, five sections: profile, gap, path, progress, agent. The path section switches between the book reader and the timeline.
+- Email and password accounts. Each user owns one tenant. Anonymous visitors can read published `/docs` and see the landing page.
+- The studio keeps five sections: profile, gap, path, progress, agent. The path section switches between the book reader and the timeline.
 - Gap, path, hours, and progress stay deterministic. The LLM maps a goal, explains steps, suggests skips/order, writes a deeper outline level, and expands book nodes.
-- The LLM does not write Ecto. `Pathfinder.Learners` writes learner state. `Pathfinder.Books` writes saved books. `Pathfinder.Planning` is the LiveView boundary for the plan.
-- Do not add auth, multi-user accounts, or a second UI. Do not treat `skills.json` `parent_id` as a prerequisite.
+- The LLM does not write Ecto. `Pathfinder.Learners` writes learner state. `Pathfinder.Books` writes saved books. `Pathfinder.Planning` is the LiveView boundary for the plan. Private book reads and writes take the current tenant id.
+- Do not treat `skills.json` `parent_id` as a prerequisite. Public docs never include personal notes.
 
 ## Decision log and commits
 
