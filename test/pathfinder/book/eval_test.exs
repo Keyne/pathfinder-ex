@@ -19,7 +19,7 @@ defmodule Pathfinder.Book.EvalTest do
     on_exit(fn -> File.rm(out) end)
 
     assert {:ok, report} = Eval.run(provider: :fallback, out: out)
-    assert report.prompt_version == "book_expand.v3"
+    assert report.prompt_version == "book_expand.v4"
     assert report.failed == 0
     assert report.passed == 4
     assert File.exists?(out)

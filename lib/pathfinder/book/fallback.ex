@@ -150,16 +150,14 @@ defmodule Pathfinder.Book.Fallback do
     %{
       l2_body:
         "#{detail} #{catalog_intuition(title, skill, topic_key)} " <>
-          "Start from the input, make the change, and inspect the result before moving on. " <>
-          "For #{title}, write the smallest artifact that shows the idea, then name the check that proves it is in place.",
+          "Build the smallest #{skill} artifact that shows #{title}, inspect the result, and name the check that proves it.",
       example: example,
       pitfalls: catalog_pitfalls(title, skill, topic_key),
       check: catalog_check(title, skill, topic_key),
       references: wiki_for(title),
       terms: [title, "contract", "check"],
       l3_body:
-        "Once the Level 2 check for #{title} passes, look at the edges. " <>
-          "Empty input, a missing required piece, and a value of the wrong kind each fail differently. " <>
+        "After the Level 2 check for #{title} passes, test empty input, a missing required piece, and a value of the wrong kind. " <>
           "#{catalog_edge(title)} Write the symptom, the cause, and the smallest repair. " <>
           "If two repairs both make the demo look fine, keep the one that still fails the empty-input check.",
       l3_example: catalog_break(title),

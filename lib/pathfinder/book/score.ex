@@ -17,8 +17,11 @@ defmodule Pathfinder.Book.Score do
     "in conclusion",
     "this section covers",
     "welcome to this lesson",
-    "as we will see"
+    "as we will see",
+    "nuances appear once the basic skeleton is in place"
   ]
+
+  @closing_tokens MapSet.new(["end", "}", ")", "]"])
 
   @fabrication [
     "still preserved",
@@ -145,10 +148,29 @@ defmodule Pathfinder.Book.Score do
   end
 
   defp doubled_words(text) do
+    prose = strip_code(text)
+    ignore_closing? = unfenced_code_snippet?(prose)
+
     ~r/\b([[:alpha:]][[:alnum:]'-]*)\s+\1\b/iu
-    |> Regex.scan(text)
+    |> Regex.scan(prose)
     |> Enum.map(fn [_full, word] -> String.downcase(word) end)
+    |> Enum.reject(fn word ->
+      ignore_closing? and MapSet.member?(@closing_tokens, word)
+    end)
     |> Enum.uniq()
+  end
+
+  defp strip_code(text) do
+    text
+    |> String.replace(~r/```[\s\S]*?```/u, " ")
+    |> String.replace(~r/`[^`]*`/u, " ")
+  end
+
+  defp unfenced_code_snippet?(text) do
+    Regex.match?(
+      ~r/\b(?:fn|do|defmodule|defp?|receive|spawn)\b|->|=>|[A-Za-z_][\w]*\s*\(/u,
+      text
+    )
   end
 
   defp article_text(sample) do

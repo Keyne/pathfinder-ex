@@ -64,6 +64,110 @@ defmodule Pathfinder.Book.ScoreTest do
     assert "the" in scored.doubled
   end
 
+  test "Elixir code with consecutive end tokens is not a doubled-word penalty" do
+    snippet = "spawn(fn -> receive do ... end end)"
+
+    scored =
+      Score.score(%{
+        parent: "Messages copy; they do not share.",
+        body:
+          "A process waits in receive until a matching message arrives. " <>
+            "The caller can start that wait with #{snippet} and keep the bound values afterwards. " <>
+            "Because the mailbox copies the term, the sender does not share memory with the receiver. " <>
+            "A timeout clause is the check that a missing reply does not hang the caller.",
+        example: "Send {:inc, self()} and match the reply in the same function.",
+        pitfalls: ["Using receive without a timeout so a missing reply hangs the caller."],
+        check_question: "What stays bound after a successful receive clause?",
+        practice: "Spawn a counter, send one increment, and print the reply.",
+        references: ["Elixir (programming language)"],
+        terms: ["mailbox", "receive", "timeout"],
+        level: 2
+      })
+
+    assert scored.doubled == []
+    assert scored.pass, "Elixir code scored #{inspect(scored)}"
+
+    fenced =
+      Score.score(%{
+        parent: "Messages copy; they do not share.",
+        body:
+          "A process waits in receive until a matching message arrives.\n" <>
+            "```elixir\nspawn(fn -> receive do\n  {:ok, value} -> value\nend end)\n```\n" <>
+            "Because the mailbox copies the term, the sender does not share memory with the receiver. " <>
+            "A timeout clause is the check that a missing reply does not hang the caller. " <>
+            "The bound value remains available after the receive expression returns.",
+        example: "Match `{:ok, value}` and use `value` in the next line.",
+        pitfalls: ["Using receive without a timeout so a missing reply hangs the caller."],
+        check_question: "What stays bound after a successful receive clause?",
+        practice: "Spawn a counter, send one increment, and print the reply.",
+        references: ["Elixir (programming language)"],
+        terms: ["mailbox", "receive", "timeout"],
+        level: 2
+      })
+
+    assert fenced.doubled == []
+
+    inline =
+      Score.score(%{
+        parent: "Messages copy; they do not share.",
+        body:
+          "A process waits in receive until a matching message arrives. " <>
+            "The form `receive do ... end end` closes the clause and then the spawn. " <>
+            "Because the mailbox copies the term, the sender does not share memory with the receiver. " <>
+            "A timeout clause is the check that a missing reply does not hang the caller. " <>
+            "The bound value remains available after the receive expression returns.",
+        example: "Match `{:ok, value}` and use `value` in the next line.",
+        pitfalls: ["Using receive without a timeout so a missing reply hangs the caller."],
+        check_question: "What stays bound after a successful receive clause?",
+        practice: "Spawn a counter, send one increment, and print the reply.",
+        references: ["Elixir (programming language)"],
+        terms: ["mailbox", "receive", "timeout"],
+        level: 2
+      })
+
+    assert inline.doubled == []
+
+    the_the =
+      Score.score(%{
+        parent: "Messages copy; they do not share.",
+        body:
+          "A process waits in receive until a matching message arrives. " <>
+            "The the caller keeps any value bound in that clause. " <>
+            "Because the mailbox copies the term, the sender does not share memory with the receiver. " <>
+            "A timeout clause is the check that a missing reply does not hang the caller.",
+        example: "Send {:inc, self()} and match the reply in the same function.",
+        pitfalls: ["Using receive without a timeout so a missing reply hangs the caller."],
+        check_question: "What stays bound after a successful receive clause?",
+        practice: "Spawn a counter, send one increment, and print the reply.",
+        references: ["Elixir (programming language)"],
+        terms: ["mailbox", "receive", "timeout"],
+        level: 2
+      })
+
+    refute the_the.pass
+    assert "the" in the_the.doubled
+
+    sequence =
+      Score.score(%{
+        parent: "Messages copy; they do not share.",
+        body:
+          "A process waits in receive until a matching message arrives. " <>
+            "The sequence sequence of mailbox copies stays in arrival order. " <>
+            "Because the mailbox copies the term, the sender does not share memory with the receiver. " <>
+            "A timeout clause is the check that a missing reply does not hang the caller.",
+        example: "Send {:inc, self()} and match the reply in the same function.",
+        pitfalls: ["Using receive without a timeout so a missing reply hangs the caller."],
+        check_question: "What stays bound after a successful receive clause?",
+        practice: "Spawn a counter, send one increment, and print the reply.",
+        references: ["Elixir (programming language)"],
+        terms: ["mailbox", "receive", "timeout"],
+        level: 2
+      })
+
+    refute sequence.pass
+    assert "sequence" in sequence.doubled
+  end
+
   test "filler and repetition fail signal and depth" do
     scored =
       Score.score(%{
