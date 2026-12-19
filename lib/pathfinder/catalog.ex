@@ -47,4 +47,29 @@ defmodule Pathfinder.Catalog do
       :error -> nil
     end
   end
+
+  @spec match_name(String.t()) :: skill() | nil
+  def match_name(name) when is_binary(name) do
+    needle = normalize_name(name)
+
+    Enum.find(@skills, fn skill -> normalize_name(skill.name) == needle end)
+  end
+
+  def match_name(_name), do: nil
+
+  @spec search(String.t(), pos_integer()) :: [skill()]
+  def search(query, limit \\ 8) when is_binary(query) and is_integer(limit) and limit > 0 do
+    needle = normalize_name(query)
+
+    @skills
+    |> Enum.filter(fn skill ->
+      needle == "" or String.contains?(normalize_name(skill.name), needle)
+    end)
+    |> Enum.sort_by(& &1.name)
+    |> Enum.take(limit)
+  end
+
+  defp normalize_name(name) do
+    name |> String.trim() |> String.downcase()
+  end
 end
