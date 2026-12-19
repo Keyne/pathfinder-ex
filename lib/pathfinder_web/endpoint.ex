@@ -25,6 +25,8 @@ defmodule PathfinderWeb.Endpoint do
     from: :pathfinder,
     gzip: not code_reloading?,
     only: PathfinderWeb.static_paths(),
+    # Digested favicon names are favicon-<hash>.ico, which :only would reject.
+    only_matching: ~w(favicon),
     raise_on_missing_only: code_reloading?
 
   # Code reloading can be explicitly enabled under the

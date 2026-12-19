@@ -54,7 +54,9 @@ const Hooks = {
 }
 
 const csrfToken = document.querySelector("meta[name='csrf-token']").getAttribute("content")
-const liveSocket = new LiveSocket("/live", Socket, {
+const pathPrefix = document.querySelector("meta[name='path-prefix']")?.getAttribute("content") || "/"
+const livePath = pathPrefix === "/" ? "/live" : `${pathPrefix.replace(/\/$/, "")}/live`
+const liveSocket = new LiveSocket(livePath, Socket, {
   longPollFallbackMs: 2500,
   params: {_csrf_token: csrfToken},
   hooks: {...colocatedHooks, ...Hooks},

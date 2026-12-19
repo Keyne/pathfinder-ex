@@ -13,7 +13,7 @@ config :pathfinder,
 
 # Configure the endpoint
 config :pathfinder, PathfinderWeb.Endpoint,
-  url: [host: "localhost"],
+  url: [host: "localhost", path: "/"],
   adapter: Bandit.PhoenixAdapter,
   render_errors: [
     formats: [html: PathfinderWeb.ErrorHTML, json: PathfinderWeb.ErrorJSON],

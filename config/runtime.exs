@@ -23,6 +23,31 @@ end
 config :pathfinder, PathfinderWeb.Endpoint,
   http: [port: String.to_integer(System.get_env("PORT", "4000"))]
 
+# nginx strips this prefix before proxying to Phoenix. Routing stays at "/".
+# Unset, empty, and "/" all mean a root deployment.
+phx_path =
+  case System.get_env("PHX_PATH") do
+    nil ->
+      "/"
+
+    path ->
+      trimmed =
+        path
+        |> String.trim()
+        |> String.trim_leading("/")
+        |> String.trim_trailing("/")
+
+      if trimmed == "", do: "/", else: "/" <> trimmed
+  end
+
+config :pathfinder, PathfinderWeb.Endpoint, url: [path: phx_path]
+
+# The suite asserts both root and prefixed HTML by changing endpoint config
+# in the test process. Ignore a developer PHX_PATH so `mix test` stays at "/".
+if config_env() == :test do
+  config :pathfinder, PathfinderWeb.Endpoint, url: [path: "/"]
+end
+
 to_int = fn value, default ->
   case value do
     nil -> default
@@ -102,10 +127,23 @@ if config_env() == :prod do
 
   host = System.get_env("PHX_HOST") || "example.com"
 
+  # Default check_origin compares the browser Origin host with PHX_HOST.
+  # Override with a comma-separated list, for example:
+  #   PHX_CHECK_ORIGIN=https://www.keyne.com.br,https://keyne.com.br
+  # Set PHX_CHECK_ORIGIN=false only for a trusted local experiment.
+  check_origin =
+    case System.get_env("PHX_CHECK_ORIGIN") do
+      nil -> true
+      "" -> true
+      "false" -> false
+      origins -> String.split(origins, ",", trim: true)
+    end
+
   config :pathfinder, :dns_cluster_query, System.get_env("DNS_CLUSTER_QUERY")
 
   config :pathfinder, PathfinderWeb.Endpoint,
-    url: [host: host, port: 443, scheme: "https"],
+    url: [host: host, port: 443, scheme: "https", path: phx_path],
+    check_origin: check_origin,
     http: [
       # Enable IPv6 and bind on all interfaces.
       # Set it to  {0, 0, 0, 0, 0, 0, 0, 1} for local network only access.
