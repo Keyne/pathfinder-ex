@@ -10,15 +10,16 @@ SQLite holds one shared learner. CI is GitHub Actions: format, Credo `--strict`,
 - `mix format --check-formatted` and `mix credo --strict`
 - `mix pathfinder.smoke` only when `XAI_API_KEY` is set. Do not invent a result, and do not print the key.
 - `mix pathfinder.eval` runs the fixed goal set against Grok when `XAI_API_KEY` is set. Results go to `tmp/pathfinder-eval.json`. Without a key the task prints instructions and exits non-zero.
+- `mix pathfinder.eval_book` scores Level 2 and Level 3 book articles. Fallback text is scored offline. Grok is used when `XAI_API_KEY` is set. Results go to `tmp/pathfinder-eval-book.json`.
 - The recording script is `docs/DEMO.md`.
 
 Tests must pass with no `XAI_API_KEY` and no `OLLAMA_URL`. Do not call a live model or Wikipedia from the suite. `LLM_FORCE_FAIL=1` skips both providers. Wikipedia HTTP is stubbed offline in `config/test.exs`.
 
 ## Scope and non-goals
 
-- One page, one learner, five sections: profile, gap, path, progress, agent.
-- Gap, path, hours, and progress stay deterministic. The LLM maps a goal, explains steps, suggests skips/order, and writes a deeper outline level.
-- The LLM does not write Ecto. `Pathfinder.Learners` is the only module that writes the database. `Pathfinder.Planning` is the LiveView boundary for the plan.
+- One page, one learner, five sections: profile, gap, path, progress, agent. The path section switches between the book reader and the timeline.
+- Gap, path, hours, and progress stay deterministic. The LLM maps a goal, explains steps, suggests skips/order, writes a deeper outline level, and expands book nodes.
+- The LLM does not write Ecto. `Pathfinder.Learners` writes learner state. `Pathfinder.Books` writes saved books. `Pathfinder.Planning` is the LiveView boundary for the plan.
 - Do not add auth, multi-user accounts, or a second UI. Do not treat `skills.json` `parent_id` as a prerequisite.
 
 ## Decision log and commits
@@ -44,7 +45,7 @@ Tests must pass with no `XAI_API_KEY` and no `OLLAMA_URL`. Do not call a live mo
 - Gap, path, and progress stay deterministic. Do not apply a skip or reorder until `Pathfinder.Suggestions` accepts it. A rejected order must name the prerequisite edge.
 - Timeouts and HTTP 5xx may open the circuit after the configured retry. Bad JSON does not. A 4xx is not retried.
 - Token usage from Grok (`usage`) and Ollama (`prompt_eval_count`, `eval_count`) is logged per call. The page shows last-call and session totals, and says when usage is missing or the fallback answered.
-- Prompts carry a version id (`resolve_goal.v1`, `explain.v1`, `suggest.v1`, `deepen.v1`). Eval results record that version.
+- Prompts carry a version id (`resolve_goal.v1`, `explain.v1`, `suggest.v1`, `deepen.v1`, `book_outline.v1`, `book_expand.v2`). Eval results record that version.
 - Go deeper failures show one plain sentence. Raw Elixir terms stay out of the UI.
 - After a model Go deeper answer, Wikipedia lookups are bounded (`WIKI_MAX_LOOKUPS`, default 20) and timed (`WIKI_TIMEOUT_MS`, default 1200). A miss becomes a search link. Lookups do not retry.
 

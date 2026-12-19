@@ -18,6 +18,7 @@ defmodule PathfinderWeb.Router do
     pipe_through :browser
 
     live "/", PlannerLive
+    get "/books/:id/markdown", BookMarkdownController, :show
   end
 
   # Other scopes may use custom stacks.

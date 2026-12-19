@@ -42,4 +42,34 @@ defmodule Pathfinder.LLM.Reason do
     do: "Couldn't go deeper because the model response was not usable."
 
   def deepen(_reason), do: "Couldn't go deeper because the request failed."
+
+  @doc "One sentence for a book expansion failure. Raw terms stay out of the UI."
+  @spec book(term()) :: String.t()
+  def book(:timeout), do: "Couldn't expand this section because the model timed out."
+
+  def book(:open_circuit),
+    do: "Couldn't expand this section because the provider circuit is open."
+
+  def book(:http), do: "Couldn't expand this section because the model returned a server error."
+
+  def book(:rate_limit),
+    do: "Couldn't expand this section because the model rate-limited the request."
+
+  def book(:invalid),
+    do: "Couldn't expand this section because the model response was not usable."
+
+  def book(:malformed_json), do: book(:invalid)
+  def book(:outage), do: "Couldn't expand this section because the LLM outage is on."
+  def book(:unconfigured), do: "Couldn't expand this section because no model is configured."
+  def book(:save), do: "Couldn't expand this section because the result could not be saved."
+  def book({:http_status, 429}), do: book(:rate_limit)
+  def book({:http_status, status}) when is_integer(status) and status >= 500, do: book(:http)
+
+  def book({:http_status, _status}),
+    do: "Couldn't expand this section because the model rejected the request."
+
+  def book({:exit, _reason}),
+    do: "Couldn't expand this section because the request stopped unexpectedly."
+
+  def book(_reason), do: "Couldn't expand this section because the request failed."
 end

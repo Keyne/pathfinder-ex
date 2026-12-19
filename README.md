@@ -2,7 +2,7 @@
 
 **Stack: Elixir + Phoenix LiveView**
 
-Pathfinder turns a free-text goal into a skill gap and a learning path, using the Proxify catalog in `skills.json`. The page is one learner, five sections, and an agent that can fail without taking the plan down.
+Pathfinder turns a free-text goal into a skill gap, a learning path, and a saved digital book, using the Proxify catalog in `skills.json`. The page is one learner, five sections, and an agent that can fail without taking the plan down. Section 3 switches between the book reader and the timeline.
 
 ## Five capabilities
 
@@ -30,7 +30,7 @@ The badge names who answered. A sentence under it says why the fallback was used
 
 Each Grok or Ollama call logs token usage (`prompt_tokens` / `completion_tokens` / `total_tokens` from Grok, `prompt_eval_count` / `eval_count` from Ollama). The Agent section shows the last call and a session total. The fallback has no token usage. If a provider omits the fields, the page says usage was not reported.
 
-Prompts are versioned: `resolve_goal.v1`, `explain.v1`, `suggest.v1`, and `deepen.v1`.
+Prompts are versioned: `resolve_goal.v1`, `explain.v1`, `suggest.v1`, `deepen.v1`, `book_outline.v1`, and `book_expand.v2`.
 
 ## Wikipedia lookups
 
@@ -83,6 +83,16 @@ mix pathfinder.eval
 ```
 
 The task writes `tmp/pathfinder-eval.json` with the prompt version, pass or fail for each goal, and token usage. `tmp/` is gitignored. Without a key the task prints instructions and exits non-zero.
+
+To score book expansions against learning criteria:
+
+```bash
+mix pathfinder.eval_book --fallback
+export XAI_API_KEY=your-key
+mix pathfinder.eval_book
+```
+
+The book eval writes `tmp/pathfinder-eval-book.json`. `--fallback` scores the deterministic articles. With a key, Grok writes Level 2 and Level 3.
 
 Optional, once per clone: `git config core.hooksPath .githooks` so commits of `.env` files are rejected. Copy `.env.example` to `.env` only on your machine.
 
@@ -174,7 +184,7 @@ flowchart LR
   Gap --> Graph
 ```
 
-`Pathfinder.Planning` is the boundary the LiveView uses for the plan. `Pathfinder.Learners` is the only module that writes the database. The LLM modules do not touch Ecto. A suggestion changes the plan only after `Pathfinder.Suggestions` accepts it.
+`Pathfinder.Planning` is the boundary the LiveView uses for the plan. `Pathfinder.Learners` writes learner state. `Pathfinder.Books` writes saved books, expansions, and curation. The LLM modules do not touch Ecto. A suggestion changes the plan only after `Pathfinder.Suggestions` accepts it.
 
 ## Agentic tools
 

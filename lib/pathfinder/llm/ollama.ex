@@ -35,8 +35,14 @@ defmodule Pathfinder.LLM.Ollama do
   end
 
   defp call(request, opts) do
-    timeout = Keyword.get(opts, :timeout_ms, setting(:timeout_ms, @default_timeout))
-    max_tokens = Keyword.get(opts, :max_tokens, setting(:max_tokens, @default_max_tokens))
+    timeout =
+      request[:timeout_ms] ||
+        Keyword.get(opts, :timeout_ms, setting(:timeout_ms, @default_timeout))
+
+    max_tokens =
+      request[:max_tokens] ||
+        Keyword.get(opts, :max_tokens, setting(:max_tokens, @default_max_tokens))
+
     http = Keyword.get(opts, :http, &HTTP.post/1)
 
     req = %{

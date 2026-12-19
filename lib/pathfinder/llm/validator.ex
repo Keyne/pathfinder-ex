@@ -8,6 +8,8 @@ defmodule Pathfinder.LLM.Validator do
   are not on the path are still dropped.
   """
 
+  alias Pathfinder.Book.Expand
+  alias Pathfinder.Book.Outline
   alias Pathfinder.Catalog
   alias Pathfinder.LLM.Names
   alias Pathfinder.Topics.Deepen
@@ -42,6 +44,17 @@ defmodule Pathfinder.LLM.Validator do
 
   def validate(%{purpose: :deepen} = request, payload) do
     Deepen.validate(payload, forbidden: request[:forbidden] || [])
+  end
+
+  def validate(%{purpose: :book_outline}, payload) do
+    case Outline.validate(payload) do
+      {:ok, chapters} -> {:ok, %{chapters: chapters}}
+      error -> error
+    end
+  end
+
+  def validate(%{purpose: :book_expand} = request, payload) do
+    Expand.validate(payload, level: request[:level], parent: request[:parent] || "")
   end
 
   def validate(%{purpose: :suggest} = request, payload) when is_map(payload) do

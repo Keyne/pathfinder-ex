@@ -1,0 +1,38 @@
+{
+  "prompt": "book_expand",
+  "cases": [
+    {
+      "id": "react-html",
+      "goal": "Become a React developer",
+      "subject": "HTML",
+      "title": "Document structure and metadata",
+      "summary": "The skeleton of the page: doctype, root, and the metadata in head.",
+      "path": "html/document-structure-and-metadata",
+      "skill_id": 21
+    },
+    {
+      "id": "elixir-processes",
+      "goal": "Learn Elixir processes and OTP",
+      "subject": "Elixir",
+      "title": "Spawn and receive",
+      "summary": "Messages copy; they do not share.",
+      "path": "processes-and-messages/spawn-and-receive"
+    },
+    {
+      "id": "jazz-iiv",
+      "goal": "Learn jazz piano",
+      "subject": "Jazz piano",
+      "title": "ii–V–I in C",
+      "summary": "Dm7 to G7 to Cmaj7 with stepwise left-hand motion.",
+      "path": "guide-tones-and-voice-leading/ii-v-i-in-c"
+    },
+    {
+      "id": "history-factory",
+      "goal": "Study the Industrial Revolution",
+      "subject": "World history",
+      "title": "The factory system",
+      "summary": "Machines, clocks, and wage labor under one roof.",
+      "path": "the-factory-system"
+    }
+  ]
+}

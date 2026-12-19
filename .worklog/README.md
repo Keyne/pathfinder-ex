@@ -4,15 +4,7 @@ Record the decisions that shaped your solution, and why you made them. Pick real
 
 ## Linking decisions to your git history
 
-Every decision must be traceable in your commits. Follow these three rules:
-
-1. **Give each decision an ID**: `D1`, `D2`, `D3`, and so on, in the order you make them.
-2. **Log it when you make it.** Add the entry to this file in the same commit as the first code that carries the decision out, or in an earlier commit. Don't write the log at the end.
-3. **Tag every commit that carries the decision out** with a trailer on the last line of the commit message, for example `Decision: D4`. A commit that carries out more than one decision gets one trailer line per decision.
-
-Don't squash, rebase or force-push your history, because that removes the link between this log and your code.
-
-Check your links before you submit with `git log --grep="Decision: D4" --oneline` and `git log --oneline -- .worklog/README.md`. The first should list the commits for that decision. The second should show this file growing over the five days, not appearing in one commit at the end.
+Give each decision an ID (`D1`, `D2`, …), log it in the same commit as the code or earlier, and tag that commit with `Decision: Dn`. One trailer per decision. Do not squash, rebase, or force-push.
 
 ## About your build
 
@@ -22,7 +14,7 @@ Check your links before you submit with `git log --grep="Decision: D4" --oneline
 | Interface (API, CLI, UI, other) | UI (Phoenix LiveView) |
 | Coding agent(s) and model(s) | Cursor cloud agent, Grok 4.7 |
 | LLM used in the agent feature | xAI Grok, then Ollama, then a deterministic fallback |
-| Extensions built, if any | Go deeper (recursive LLM drill-down); Wikipedia links per topic; the recursive subtopic tree; the MS Project-style task sheet with WBS indexes |
+| Extensions built, if any | Go deeper; Wikipedia links; subtopic tree; WBS task sheet; digital book reader with library and curation |
 
 ## Decisions
 
@@ -184,16 +176,13 @@ Check your links before you submit with `git log --grep="Decision: D4" --oneline
 ### D35. Mix release, Docker, and SQLite directory on start
 - **When:** deploy. **Area:** tooling
 - **Choice:** mix release, Docker, migrate on start, create `DATABASE_PATH` parents. **Why:** the host can run systemd or Docker behind nginx.
-### D36. Gantt details live in a right-hand panel
-- **When:** UI polish. **Area:** interface
-- **Choice:** rows stay compact. Clicking a row fills a right-hand panel. Nested WBS rows still expand in the sheet. **Why:** the timeline stays scannable and the explanation has room to read.
-### D37. Gap analysis edits the goal, and controls share one style
-- **When:** UI polish. **Area:** interface
-- **Choice:** Gap includes the goal textarea. Inputs, chips, and buttons share one control style. Start and Finish stay separate columns. **Why:** the learner edits the goal next to the gap.
-### D38. Target subject is an open autocomplete
-- **When:** UI polish. **Area:** interface
-- **Choice:** Gap uses a free-text subject field with catalog and general-knowledge suggestions. A catalog name is added as a target. Any other subject is saved as the goal and resolved. **Why:** the target is not limited to the engineering dropdown.
+### D36–D38. Timeline panel, shared controls, open subject field
+- **When:** UI polish. **Area:** interface. Trailers `Decision: D36` through `Decision: D38`.
+- **Choice:** Gantt details sit in a right-hand panel. Gap edits the goal. Controls share one style. Target subject is free text. **Why:** the sheet stays scannable and the goal is not limited to the catalog.
+### D39–D42. Digital book, curation, expansion, and prose eval
+- **When:** digital book. **Area:** architecture. Trailers `Decision: D39` through `Decision: D42`.
+- **Choice:** SQLite books sit beside the timeline. Nodes keep bookmark, read, notes, and curated text. `book_expand.v2` builds forward from the parent. `mix pathfinder.eval_book` scores the prose. **Why:** a schedule is not a book, and catalog-id eval does not judge a lesson.
 
 ## Anything else
 
-PRs #2 and #3 were squash-merged by mistake (`0178468` and `cead388`). The original commits remain on `origin/cursor/day2-suggestions-and-smoke-3ae9` and `origin/cursor/day3-demo-and-docs-3ae9`. This history was not rewritten. Hour estimates and prerequisite edges are still judgment calls. One shared learner.
+PRs #2 and #3 were squash-merged (`0178468`, `cead388`). Original commits stay on the day-2 and day-3 branches. One shared learner.

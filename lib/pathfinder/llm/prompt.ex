@@ -14,7 +14,9 @@ defmodule Pathfinder.LLM.Prompt do
     resolve_goal: "resolve_goal.v1",
     explain_steps: "explain.v1",
     suggest: "suggest.v1",
-    deepen: "deepen.v1"
+    deepen: "deepen.v1",
+    book_outline: "book_outline.v1",
+    book_expand: "book_expand.v2"
   }
 
   @spec versions() :: %{atom() => String.t()}
@@ -85,6 +87,50 @@ defmodule Pathfinder.LLM.Prompt do
   end
 
   defp name_list(_names), do: "(none)"
+
+  @spec book_outline(String.t()) :: String.t()
+  def book_outline(goal) do
+    """
+    Prompt-Version: #{version(:book_outline)}
+    Write a short learning-book index for this goal.
+    Reply with JSON only:
+    {"chapters":[{"title":"chapter title","summary":"two sentences","sections":[{"title":"section title","summary":"one or two sentences"}]}]}
+    Return 3 to 6 chapters. Each chapter has 2 to 4 sections.
+    Summaries must use domain terms and a concrete claim. No filler such as "In this section we will explore".
+    Do not restate the goal as every summary.
+
+    Goal: #{goal}
+    """
+  end
+
+  @spec book_expand(map()) :: String.t()
+  def book_expand(node) do
+    """
+    Prompt-Version: #{version(:book_expand)}
+    Expand one book node to Level #{node[:level]}.
+    Level 1 is the parent summary already written. Do not restate it in different words.
+    Build forward: new mechanism, domain terms, and a concrete worked example.
+    Level 2: full article with intuition, a worked example, and contrasts or pitfalls.
+    Level 3: nuances, edge cases, a practice prompt, a self-check question, and curated references.
+    Reply with JSON only:
+    {"level":#{node[:level]},"body":"article paragraphs","example":"worked example","pitfalls":["pitfall"],"check_question":"one question","practice":"hands-on prompt or empty at level 2","references":["Wikipedia title"],"terms":["new term"],"wikipedia":["Broad article","Specific article"]}
+    Body must be substantially longer than the parent summary.
+    No filler: never write "In this section we will explore" or similar.
+    Do not use a generic template such as "constraint you can check" or "observable result" unless those are the subject's own terms.
+    Use a concrete artifact from this subject: markup, a voicing, a date, a query, or a named case.
+    Write words, not numeric skill ids.
+
+    Book: #{node[:book]}
+    Goal: #{node[:goal]}
+    Path: #{node[:breadcrumb]}
+    Title: #{node[:title]}
+    Parent summary (Level 1): #{node[:summary]}
+    Ancestor context:
+    #{node[:ancestors]}
+    Prior article at the previous level:
+    #{node[:prior]}
+    """
+  end
 
   @spec suggest([map()], map()) :: String.t()
   def suggest(steps, context \\ %{}) do
