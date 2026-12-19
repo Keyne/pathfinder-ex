@@ -185,6 +185,9 @@ Give each decision an ID (`D1`, `D2`, …), log it in the same commit as the cod
 ### D43–D46. Round 2: repeat check, `book_expand.v3`, release eval path, reader wait
 - **When:** round 2. **Area:** architecture. Trailers `Decision: D43` through `Decision: D46`.
 - **Choice:** A short Level 1 summary is not rejected for reusing domain nouns when the child adds length and new n-grams. `book_expand.v3` bans fabricated archives, contradictions, and doubled words. Eval loads `priv/eval_book.json` from the release. The reader names the level being written. **Why:** live Grok on sm-prod dropped real expansions, invented mill records, and could not open the dataset in Docker.
+### D47–D48. Round 3: code-aware doubled words and `book_expand.v4`
+- **When:** round 3. **Area:** architecture. Trailers `Decision: D47` through `Decision: D48`.
+- **Choice:** Doubled-word scoring strips fenced and inline code, and ignores closing tokens such as `end` in unfenced snippets. `book_expand.v4` asks the model to verify chord tones, scoping, and historical claims, to write a distinct Level 3 check, and to drop template transitions. **Why:** live Grok on sm-prod failed Elixir only on `end end` in valid code, and still slipped on G7 tones, receive binding, and leftover filler.
 
 ## Anything else
 

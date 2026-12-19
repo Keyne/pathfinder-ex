@@ -16,7 +16,7 @@ defmodule Pathfinder.LLM.Prompt do
     suggest: "suggest.v1",
     deepen: "deepen.v1",
     book_outline: "book_outline.v1",
-    book_expand: "book_expand.v3"
+    book_expand: "book_expand.v4"
   }
 
   @spec versions() :: %{atom() => String.t()}
@@ -124,15 +124,19 @@ defmodule Pathfinder.LLM.Prompt do
     Never invent archival details. Do not fabricate ship names, exact bale or ledger counts, mill inventories, or claims that a record is "still preserved" in a named archive.
     Use well-known verified facts, or frame a worked scenario as illustrative: "Suppose a mill runs...", "For example, consider...".
     Keep chronology in the real order. Do not place a later crisis before an earlier one.
+    Verify concrete facts before writing. When you name chord tones or intervals, spell the chord first (G7 is G–B–D–F, so the 3rd is B and the 7th is F; C ii–V–I guide tones move F–C, then F–B, then E–B). When you state a code scoping or runtime rule, check it against the language (in Elixir, a variable bound inside receive stays bound in later code in the same function). When you generalize history, leave room for exceptions such as piece rates in mills.
 
     Domain and internal consistency:
     Every technical claim, musical interval, chord symbol, API contract, and historical date must be accurate.
     A minor ii–V–i resolves to the minor tonic (Cm7 or CmMaj7), never to Cmaj7.
     Stepwise motion is a second; F–B–E is not stepwise.
+    Avoid absolute claims such as "always" or "never" when exceptions exist, including non-hydration meta tags.
     The self-check question must be answerable from the article body and must not contradict it.
+    Level 3's self-check question must test a Level 3 concept: an edge case, a trade-off, or a failure mode. Never repeat Level 2's check question.
 
     Editorial prose:
     Write natural, lucid book prose. Do not repeat a word twice in a row. Avoid robotic or doubled phrasing such as "tightly sequenced sequence".
+    No generic transitional filler such as "Nuances appear once the basic skeleton is in place".
 
     Book: #{node[:book]}
     Goal: #{node[:goal]}
