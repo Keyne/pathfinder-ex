@@ -188,6 +188,10 @@ Check your links before you submit with `git log --grep="Decision: D4" --oneline
 ### D34. PHX_PATH prefixes generated URLs
 - **When:** deploy. **Area:** interface
 - **Choice:** `PHX_PATH` sets Endpoint `url: [path:]` at boot. nginx strips the prefix. Templates use `~p` and a `path-prefix` meta tag. **Why:** the app is published at `/pathfinder/` and still runs at `/` locally.
+- **Commits:** `3f1a09c`.
+### D35. Mix release, Docker, and SQLite directory on start
+- **When:** deploy. **Area:** tooling
+- **Choice:** `mix phx.gen.release --docker`, migrate on release start, create `DATABASE_PATH` parents. **Why:** the host can run systemd or Docker behind nginx.
 
 ## Anything else
 

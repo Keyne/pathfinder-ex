@@ -11,7 +11,12 @@ defmodule Pathfinder.MixProject do
       aliases: aliases(),
       deps: deps(),
       compilers: [:phoenix_live_view] ++ Mix.compilers(),
-      listeners: [Phoenix.CodeReloader]
+      listeners: [Phoenix.CodeReloader],
+      releases: [
+        pathfinder: [
+          include_executables_for: [:unix]
+        ]
+      ]
     ]
   end
 
@@ -89,6 +94,7 @@ defmodule Pathfinder.MixProject do
       "assets.setup": ["tailwind.install --if-missing", "esbuild.install --if-missing"],
       "assets.build": ["compile", "tailwind pathfinder", "esbuild pathfinder"],
       "assets.deploy": [
+        "compile",
         "tailwind pathfinder --minify",
         "esbuild pathfinder --minify",
         "phx.digest"
